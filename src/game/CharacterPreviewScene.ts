@@ -3,6 +3,7 @@ import { allArtwork, bodyAssets, cosmeticCatalog, getCosmetic, type CosmeticAsse
 import { measureHairTones, tintHair, type HairTones } from './hairTint';
 import { tuckHair } from './hairUnderHat';
 import { shadeOfSkin, tintSkin } from './skinTint';
+import type { BodyShape, CharacterLayers, Picture } from './walkFrames';
 import type { CharacterAppearance, CosmeticCategory, Direction, Gender, Height } from '../types/character';
 
 export const PREVIEW_WIDTH = 375;
@@ -110,6 +111,41 @@ export class CharacterPreviewScene extends Phaser.Scene {
   setAppearance(appearance: CharacterAppearance): void {
     this.appearance = appearance;
     if (this.ready) this.applyAppearance(appearance);
+  }
+
+  /** The dressed character as it stands in one direction, as the pictures that a walk is made of. */
+  takeLayers(direction: Direction): CharacterLayers {
+    if (!this.ready || !this.appearance || !this.body) throw new Error('The character is not on stage yet.');
+    this.applyAppearance({ ...this.appearance, direction });
+    const worn = (categories: CosmeticCategory[], layers: Map<CosmeticCategory, Phaser.GameObjects.Image>) => categories.flatMap((category) => layers.get(category) ?? []);
+    return {
+      behind: this.flatten(worn(PREVIEW_CATEGORIES, this.behindLayers)),
+      body: this.flatten([this.body, ...worn(BODY_WEAR, this.cosmeticLayers)]),
+      head: this.flatten(worn(PREVIEW_CATEGORIES.filter((category) => !BODY_WEAR.includes(category)), this.cosmeticLayers)),
+    };
+  }
+
+  /** Where the feet are in the preview, and how much the body is stretched. */
+  get bodyShape(): BodyShape {
+    const { gender, height } = this.appearance ?? { gender: 'female', height: 'medium' };
+    return { feetY: FEET_Y, stretch: 1 + BODY_GROWTH[height] / neckHeight(gender) };
+  }
+
+  /** Draws the visible layers on top of each other, like the preview shows them. */
+  private flatten(layers: Phaser.GameObjects.Image[]): Picture {
+    const canvas = document.createElement('canvas');
+    canvas.width = PREVIEW_WIDTH;
+    canvas.height = PREVIEW_HEIGHT;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) throw new Error('Could not draw the character.');
+    context.imageSmoothingEnabled = false;
+    for (const layer of layers) {
+      if (!layer.visible) continue;
+      const left = CENTER_X + layer.x - layer.originX * layer.displayWidth;
+      const top = FEET_Y + layer.y - layer.originY * layer.displayHeight;
+      context.drawImage(layer.texture.getSourceImage() as HTMLImageElement, Math.round(left), Math.round(top), layer.displayWidth, layer.displayHeight);
+    }
+    return context.getImageData(0, 0, PREVIEW_WIDTH, PREVIEW_HEIGHT);
   }
 
   /** Texture key for the body in one direction and height, painted on first use. */

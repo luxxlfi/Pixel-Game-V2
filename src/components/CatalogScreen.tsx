@@ -22,6 +22,7 @@ interface CatalogScreenProps {
   onEdit: () => void;
   onReset: () => void;
   onSave: () => void;
+  onEnterWorld: () => void;
 }
 
 export function CatalogScreen(props: CatalogScreenProps) {
@@ -34,7 +35,12 @@ export function CatalogScreen(props: CatalogScreenProps) {
         title="Katalog"
         appearance={appearance}
         onDirectionChange={props.onDirectionChange}
-        actions={<button type="button" className="button wood" onClick={props.onEdit}><PixelIcon name="back" />Edit karakter</button>}
+        actions={(
+          <>
+            <button type="button" className="button wood" onClick={props.onEdit}><PixelIcon name="back" />Edit karakter</button>
+            <button type="button" className="button green" onClick={props.onEnterWorld}><PixelIcon name="world" />Masuk dunia</button>
+          </>
+        )}
       />
       <section className="book" aria-label="Katalog item">
         <nav className="tabs" aria-label="Kategori">

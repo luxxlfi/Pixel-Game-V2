@@ -1,0 +1,278 @@
+import Phaser from 'phaser';
+import { spriteGroups, worldMap, worldPictureUrl, type WorldSprite } from '../data/world';
+import type { CharacterAppearance, Direction } from '../types/character';
+import { CharacterPreviewScene } from './CharacterPreviewScene';
+import { drawPose, shrink, WALK_FRAMES } from './walkFrames';
+import { Animal, type Surroundings } from './Animal';
+import { isSolid, PLAYER_FOOT } from './ground';
+
+/** Where the player stands, so that coming back to the world continues there. */
+export interface WorldSpot {
+  x: number;
+  y: number;
+  facing: Direction;
+}
+
+interface WorldSceneOptions {
+  appearance: CharacterAppearance;
+  spot: WorldSpot | null;
+  onReady: () => void;
+  /** Called while the player walks, and once when it stops. */
+  onMove: (spot: WorldSpot, walking: boolean) => void;
+}
+
+const DIRECTIONS: Direction[] = ['front', 'right', 'back', 'left'];
+const GROUND_PIECES = 9;
+/** World pixels per second. */
+const SPEED = 172;
+const ANIMAL_FOOT = { halfWidth: 8, depth: 6 };
+/** Pictures of the player per direction: standing, breathing out, and the steps of the walk. */
+const HERO_FRAMES = 2 + WALK_FRAMES;
+const [HERO_WIDTH, HERO_HEIGHT, HERO_FEET] = [125, 146, 143];
+/** A thing that is higher than this turns see-through while the player is behind it. */
+const TALL = 130;
+const HOUSES = ['cabin', 'cottage', 'barn', 'silo', 'windmill', 'stall-green', 'stall-red'];
+
+interface Thing {
+  image: Phaser.GameObjects.Image;
+  sprite: WorldSprite;
+  /** Moves and fades with the thing, such as the sails of the windmill. */
+  sails: Phaser.GameObjects.Sprite | null;
+  hides: 'box' | 'crown' | null;
+}
+
+/** The village: draws the map, moves the player over it, and lets the animals walk around. */
+export class WorldScene extends Phaser.Scene {
+  private readonly sprites = new Map<string, { group: string; sprite: WorldSprite }>();
+  private things: Thing[] = [];
+  private animals: Animal[] = [];
+  private puffs: { image: Phaser.GameObjects.Image; x: number; y: number; age: number }[] = [];
+  private butterflies: { image: Phaser.GameObjects.Sprite; x: number; y: number; phase: number }[] = [];
+  private hero: Phaser.GameObjects.Sprite | null = null;
+  private heroShadow: Phaser.GameObjects.Image | null = null;
+  private readonly spot: WorldSpot;
+  private wish = { x: 0, y: 0 };
+  private walking = false;
+  private clock = 0;
+
+  constructor(private readonly options: WorldSceneOptions) {
+    super({ key: 'WorldScene' });
+    const [x, y] = worldMap.start;
+    this.spot = { ...(options.spot ?? { x, y, facing: 'front' }) };
+    for (const [group, sprites] of Object.entries(spriteGroups)) {
+      for (const [name, sprite] of Object.entries(sprites)) this.sprites.set(name, { group, sprite });
+    }
+  }
+
+  preload(): void {
+    for (const group of Object.keys(spriteGroups)) this.load.image(group, worldPictureUrl(group));
+    for (let piece = 0; piece < GROUND_PIECES; piece += 1) this.load.image(`ground-${piece}`, worldPictureUrl(`ground-${piece}`));
+  }
+
+  create(): void {
+    this.cutFrames();
+    for (let piece = 0; piece < GROUND_PIECES; piece += 1) {
+      this.add.image((piece % 3) * (worldMap.width / 3), Math.floor(piece / 3) * (worldMap.height / 3), `ground-${piece}`).setOrigin(0).setDepth(-2);
+    }
+    worldMap.floating.forEach(([name, x, y], index) => {
+      const image = this.addSprite(name, x, y).setDepth(-1);
+      if (image.anims.exists(name)) image.play({ key: name, startFrame: index % 4 });
+    });
+    this.things = worldMap.things.map(([name, x, y]) => this.addThing(name, x, y));
+    this.animals = worldMap.animals.map(([kind, ...area], index) => new Animal(this, kind, area, index));
+    this.butterflies = worldMap.butterflies.map(([color, x, y], index) => ({ image: this.addSprite(`butterfly-${color}`, x, y).play({ key: `butterfly-${color}`, startFrame: index % 4 }), x, y, phase: index * 1.7 }));
+    this.cameras.main.setBounds(0, 0, worldMap.width, worldMap.height);
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.fitView, this);
+    this.fitView();
+    this.lookAtPlayer();
+
+    // The character is dressed on the stage of the creator, which stays invisible here.
+    const stage = this.scene.get('CharacterPreviewScene') as CharacterPreviewScene;
+    stage.setAppearance(this.options.appearance);
+    stage.events.once(Phaser.Scenes.Events.CREATE, () => {
+      this.addPlayer(stage);
+      this.scene.stop(stage);
+      this.options.onReady();
+    });
+    this.scene.launch(stage);
+    this.scene.setVisible(false, stage);
+  }
+
+  /** Sets where the player wants to go: -1, 0 or 1 to the right and down. */
+  walk(x: number, y: number): void {
+    this.wish = { x, y };
+  }
+
+  update(_time: number, delta: number): void {
+    // After a pause, for example in another browser tab, nothing may jump.
+    const seconds = Math.min(delta, 50) / 1000;
+    this.clock += seconds;
+    if (this.hero) this.movePlayer(this.hero, seconds);
+    const surroundings: Surroundings = { player: this.hero ? this.spot : null, isSolid: (x, y) => isSolid(worldMap, x, y, ANIMAL_FOOT) };
+    for (const animal of this.animals) animal.update(seconds, surroundings);
+    this.moveAir(seconds);
+    this.lookAtPlayer();
+    this.fadeAndCull(seconds);
+  }
+
+  /** Tells Phaser where every sprite is in its picture file, and makes the animations. */
+  private cutFrames(): void {
+    for (const [name, { group, sprite }] of this.sprites) {
+      sprite.frames.forEach(([x, y, width, height], index) => this.textures.get(group).add(`${name}-${index}`, 0, x, y, width, height));
+      if (sprite.frames.length === 1) continue;
+      this.anims.create({ key: name, frames: sprite.frames.map((_, index) => ({ key: group, frame: `${name}-${index}` })), frameRate: sprite.rate ?? 6, repeat: -1 });
+    }
+  }
+
+  /** Adds a sprite with its foot on a spot of the map. */
+  addSprite(name: string, x: number, y: number): Phaser.GameObjects.Sprite {
+    const found = this.sprites.get(name);
+    if (!found) throw new Error(`Missing world sprite: ${name}`);
+    return this.add.sprite(x, y, found.group, `${name}-0`).setDisplayOrigin(...found.sprite.foot).setDepth(y);
+  }
+
+  spriteInfo(name: string): WorldSprite {
+    const found = this.sprites.get(name);
+    if (!found) throw new Error(`Missing world sprite: ${name}`);
+    return found.sprite;
+  }
+
+  /** A shadow for something that moves. The picture is made once for every size. */
+  addShadow(radiusX: number, radiusY: number): Phaser.GameObjects.Image {
+    const key = `shadow-${radiusX}-${radiusY}`;
+    if (!this.textures.exists(key)) {
+      const texture = this.textures.createCanvas(key, radiusX * 2, radiusY * 2);
+      if (!texture) throw new Error('Could not draw a shadow.');
+      texture.context.fillStyle = '#1c3a34';
+      for (let row = 0; row < radiusY * 2; row += 1) {
+        const half = Math.round(radiusX * Math.sqrt(1 - ((row + 0.5) / radiusY - 1) ** 2));
+        texture.context.fillRect(radiusX - half, row, half * 2, 1);
+      }
+      texture.refresh();
+    }
+    return this.add.image(0, 0, key).setAlpha(0.32);
+  }
+
+  private addThing(name: string, x: number, y: number): Thing {
+    const image = this.addSprite(name, x, y);
+    const sprite = this.spriteInfo(name);
+    if (sprite.chimney) {
+      for (const age of [0, 0.34, 0.67]) {
+        this.puffs.push({ image: this.addSprite('smoke', 0, 0).setDepth(y), x: x + sprite.chimney[0], y: y + sprite.chimney[1], age });
+      }
+    }
+    const sails = sprite.hub ? this.addSprite('windmill-sails', x + sprite.hub[0], y + sprite.hub[1]).setDepth(y + 0.1).play('windmill-sails') : null;
+    return { image, sprite, sails, hides: HOUSES.includes(name) ? 'box' : image.height > TALL && !name.startsWith('bridge') ? 'crown' : null };
+  }
+
+  /** Makes the pictures of the walking player from what the character wears. */
+  private addPlayer(stage: CharacterPreviewScene): void {
+    const sheet = this.textures.createCanvas('player', HERO_WIDTH * HERO_FRAMES, HERO_HEIGHT * DIRECTIONS.length);
+    if (!sheet) throw new Error('Could not draw the player.');
+    DIRECTIONS.forEach((direction, row) => {
+      const layers = stage.takeLayers(direction);
+      for (let column = 0; column < HERO_FRAMES; column += 1) {
+        const { width, height, data } = shrink(drawPose(layers, direction, column < 2 ? null : column - 2, stage.bodyShape, column === 1 ? 3 : 0));
+        sheet.context.putImageData(new ImageData(data, width, height), column * HERO_WIDTH, row * HERO_HEIGHT);
+        sheet.add(`${direction}-${column}`, 0, column * HERO_WIDTH, row * HERO_HEIGHT, HERO_WIDTH, HERO_HEIGHT);
+      }
+      const frames = (columns: number[]) => columns.map((column) => ({ key: 'player', frame: `${direction}-${column}` }));
+      this.anims.create({ key: `stand-${direction}`, frames: frames([0, 0, 1]), frameRate: 1.6, repeat: -1 });
+      this.anims.create({ key: `walk-${direction}`, frames: frames(Array.from({ length: WALK_FRAMES }, (_, step) => step + 2)), frameRate: 16, repeat: -1 });
+    });
+    sheet.refresh();
+    this.heroShadow = this.addShadow(24, 8);
+    this.hero = this.add.sprite(this.spot.x, this.spot.y, 'player', `${this.spot.facing}-0`).setDisplayOrigin(Math.floor(HERO_WIDTH / 2), HERO_FEET);
+    this.movePlayer(this.hero, 0);
+  }
+
+  private movePlayer(hero: Phaser.GameObjects.Sprite, seconds: number): void {
+    const { spot, wish } = this;
+    const before = { ...spot };
+    const wants = wish.x !== 0 || wish.y !== 0;
+    if (wants) {
+      const pace = (SPEED * seconds) / Math.hypot(wish.x, wish.y);
+      this.step(wish.x * pace, wish.y * pace);
+      // Walking diagonally, the player keeps looking the way it did.
+      const sideways: Direction = wish.x < 0 ? 'left' : 'right';
+      const upright: Direction = wish.y < 0 ? 'back' : 'front';
+      if (!wish.y || (wish.x && spot.facing !== upright)) spot.facing = sideways;
+      else spot.facing = upright;
+    }
+    const walking = Math.hypot(spot.x - before.x, spot.y - before.y) > SPEED * seconds * 0.2 && wants;
+    hero.play(`${walking ? 'walk' : 'stand'}-${spot.facing}`, true);
+    const [x, y] = [Math.round(spot.x), Math.round(spot.y) - Math.round(this.heightOfBridge(spot.x, spot.y))];
+    hero.setPosition(x, y).setDepth(spot.y);
+    this.heroShadow?.setPosition(x + 4, y - 2).setDepth(spot.y - 0.1);
+    if (walking || this.walking || seconds === 0 || spot.facing !== before.facing) this.options.onMove(spot, walking);
+    this.walking = walking;
+  }
+
+  /** Moves the player, sliding along walls and slipping around their corners. */
+  private step(dx: number, dy: number): void {
+    const { spot } = this;
+    const free = (x: number, y: number) => !isSolid(worldMap, x, y, PLAYER_FOOT) && !this.animals.some((animal) => animal.blocks(spot, x, y, PLAYER_FOOT.halfWidth));
+    const goesX = dx !== 0 && free(spot.x + dx, spot.y);
+    if (goesX) spot.x += dx;
+    const goesY = dy !== 0 && free(spot.x, spot.y + dy);
+    if (goesY) spot.y += dy;
+    if (goesX || goesY || (dx !== 0 && dy !== 0)) return;
+    const pace = Math.abs(dx + dy);
+    for (const side of [-1, 1]) {
+      for (let reach = 6; reach <= 24; reach += 6) {
+        const [x, y] = dx ? [spot.x, spot.y + side * reach] : [spot.x + side * reach, spot.y];
+        if (!free(x, y) || !free(x + dx, y + dy)) continue;
+        const [toX, toY] = dx ? [spot.x, spot.y + side * pace] : [spot.x + side * pace, spot.y];
+        if (free(toX, toY)) [spot.x, spot.y] = [toX, toY];
+        return;
+      }
+    }
+  }
+
+  private heightOfBridge(x: number, y: number): number {
+    const { bridge } = worldMap;
+    const side = Math.abs(x - bridge.x) / (bridge.length / 2);
+    return side < 1 && y > bridge.top && y < bridge.top + bridge.depth ? bridge.rise * (1 - side * side) : 0;
+  }
+
+  /** Smoke and butterflies. */
+  private moveAir(seconds: number): void {
+    for (const puff of this.puffs) {
+      puff.age = (puff.age + seconds / 3.4) % 1;
+      puff.image.setFrame(`smoke-${Math.min(4, Math.floor(puff.age * 5))}`);
+      puff.image.setPosition(Math.round(puff.x + Math.sin(puff.age * 5) * 5 + puff.age * 16), Math.round(puff.y - puff.age * 84));
+    }
+    for (const { image, x, y, phase } of this.butterflies) {
+      const time = this.clock + phase;
+      image.setPosition(Math.round(x + Math.sin(time * 0.7) * 52 + Math.sin(time * 2.3) * 12), Math.round(y - 30 + Math.sin(time * 1.1) * 22 + Math.sin(time * 4.1) * 5)).setDepth(y + 30);
+    }
+  }
+
+  /** One world pixel covers a whole number of screen pixels, so that the artwork stays sharp. */
+  private fitView(): void {
+    const { width, height } = this.scale;
+    this.cameras.main.setZoom(Math.max(1, Math.round(Math.min(width / 600, height / 900)), Math.round(window.devicePixelRatio * 0.65)));
+  }
+
+  private lookAtPlayer(): void {
+    this.cameras.main.centerOn(Math.round(this.spot.x), Math.round(this.spot.y) - 50);
+  }
+
+  /** Lets the player shine through what it is behind, and skips what is out of view. */
+  private fadeAndCull(seconds: number): void {
+    const { x, y } = this.spot;
+    const view = this.cameras.main.worldView;
+    for (const { image, sails, hides } of this.things) {
+      const [left, top] = [image.x - image.displayOriginX, image.y - image.displayOriginY];
+      image.visible = left < view.right + 80 && left + image.width > view.x - 80 && top < view.bottom + 80 && top + image.height > view.y - 80;
+      if (!hides || !image.visible) continue;
+      const covered = y < image.y && [85, 36].some((above) => {
+        const [u, v] = [((x - left) / image.width) * 2 - 1, (y - above - top) / image.height];
+        return hides === 'box' ? Math.abs(u) < 0.94 && v > 0.12 && v < 1 : (u / 0.95) ** 2 + ((v - 0.38) / 0.4) ** 2 < 1;
+      });
+      image.alpha += ((covered ? 0.38 : 1) - image.alpha) * Math.min(1, seconds * 9);
+      if (image.alpha > 0.99) image.alpha = 1;
+      sails?.setAlpha(image.alpha);
+    }
+  }
+}

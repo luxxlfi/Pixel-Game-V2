@@ -4,7 +4,7 @@ import { HAIR_COLORS, HAIR_HIGHLIGHTS, SKIN_COLORS } from '../data/hairColors';
 import { makeDefaultAppearance, readCharacterSlot, writeCharacterSlot, type CharacterSlot } from '../storage/characterStorage';
 import type { CharacterAppearance, CosmeticCategory, Direction, Gender, Height } from '../types/character';
 
-export type Screen = 'creator' | 'catalog';
+export type Screen = 'creator' | 'catalog' | 'world';
 
 const START_STATUS = 'Pilih opsi untuk menyusun karaktermu.';
 
@@ -149,6 +149,17 @@ export function useCharacterCreator() {
     return success;
   }, [activeSlot, appearance]);
 
+  /** Saves like the way to the catalogue does, so that the clothes from there are kept as well. */
+  const enterWorld = useCallback(() => {
+    writeCharacterSlot(activeSlot, appearance);
+    setScreen('world');
+  }, [activeSlot, appearance]);
+
+  const leaveWorld = useCallback(() => {
+    setScreen('catalog');
+    setStatus('Ganti pakaian dulu, atau masuk lagi ke dunia.');
+  }, []);
+
   return {
     appearance,
     screen,
@@ -172,5 +183,7 @@ export function useCharacterCreator() {
     load,
     edit,
     confirm,
+    enterWorld,
+    leaveWorld,
   };
 }

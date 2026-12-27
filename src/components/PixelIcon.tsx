@@ -11,6 +11,7 @@ const icons = {
   save: ['XXXXXXXXX.', 'XX.....XXX', 'XX...X.XXX', 'XX.....XXX', 'XXXXXXXXXX', 'XXXXXXXXXX', 'XX......XX', 'XX.XXXX.XX', 'XX......XX', 'XXXXXXXXXX'],
   load: ['....XX....', '....XX....', '.XX.XX.XX.', '..XXXXXX..', '...XXXX...', '....XX....', 'X........X', 'X........X', 'XXXXXXXXXX', 'XXXXXXXXXX'],
   check: ['..........', '........XX', '.......XXX', '......XXX.', 'XX...XXX..', 'XXX.XXX...', '.XXXXX....', '..XXX.....', '...X......', '..........'],
+  world: ['...XXXX...', '..XXXXXX..', '.XXXXXXXX.', '.XXXXXXXX.', '.XXXXXXXX.', '..XXXXXX..', '....XX....', '....XX....', '...XXXX...', 'XXXXXXXXXX'],
   back: ['....X.....', '...XX.....', '..XXX.....', '.XXXXXXXXX', 'XXXXXXXXXX', '.XXXXXXXXX', '..XXX.....', '...XX.....', '....X.....', '..........'],
 } as const;
 

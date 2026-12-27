@@ -1,11 +1,16 @@
-import { useRef } from 'react';
+import { lazy, Suspense, useRef } from 'react';
 import { CatalogScreen } from './components/CatalogScreen';
 import { CharacterCreator } from './components/CharacterCreator';
 import { useCharacterCreator } from './hooks/useCharacterCreator';
+import type { WorldSpot } from './game/WorldScene';
+
+// The village is only loaded when the player goes there.
+const WorldScreen = lazy(() => import('./components/WorldScreen'));
 
 export default function App() {
   const creator = useCharacterCreator();
   const clickedOn = useRef(creator.screen);
+  const spot = useRef<WorldSpot | null>(null);
 
   return (
     <main className="app" onClickCapture={(event) => {
@@ -13,7 +18,16 @@ export default function App() {
       if (event.detail <= 1) clickedOn.current = creator.screen;
       else if (clickedOn.current !== creator.screen) event.stopPropagation();
     }}>
-      {creator.screen === 'creator' ? (
+      {creator.screen === 'world' ? (
+        <Suspense fallback={<p className="world-note" role="status">Memuat desa…</p>}>
+          <WorldScreen
+            appearance={creator.appearance}
+            spot={spot.current}
+            onSpotChange={(place) => { spot.current = place; }}
+            onBack={creator.leaveWorld}
+          />
+        </Suspense>
+      ) : creator.screen === 'creator' ? (
         <CharacterCreator
           appearance={creator.appearance}
           activeSlot={creator.activeSlot}
@@ -43,6 +57,7 @@ export default function App() {
           onEdit={creator.edit}
           onReset={creator.resetOutfit}
           onSave={creator.save}
+          onEnterWorld={creator.enterWorld}
         />
       )}
     </main>
