@@ -1,0 +1,29 @@
+const icons = {
+  male: ['.....XXXXX', '.......XXX', '......XXXX', '.XXXXXXX.X', 'XXXXXXX...', 'XX...XX...', 'XX...XX...', 'XX...XX...', 'XXXXXXX...', '.XXXXX....'],
+  female: ['..XXXXXX..', '.XXXXXXXX.', '.XX....XX.', '.XX....XX.', '.XXXXXXXX.', '..XXXXXX..', '....XX....', '..XXXXXX..', '....XX....', '....XX....'],
+  hair: ['..XXXXXX..', '.XXXXXXXX.', 'XXXXXXXXXX', 'XXX.XX.XXX', 'XX......XX', 'XX.X..X.XX', 'XX......XX', 'X...XX...X', '..X....X..', '...XXXX...'],
+  outfit: ['..XX..XX..', '.XXXXXXXX.', 'XXXXXXXXXX', 'XXXXXXXXXX', 'XX.XXXX.XX', '...XXXX...', '..XXXXXX..', '..XXXXXX..', '..XXXXXX..', '..XXXXXX..'],
+  pants: ['.XXXXXXXX.', '.XXXXXXXX.', '.XXXXXXXX.', '.XXXXXXXX.', '.XXX..XXX.', '.XXX..XXX.', '.XXX..XXX.', '.XXX..XXX.', '.XXX..XXX.', '.XXX..XXX.'],
+  shoes: ['.XXXX.....', '.XXXX.....', '.XXXX.....', '.XXXX.....', '.XXXXX....', '.XXXXXXX..', '.XXXXXXXXX', '.XXXXXXXXX', '..........', '.XXXXXXXXX'],
+  hat: ['..........', '....XX....', '...XXXX...', '..XXXXXX..', '..XXXXXX..', '..X....X..', '..XXXXXX..', 'XXXXXXXXXX', '.XXXXXXXX.', '..........'],
+  accessory: ['XX......XX', '.X......X.', '.XX....XX.', '..XX..XX..', '...XXXX...', '....XX....', '...XXXX...', '..XX..XX..', '...XXXX...', '....XX....'],
+  dice: ['XXXXXXXXXX', 'X........X', 'X.XX..XX.X', 'X.XX..XX.X', 'X........X', 'X........X', 'X.XX..XX.X', 'X.XX..XX.X', 'X........X', 'XXXXXXXXXX'],
+  reset: ['..XXXXX...', '.XX...XX..', 'XX.....XX.', 'X.......X.', 'X.........', 'X....X....', 'XX..XX....', '.XXXXXXXX.', '....XX....', '.....X....'],
+  save: ['XXXXXXXXX.', 'XX.....XXX', 'XX...X.XXX', 'XX.....XXX', 'XXXXXXXXXX', 'XXXXXXXXXX', 'XX......XX', 'XX.XXXX.XX', 'XX......XX', 'XXXXXXXXXX'],
+  load: ['....XX....', '....XX....', '.XX.XX.XX.', '..XXXXXX..', '...XXXX...', '....XX....', 'X........X', 'X........X', 'XXXXXXXXXX', 'XXXXXXXXXX'],
+  check: ['..........', '........XX', '.......XXX', '......XXX.', 'XX...XXX..', 'XXX.XXX...', '.XXXXX....', '..XXX.....', '...X......', '..........'],
+  back: ['....X.....', '...XX.....', '..XXX.....', '.XXXXXXXXX', 'XXXXXXXXXX', '.XXXXXXXXX', '..XXX.....', '...XX.....', '....X.....', '..........'],
+} as const;
+
+export type PixelIconName = keyof typeof icons;
+
+export function PixelIcon({ name }: { name: PixelIconName }) {
+  const path = icons[name]
+    .flatMap((row, y) => [...row].map((cell, x) => (cell === 'X' ? `M${x} ${y}h1v1h-1z` : '')))
+    .join('');
+  return (
+    <svg className="pixel-icon" viewBox="0 0 10 10" shapeRendering="crispEdges" aria-hidden="true">
+      <path d={path} fill="currentColor" />
+    </svg>
+  );
+}

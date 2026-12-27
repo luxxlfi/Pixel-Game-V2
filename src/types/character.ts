@@ -1,0 +1,46 @@
+export type Gender = 'female' | 'male';
+export type Direction = 'front' | 'right' | 'back' | 'left';
+export type Height = 'short' | 'medium' | 'tall';
+
+export type CosmeticCategory =
+  | 'face'
+  | 'hair'
+  | 'eyes'
+  | 'mouth'
+  | 'skinTone'
+  | 'shirt'
+  | 'pants'
+  | 'shoes'
+  | 'hat'
+  | 'glasses'
+  | 'accessory';
+
+export interface CharacterCosmetics {
+  face: string | null;
+  hair: string | null;
+  eyes: string | null;
+  mouth: string | null;
+  skinTone: string | null;
+  shirt: string | null;
+  pants: string | null;
+  shoes: string | null;
+  hat: string | null;
+  glasses: string | null;
+  accessory: string | null;
+}
+
+export interface CharacterAppearance {
+  gender: Gender;
+  direction: Direction;
+  height: Height;
+  cosmetics: CharacterCosmetics;
+  /** "#rrggbb", or null for the colours of the original artwork. */
+  hairColor: string | null;
+  hairHighlight: string | null;
+  /** Keeps unknown legacy/future equipped values intact when reading and saving a slot. */
+  equipped: Record<string, unknown>;
+}
+
+export const COSMETIC_CATEGORIES: CosmeticCategory[] = [
+  'face', 'hair', 'eyes', 'mouth', 'skinTone', 'shirt', 'pants', 'shoes', 'hat', 'glasses', 'accessory',
+];

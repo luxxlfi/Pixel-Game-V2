@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "bodySet": "new",
+  "bodySets": {
+    "new": {
+      "female": {
+        "id": "female-body",
+        "label": "Female body",
+        "asset": "assets/characters/body-sheets/female-body-sheet-v2.png",
+        "layout": {
+          "columns": 2,
+          "rows": 2,
+          "directions": ["front", "left", "back", "right"],
+          "scale": 0.5,
+          "neck": 412,
+          "bounds": {
+            "front": { "left": 222, "top": 22, "right": 496, "bottom": 700 },
+            "right": { "left": 222, "top": 22, "right": 496, "bottom": 700 },
+            "back": { "left": 222, "top": 22, "right": 496, "bottom": 700 },
+            "left": { "left": 222, "top": 22, "right": 496, "bottom": 700 }
+          }
+        }
+      },
+      "male": {
+        "id": "male-body",
+        "label": "Male body",
+        "asset": "assets/characters/body-sheets/male-body-sheet-v2.png",
+        "layout": {
+          "columns": 2,
+          "rows": 2,
+          "directions": ["front", "left", "back", "right"],
+          "scale": 0.5,
+          "neck": 412,
+          "bounds": {
+            "front": { "left": 222, "top": 22, "right": 496, "bottom": 700 },
+            "right": { "left": 222, "top": 22, "right": 496, "bottom": 700 },
+            "back": { "left": 222, "top": 22, "right": 496, "bottom": 700 },
+            "left": { "left": 222, "top": 22, "right": 496, "bottom": 700 }
+          }
+        }
+      }
+    },
+    "old": {
+      "female": {
+        "id": "female-body",
+        "label": "Female body",
+        "asset": "assets/characters/body-sheets/female-body-sheet.png",
+        "layout": {
+          "columns": 2,
+          "rows": 2,
+          "directions": ["front", "left", "back", "right"],
+          "scale": 0.6,
+          "neck": 343,
+          "bounds": {
+            "front": { "left": 236, "top": 46, "right": 460, "bottom": 610 },
+            "right": { "left": 138, "top": 28, "right": 361, "bottom": 593 },
+            "back": { "left": 235, "top": 28, "right": 461, "bottom": 593 },
+            "left": { "left": 156, "top": 46, "right": 377, "bottom": 609 }
+          }
+        }
+      },
+      "male": {
+        "id": "male-body",
+        "label": "Male body",
+        "asset": "assets/characters/body-sheets/male-body-sheet.png",
+        "layout": {
+          "columns": 2,
+          "rows": 2,
+          "directions": ["front", "left", "back", "right"],
+          "scale": 0.6,
+          "neck": 358,
+          "bounds": {
+            "front": { "left": 248, "top": 28, "right": 468, "bottom": 610 },
+            "right": { "left": 138, "top": 33, "right": 359, "bottom": 613 },
+            "back": { "left": 245, "top": 33, "right": 470, "bottom": 613 },
+            "left": { "left": 146, "top": 28, "right": 367, "bottom": 610 }
+          }
+        }
+      }
+    }
+  },
+  "cosmetics": {
+    "face": [],
+    "hair": [
+      { "id": "belah-tengah", "label": "Belah Tengah", "asset": "assets/characters/shared/hair/belah-tengah/front.png", "directionalAssets": { "left": "assets/characters/shared/hair/belah-tengah/left.png", "back": "assets/characters/shared/hair/belah-tengah/back.png", "right": "assets/characters/shared/hair/belah-tengah/right.png" }, "iconAsset": "assets/characters/shared/hair/belah-tengah/icon.png", "anchor": { "x": -111, "y": -42, "width": 222, "height": 282 }, "directions": ["front", "right", "back", "left"] },
+      { "id": "jabrik", "label": "Mulet", "asset": "assets/characters/shared/hair/jabrik/front.png", "directionalAssets": { "left": "assets/characters/shared/hair/jabrik/left.png", "back": "assets/characters/shared/hair/jabrik/back.png", "right": "assets/characters/shared/hair/jabrik/right.png" }, "behindAsset": "assets/characters/shared/hair/jabrik/front-behind.png", "iconAsset": "assets/characters/shared/hair/jabrik/icon.png", "anchor": { "x": -111, "y": -42, "width": 222, "height": 282 }, "directions": ["front", "right", "back", "left"] },
+      { "id": "bob-poni", "label": "Bob Poni", "asset": "assets/characters/shared/hair/bob-poni/front.png", "directionalAssets": { "left": "assets/characters/shared/hair/bob-poni/left.png", "back": "assets/characters/shared/hair/bob-poni/back.png", "right": "assets/characters/shared/hair/bob-poni/right.png" }, "behindAsset": "assets/characters/shared/hair/bob-poni/front-behind.png", "directionalBehindAssets": { "left": "assets/characters/shared/hair/bob-poni/left-behind.png", "right": "assets/characters/shared/hair/bob-poni/right-behind.png" }, "iconAsset": "assets/characters/shared/hair/bob-poni/icon.png", "anchor": { "x": -111, "y": -42, "width": 222, "height": 282 }, "directions": ["front", "right", "back", "left"] },
+      { "id": "panjang-lurus", "label": "Panjang Lurus", "asset": "assets/characters/shared/hair/panjang-lurus/front.png", "directionalAssets": { "left": "assets/characters/shared/hair/panjang-lurus/left.png", "back": "assets/characters/shared/hair/panjang-lurus/back.png", "right": "assets/characters/shared/hair/panjang-lurus/right.png" }, "behindAsset": "assets/characters/shared/hair/panjang-lurus/front-behind.png", "iconAsset": "assets/characters/shared/hair/panjang-lurus/icon.png", "anchor": { "x": -111, "y": -42, "width": 222, "height": 282 }, "directions": ["front", "right", "back", "left"] },
+      { "id": "kuncir-dua", "label": "Kuncir Dua", "asset": "assets/characters/shared/hair/kuncir-dua/front.png", "directionalAssets": { "left": "assets/characters/shared/hair/kuncir-dua/left.png", "back": "assets/characters/shared/hair/kuncir-dua/back.png", "right": "assets/characters/shared/hair/kuncir-dua/right.png" }, "iconAsset": "assets/characters/shared/hair/kuncir-dua/icon.png", "anchor": { "x": -120, "y": -42, "width": 240, "height": 282 }, "directions": ["front", "right", "back", "left"] },
+      { "id": "kribo", "label": "Conrow", "asset": "assets/characters/shared/hair/kribo/front.png", "directionalAssets": { "left": "assets/characters/shared/hair/kribo/left.png", "back": "assets/characters/shared/hair/kribo/back.png", "right": "assets/characters/shared/hair/kribo/right.png" }, "behindAsset": "assets/characters/shared/hair/kribo/front-behind.png", "iconAsset": "assets/characters/shared/hair/kribo/icon.png", "anchor": { "x": -111, "y": -42, "width": 222, "height": 282 }, "directions": ["front", "right", "back", "left"] },
+      { "id": "layer-pendek", "label": "Layer Pendek", "asset": "assets/characters/shared/hair/layer-pendek/front.png", "directionalAssets": { "left": "assets/characters/shared/hair/layer-pendek/left.png", "back": "assets/characters/shared/hair/layer-pendek/back.png", "right": "assets/characters/shared/hair/layer-pendek/right.png" }, "iconAsset": "assets/characters/shared/hair/layer-pendek/front.png", "anchor": { "x": -111, "y": -42, "width": 222, "height": 282 }, "directions": ["front", "right", "back", "left"] },
+      { "id": "bob-sebahu", "label": "Bob Sebahu", "asset": "assets/characters/shared/hair/bob-sebahu/front.png", "directionalAssets": { "left": "assets/characters/shared/hair/bob-sebahu/left.png", "back": "assets/characters/shared/hair/bob-sebahu/back.png", "right": "assets/characters/shared/hair/bob-sebahu/right.png" }, "behindAsset": "assets/characters/shared/hair/bob-sebahu/front-behind.png", "iconAsset": "assets/characters/shared/hair/bob-sebahu/front.png", "anchor": { "x": -111, "y": -42, "width": 222, "height": 282 }, "directions": ["front", "right", "back", "left"] },
+      { "id": "panjang-terurai", "label": "Panjang Terurai", "asset": "assets/characters/shared/hair/panjang-terurai/front.png", "directionalAssets": { "left": "assets/characters/shared/hair/panjang-terurai/left.png", "back": "assets/characters/shared/hair/panjang-terurai/back.png", "right": "assets/characters/shared/hair/panjang-terurai/right.png" }, "behindAsset": "assets/characters/shared/hair/panjang-terurai/front-behind.png", "directionalBehindAssets": { "left": "assets/characters/shared/hair/panjang-terurai/left-behind.png", "right": "assets/characters/shared/hair/panjang-terurai/right-behind.png" }, "iconAsset": "assets/characters/shared/hair/panjang-terurai/icon.png", "anchor": { "x": -111, "y": -42, "width": 222, "height": 282 }, "directions": ["front", "right", "back", "left"] },
+      { "id": "kuncir-tinggi", "label": "Ikal", "asset": "assets/characters/shared/hair/kuncir-tinggi/front.png", "directionalAssets": { "left": "assets/characters/shared/hair/kuncir-tinggi/left.png", "back": "assets/characters/shared/hair/kuncir-tinggi/back.png", "right": "assets/characters/shared/hair/kuncir-tinggi/right.png" }, "behindAsset": "assets/characters/shared/hair/kuncir-tinggi/front-behind.png", "iconAsset": "assets/characters/shared/hair/kuncir-tinggi/icon.png", "anchor": { "x": -111, "y": -42, "width": 222, "height": 282 }, "directions": ["front", "right", "back", "left"] },
+      { "id": "v1", "label": "v1", "asset": "assets/characters/shared/hair/v1/front.png", "directionalAssets": { "left": "assets/characters/shared/hair/v1/left.png", "back": "assets/characters/shared/hair/v1/back.png", "right": "assets/characters/shared/hair/v1/right.png" }, "iconAsset": "assets/characters/shared/hair/v1/icon.png", "anchor": { "x": -111, "y": -42, "width": 222, "height": 282 }, "directions": ["front", "right", "back", "left"] }
+    ],
+    "eyes": [
+      { "id": "calm", "label": "Tenang", "asset": "assets/characters/shared/eyes/calm.png", "directionalAssets": { "left": "assets/characters/shared/eyes/calm-left.png", "right": "assets/characters/shared/eyes/calm-right.png" }, "anchor": { "x": -65, "y": 32, "width": 131, "height": 87 }, "directions": ["front", "right", "left"], "male": { "asset": "assets/characters/shared/eyes/male-calm.png", "directionalAssets": { "left": "assets/characters/shared/eyes/male-calm-left.png", "right": "assets/characters/shared/eyes/male-calm-right.png" } } },
+      { "id": "bright", "label": "Ceria", "asset": "assets/characters/shared/eyes/bright.png", "directionalAssets": { "left": "assets/characters/shared/eyes/bright-left.png", "right": "assets/characters/shared/eyes/bright-right.png" }, "anchor": { "x": -65, "y": 32, "width": 131, "height": 87 }, "directions": ["front", "right", "left"], "male": { "asset": "assets/characters/shared/eyes/male-bright.png", "directionalAssets": { "left": "assets/characters/shared/eyes/male-bright-left.png", "right": "assets/characters/shared/eyes/male-bright-right.png" } } },
+      { "id": "sparkle", "label": "Berkilau", "asset": "assets/characters/shared/eyes/sparkle.png", "directionalAssets": { "left": "assets/characters/shared/eyes/sparkle-left.png", "right": "assets/characters/shared/eyes/sparkle-right.png" }, "anchor": { "x": -65, "y": 32, "width": 131, "height": 87 }, "directions": ["front", "right", "left"], "male": { "asset": "assets/characters/shared/eyes/male-sparkle.png", "directionalAssets": { "left": "assets/characters/shared/eyes/male-sparkle-left.png", "right": "assets/characters/shared/eyes/male-sparkle-right.png" } } },
+      { "id": "sleepy", "label": "Mengantuk", "asset": "assets/characters/shared/eyes/sleepy.png", "directionalAssets": { "left": "assets/characters/shared/eyes/sleepy-left.png", "right": "assets/characters/shared/eyes/sleepy-right.png" }, "anchor": { "x": -65, "y": 32, "width": 131, "height": 87 }, "directions": ["front", "right", "left"], "male": { "asset": "assets/characters/shared/eyes/male-sleepy.png", "directionalAssets": { "left": "assets/characters/shared/eyes/male-sleepy-left.png", "right": "assets/characters/shared/eyes/male-sleepy-right.png" } } }
+    ],
+    "mouth": [
+      { "id": "smile", "label": "Senyum", "asset": "assets/characters/shared/mouth/smile.png", "directionalAssets": { "left": "assets/characters/shared/mouth/smile-left.png", "right": "assets/characters/shared/mouth/smile-right.png" }, "anchor": { "x": -12.5, "y": 109, "width": 24, "height": 6 }, "directionalAnchors": { "left": { "x": -55.5, "y": 103, "width": 16, "height": 14 }, "right": { "x": 39.5, "y": 103, "width": 16, "height": 14 } }, "directions": ["front", "right", "left"] },
+      { "id": "neutral", "label": "Netral", "asset": "assets/characters/shared/mouth/neutral.png", "directionalAssets": { "left": "assets/characters/shared/mouth/neutral-left.png", "right": "assets/characters/shared/mouth/neutral-right.png" }, "anchor": { "x": -12.5, "y": 109, "width": 24, "height": 6 }, "directionalAnchors": { "left": { "x": -55.5, "y": 103, "width": 16, "height": 14 }, "right": { "x": 39.5, "y": 103, "width": 16, "height": 14 } }, "directions": ["front", "right", "left"] },
+      { "id": "open", "label": "Terbuka", "asset": "assets/characters/shared/mouth/open.png", "directionalAssets": { "left": "assets/characters/shared/mouth/open-left.png", "right": "assets/characters/shared/mouth/open-right.png" }, "anchor": { "x": -43, "y": 87, "width": 69, "height": 69 }, "directionalAnchors": { "left": { "x": -55.5, "y": 103, "width": 16, "height": 14 }, "right": { "x": 39.5, "y": 103, "width": 16, "height": 14 } }, "directions": ["front", "right", "left"] },
+      { "id": "frown", "label": "Cemberut", "asset": "assets/characters/shared/mouth/frown.png", "directionalAssets": { "left": "assets/characters/shared/mouth/frown-left.png", "right": "assets/characters/shared/mouth/frown-right.png" }, "anchor": { "x": -12.5, "y": 109, "width": 24, "height": 6 }, "directionalAnchors": { "left": { "x": -55.5, "y": 103, "width": 16, "height": 14 }, "right": { "x": 39.5, "y": 103, "width": 16, "height": 14 } }, "directions": ["front", "right", "left"] }
+    ],
+    "skinTone": [],
+    "shirt": [],
+    "pants": [],
+    "shoes": [],
+    "hat": [],
+    "glasses": [],
+    "accessory": []
+  }
+}

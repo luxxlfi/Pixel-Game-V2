@@ -1,0 +1,120 @@
+import { expect, test } from '@playwright/test';
+
+test('creator renders the original UI and Phaser previews the existing PNG assets', async ({ page }) => {
+  const pageErrors: string[] = [];
+  const consoleErrors: string[] = [];
+  const failedPngResponses: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text()); });
+  page.on('response', (response) => {
+    if (response.url().includes('.png') && !response.ok()) failedPngResponses.push(`${response.status()} ${response.url()}`);
+  });
+
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Buat Karakter' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Cewek/ })).toBeVisible();
+  await expect(page.locator('.phaser-host canvas')).toHaveCount(1);
+  await expect.poll(() => page.locator('.phaser-host canvas').evaluate((canvas) => {
+    const context = (canvas as HTMLCanvasElement).getContext('2d');
+    if (!context) return 0;
+    const pixels = context.getImageData(0, 0, (canvas as HTMLCanvasElement).width, (canvas as HTMLCanvasElement).height).data;
+    let count = 0;
+    for (let index = 3; index < pixels.length; index += 4) if (pixels[index] > 0) count += 1;
+    return count;
+  })).toBeGreaterThan(100);
+  await expect(page.locator('.hair-choices .choice')).toHaveCount(9);
+  await expect.poll(() => failedPngResponses).toEqual([]);
+  expect(pageErrors).toEqual([]);
+  expect(consoleErrors).toEqual([]);
+});
+
+test('gender, direction, height, and cosmetic choices update the active UI state', async ({ page }) => {
+  const pageErrors: string[] = [];
+  const consoleErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text()); });
+  await page.goto('/');
+
+  await page.getByRole('button', { name: /Cowok/ }).click();
+  await expect(page.getByRole('button', { name: /Cowok/ })).toHaveClass(/active/);
+  await page.getByRole('button', { name: 'Tampak kanan' }).click();
+  await expect(page.getByRole('button', { name: 'Tampak kanan' })).toHaveClass(/active/);
+  await page.getByRole('button', { name: 'Tinggi', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Tinggi', exact: true })).toHaveClass(/active/);
+
+  await page.getByRole('button', { name: /Berkilau/ }).click();
+  await expect(page.getByRole('button', { name: /Berkilau/ })).toHaveClass(/active/);
+  await page.getByRole('button', { name: /Terbuka/ }).click();
+  await expect(page.getByRole('button', { name: /Terbuka/ })).toHaveClass(/active/);
+  await page.getByRole('button', { name: 'Kuncir Dua', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Kuncir Dua', exact: true })).toHaveClass(/active/);
+  expect(pageErrors).toEqual([]);
+  expect(consoleErrors).toEqual([]);
+});
+
+test('three slots save and reload independently and legacy slot data remains readable', async ({ page }) => {
+  await page.goto('/');
+
+  await page.getByRole('button', { name: /Cewek/ }).click();
+  await page.getByRole('button', { name: 'Pendek', exact: true }).click();
+  await page.getByRole('button', { name: 'Simpan' }).click();
+
+  await page.getByRole('button', { name: '2', exact: true }).click();
+  await page.getByRole('button', { name: /Cowok/ }).click();
+  await page.getByRole('button', { name: 'Tinggi', exact: true }).click();
+  await page.getByRole('button', { name: 'Simpan' }).click();
+
+  await page.getByRole('button', { name: '3', exact: true }).click();
+  await page.getByRole('button', { name: 'Sedang', exact: true }).click();
+  await page.getByRole('button', { name: 'Simpan' }).click();
+
+  const savedSlots = await page.evaluate(() => [1, 2, 3].map((slot) => localStorage.getItem(`pixel-world:character-slot:${slot}`)));
+  expect(savedSlots.every(Boolean)).toBe(true);
+
+  await page.getByRole('button', { name: '1', exact: true }).click();
+  await page.getByRole('button', { name: 'Muat' }).click();
+  await expect(page.getByRole('button', { name: /Cewek/ })).toHaveClass(/active/);
+  await expect(page.getByRole('button', { name: 'Pendek', exact: true })).toHaveClass(/active/);
+
+  await page.getByRole('button', { name: '2', exact: true }).click();
+  await page.getByRole('button', { name: 'Muat' }).click();
+  await expect(page.getByRole('button', { name: /Cowok/ })).toHaveClass(/active/);
+  await expect(page.getByRole('button', { name: 'Tinggi', exact: true })).toHaveClass(/active/);
+
+  await page.getByRole('button', { name: '3', exact: true }).click();
+  await page.getByRole('button', { name: 'Muat' }).click();
+  await expect(page.getByRole('button', { name: /Cowok/ })).toHaveClass(/active/);
+  await expect(page.getByRole('button', { name: 'Sedang', exact: true })).toHaveClass(/active/);
+
+  await page.getByRole('button', { name: '2', exact: true }).click();
+
+  await page.evaluate(() => {
+    localStorage.setItem('pixel-world:character-slot:2', JSON.stringify({
+      gender: 'female', height: 'short', selections: { hair: 'Bob', eyes: 'Berkilau', mouth: 'Cemberut' }, equipped: { keepThis: 'legacy-value' },
+    }));
+  });
+  await page.getByRole('button', { name: 'Muat' }).click();
+  await expect(page.getByRole('button', { name: /Cewek/ })).toHaveClass(/active/);
+  await expect(page.getByRole('button', { name: 'Pendek', exact: true })).toHaveClass(/active/);
+  await expect(page.getByRole('button', { name: /Berkilau/ })).toHaveClass(/active/);
+  await page.getByRole('button', { name: 'Simpan' }).click();
+  const migrated = await page.evaluate(() => JSON.parse(localStorage.getItem('pixel-world:character-slot:2') ?? 'null'));
+  expect(migrated.schemaVersion).toBe(2);
+  expect(migrated.equipped.keepThis).toBe('legacy-value');
+});
+
+test('randomize, reset, and confirm preserve the catalog flow without inventing items', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Acak' }).click();
+  await expect(page.locator('.status')).toContainText('diacak');
+  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Cewek/ })).toHaveClass(/active/);
+  await expect(page.getByRole('button', { name: 'Sedang', exact: true })).toHaveClass(/active/);
+
+  await page.getByRole('button', { name: /Lanjut ke katalog/ }).click();
+  await expect(page.getByRole('heading', { name: 'Katalog' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Topi' })).toContainText('Belum ada gambar');
+  await expect(page.getByRole('button', { name: /Pakai item/ })).toBeDisabled();
+  await page.getByRole('button', { name: /Edit karakter/ }).click();
+  await expect(page.getByRole('heading', { name: 'Buat Karakter' })).toBeVisible();
+});
