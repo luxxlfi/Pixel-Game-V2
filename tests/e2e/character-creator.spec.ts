@@ -22,10 +22,29 @@ test('creator renders the original UI and Phaser previews the existing PNG asset
     for (let index = 3; index < pixels.length; index += 4) if (pixels[index] > 0) count += 1;
     return count;
   })).toBeGreaterThan(100);
-  await expect(page.locator('.hair-choices .choice')).toHaveCount(9);
+  await expect(page.locator('.hair-choices .choice')).toHaveCount(4);
   await expect.poll(() => failedPngResponses).toEqual([]);
   expect(pageErrors).toEqual([]);
   expect(consoleErrors).toEqual([]);
+});
+
+test('the creator only has hair, skin colour, eyes and mouth; clothes, hats and accessories come in the catalogue', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('region', { name: 'Pilihan tampilan' }).getByRole('heading')).toHaveText(['Gaya Rambut', 'Warna Rambut', 'Kilau Rambut', 'Warna Kulit', 'Mata', 'Mulut']);
+  await expect(page.getByRole('navigation')).toHaveCount(0);
+
+  await page.getByRole('button', { name: /Lanjut ke katalog/ }).click();
+  const tabs = page.getByRole('navigation', { name: 'Kategori' }).getByRole('button');
+  await expect(tabs).toHaveText(['Topi', 'Baju', 'Celana', 'Sepatu', 'Aksesori']);
+  await tabs.filter({ hasText: 'Aksesori' }).click();
+  await expect(page.getByRole('region', { name: 'Katalog item' }).getByRole('heading')).toHaveText(['Kacamata', 'Aksesori']);
+
+  await tabs.filter({ hasText: 'Topi' }).click();
+  await page.getByRole('button', { name: 'Kupluk Inggris', exact: true }).click();
+  await expect(page.locator('.status')).toContainText('Klik lagi untuk melepas.');
+  // In the creator there is nothing to click for that.
+  await page.getByRole('button', { name: /Edit karakter/ }).click();
+  await expect(page.locator('.status')).toHaveText('Pilih opsi untuk menyusun karaktermu.');
 });
 
 test('gender, direction, height, and cosmetic choices update the active UI state', async ({ page }) => {
@@ -46,8 +65,8 @@ test('gender, direction, height, and cosmetic choices update the active UI state
   await expect(page.getByRole('button', { name: /Berkilau/ })).toHaveClass(/active/);
   await page.getByRole('button', { name: /Terbuka/ }).click();
   await expect(page.getByRole('button', { name: /Terbuka/ })).toHaveClass(/active/);
-  await page.getByRole('button', { name: 'Kuncir Dua', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Kuncir Dua', exact: true })).toHaveClass(/active/);
+  await page.getByRole('button', { name: 'Ikal', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Ikal', exact: true })).toHaveClass(/active/);
   expect(pageErrors).toEqual([]);
   expect(consoleErrors).toEqual([]);
 });
@@ -113,7 +132,8 @@ test('randomize, reset, and confirm preserve the catalog flow without inventing 
 
   await page.getByRole('button', { name: /Lanjut ke katalog/ }).click();
   await expect(page.getByRole('heading', { name: 'Katalog' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Topi' })).toContainText('Belum ada gambar');
+  await page.getByRole('navigation', { name: 'Kategori' }).getByRole('button', { name: 'Topi' }).click();
+  await expect(page.getByRole('region', { name: 'Topi' }).getByRole('button')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByRole('button', { name: /Pakai item/ })).toBeDisabled();
   await page.getByRole('button', { name: /Edit karakter/ }).click();
   await expect(page.getByRole('heading', { name: 'Buat Karakter' })).toBeVisible();

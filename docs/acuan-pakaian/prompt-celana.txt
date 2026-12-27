@@ -1,0 +1,20 @@
+Edit image 1. It is a pixel art game character sheet on a flat green background: one chibi character shown from four sides. From left to right: front view, side view facing the right edge of the image, side view facing the left edge of the image, back view. The character wears a light gray T-shirt and dark gray shorts.
+
+Task: change only the dark gray shorts, in all four views, to this item.
+ITEM: plain long straight trousers in solid muted blue (#3E5C94) with a simple waistband, no belt, no pockets, no stitching.
+
+Fit:
+- The trousers cover the dark gray shorts completely. No shorts stay visible.
+- The top of the waistband lines up with the top edge of the dark gray shorts. The T-shirt is tucked in and does not cover the waistband.
+- The trouser legs reach the ankles. The bare feet stay fully visible.
+- Straight regular fit, slightly wider than the shorts and legs everywhere. In the front and back views a dark line or gap separates the legs. The side views show only one leg.
+- Where an arm or hand overlaps the trousers, it stays on top and fully visible.
+- Same color, length and waistband in all four views.
+
+Style: match image 1. Same pixel size and outline thickness as the arms and legs, 3 to 5 flat shades of the item's color, light from above. Hard pixel edges. No blur, glow, gradients or ground shadow.
+
+Background: flat solid #00FF00 everywhere around the figures. No text, labels, grid lines, frame or watermark.
+
+Change nothing else:
+- Keep the four figures in their exact original order, position, size and pose, on the same wide 16:9 canvas.
+- Keep the head, neck, arms, hands, bare feet and light gray T-shirt exactly as they are. The bald head, blank face and bare feet are intentional and stay that way. Add nothing.

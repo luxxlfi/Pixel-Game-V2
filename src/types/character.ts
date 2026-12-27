@@ -34,9 +34,13 @@ export interface CharacterAppearance {
   direction: Direction;
   height: Height;
   cosmetics: CharacterCosmetics;
+  /** What each character last wore. Items cut for one of them wait here while the other one is on stage. */
+  outfits: Partial<Record<Gender, CharacterCosmetics>>;
   /** "#rrggbb", or null for the colours of the original artwork. */
   hairColor: string | null;
   hairHighlight: string | null;
+  /** Shared by both characters, like the hair colour. */
+  skinColor: string | null;
   /** Keeps unknown legacy/future equipped values intact when reading and saving a slot. */
   equipped: Record<string, unknown>;
 }

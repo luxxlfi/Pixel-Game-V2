@@ -1,46 +1,60 @@
 import { useCallback, useEffect, useState } from 'react';
-import { cosmeticCatalog, getCosmetic } from '../data/assetCatalog';
-import { HAIR_COLORS, HAIR_HIGHLIGHTS } from '../data/hairColors';
+import { cosmeticsFor, getCosmetic, hairFor } from '../data/assetCatalog';
+import { HAIR_COLORS, HAIR_HIGHLIGHTS, SKIN_COLORS } from '../data/hairColors';
 import { makeDefaultAppearance, readCharacterSlot, writeCharacterSlot, type CharacterSlot } from '../storage/characterStorage';
 import type { CharacterAppearance, CosmeticCategory, Direction, Gender, Height } from '../types/character';
 
 export type Screen = 'creator' | 'catalog';
-export type CreatorTab = 'hair' | 'outfit' | 'hat' | 'accessory';
+
+const START_STATUS = 'Pilih opsi untuk menyusun karaktermu.';
+
+/** Puts a character on stage with the hair and clothes they last had. The face goes along, and the first time the clothes do too. */
+function switchGender(current: CharacterAppearance, gender: Gender): CharacterAppearance {
+  const outfits = { ...current.outfits, [current.gender]: current.cosmetics };
+  const { eyes, mouth } = current.cosmetics;
+  const own = outfits[gender] ?? current.cosmetics;
+  return { ...current, gender, outfits, cosmetics: { ...own, hair: hairFor(gender, own.hair), eyes, mouth } };
+}
 
 export function useCharacterCreator() {
-  const [appearance, setAppearance] = useState<CharacterAppearance>(() => makeDefaultAppearance());
+  // Continue with the character in slot 1. Going to the catalogue saves there, which would otherwise overwrite it with a new one.
+  const [appearance, setAppearance] = useState<CharacterAppearance>(() => readCharacterSlot(1) ?? makeDefaultAppearance());
   const [screen, setScreen] = useState<Screen>('creator');
-  const [activeCreatorTab, setActiveCreatorTab] = useState<CreatorTab>('hair');
-  const [activeCatalogCategory, setActiveCatalogCategory] = useState<CosmeticCategory>('hat');
+  const [activeCatalogCategory, setActiveCatalogCategory] = useState<CosmeticCategory>('shirt');
   const [activeSlot, setActiveSlot] = useState<CharacterSlot>(1);
-  const [status, setStatus] = useState('Pilih opsi untuk menyusun karaktermu.');
+  const [status, setStatus] = useState(START_STATUS);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [screen]);
 
   const selectGender = useCallback((gender: Gender) => {
-    setAppearance((current) => ({ ...current, gender }));
+    setAppearance((current) => switchGender(current, gender));
+    setStatus(`Karakter ${gender === 'male' ? 'Cowok' : 'Cewek'} dipilih.`);
   }, []);
 
+  /** The status stays: turning the character is a way to look at what was just put on. */
   const selectDirection = useCallback((direction: Direction) => {
     setAppearance((current) => ({ ...current, direction }));
   }, []);
 
   const selectHeight = useCallback((height: Height) => {
     setAppearance((current) => ({ ...current, height }));
+    setStatus('Tinggi badan diganti.');
   }, []);
 
-  const selectCosmetic = useCallback((category: CosmeticCategory, id: string) => {
+  /** Pass null to take off what is worn in this category. */
+  const selectCosmetic = useCallback((category: CosmeticCategory, id: string | null) => {
     const item = getCosmetic(category, id);
-    if (!item) return;
+    if (id !== null && !item) return;
     setAppearance((current) => ({
       ...current,
       // Turn to a view that has artwork for this item, otherwise the choice would appear to do nothing.
-      direction: item.directions.includes(current.direction) ? current.direction : item.directions[0] ?? current.direction,
+      direction: !item || item.directions.includes(current.direction) ? current.direction : item.directions[0] ?? current.direction,
       cosmetics: { ...current.cosmetics, [category]: id },
     }));
-    setStatus(`Pilihan ${item.label} dipakai.`);
+    const hint = ['hair', 'eyes', 'mouth'].includes(category) ? '' : ' Klik lagi untuk melepas.';
+    setStatus(item ? `Pilihan ${item.label} dipakai.${hint}` : 'Item dilepas.');
   }, []);
 
   const selectHairColor = useCallback((hairColor: string | null) => {
@@ -53,22 +67,28 @@ export function useCharacterCreator() {
     setStatus(hairHighlight ? 'Warna kilau rambut diganti.' : 'Warna kilau rambut dilepas.');
   }, []);
 
+  const selectSkinColor = useCallback((skinColor: string | null) => {
+    setAppearance((current) => ({ ...current, skinColor }));
+    setStatus(skinColor ? 'Warna kulit diganti.' : 'Warna kulit kembali ke aslinya.');
+  }, []);
+
   const randomize = useCallback(() => {
     const pick = <T,>(values: readonly T[]): T | undefined => values[Math.floor(Math.random() * values.length)];
-    setAppearance((current) => {
+    setAppearance((previous) => {
+      const current = switchGender(previous, pick(['female', 'male'] as const) ?? previous.gender);
       const cosmetics = { ...current.cosmetics };
       for (const category of ['hair', 'eyes', 'mouth'] as const) {
-        const available = cosmeticCatalog[category];
+        const available = cosmeticsFor(category, current.gender);
         if (available.length > 0) cosmetics[category] = pick(available)?.id ?? null;
       }
       return {
         ...current,
-        gender: pick(['female', 'male'] as const) ?? current.gender,
         // Eyes and mouth are hidden from behind, so show the whole result from the front.
         direction: 'front',
         height: pick(['short', 'medium', 'tall'] as const) ?? current.height,
         hairColor: pick(HAIR_COLORS)?.value ?? null,
         hairHighlight: pick(HAIR_HIGHLIGHTS)?.value ?? null,
+        skinColor: pick(SKIN_COLORS)?.value ?? null,
         cosmetics,
       };
     });
@@ -116,6 +136,12 @@ export function useCharacterCreator() {
     return true;
   }, [activeSlot]);
 
+  /** Back from the catalogue, whose last message may be about clothes that the creator does not offer. */
+  const edit = useCallback(() => {
+    setScreen('creator');
+    setStatus(START_STATUS);
+  }, []);
+
   const confirm = useCallback(() => {
     const success = writeCharacterSlot(activeSlot, appearance);
     setScreen('catalog');
@@ -126,9 +152,6 @@ export function useCharacterCreator() {
   return {
     appearance,
     screen,
-    setScreen,
-    activeCreatorTab,
-    setActiveCreatorTab,
     activeCatalogCategory,
     setActiveCatalogCategory,
     activeSlot,
@@ -141,11 +164,13 @@ export function useCharacterCreator() {
     selectCosmetic,
     selectHairColor,
     selectHairHighlight,
+    selectSkinColor,
     randomize,
     reset,
     resetOutfit,
     save,
     load,
+    edit,
     confirm,
   };
 }

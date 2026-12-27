@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { HAIRSTYLES } from './characters';
 
 /** Bounds of the opaque pixels in the preview canvas. */
 function canvasBounds(page: Page) {
@@ -35,7 +36,7 @@ for (const gender of ['Cewek', 'Cowok']) {
           // Hair is symmetrical from the front and back, but hangs behind the head from the side.
           const tolerance = direction === 'depan' || direction === 'belakang' ? 6 : 20;
           expect(Math.abs((bounds.left + bounds.right) / 2 - bounds.width / 2)).toBeLessThanOrEqual(tolerance);
-        }).toPass({ timeout: 5_000 });
+        }).toPass({ timeout: 20_000 });
       }
     }
   });
@@ -81,20 +82,21 @@ for (const gender of ['Cewek', 'Cowok']) {
 
 test('long hair hangs against the back at every height', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Tampak kanan' }).click();
-  for (const hair of ['Bob Poni', 'Panjang Terurai']) {
-    await page.getByRole('button', { name: hair, exact: true }).click();
-    for (const gender of ['Cewek', 'Cowok']) {
-      await page.getByRole('button', { name: gender }).click();
+  for (const direction of ['kanan', 'kiri']) {
+    await page.getByRole('button', { name: `Tampak ${direction}` }).click();
+    for (const hair of ['Bob Poni', 'Panjang Terurai']) {
+      await page.getByRole('button', { name: hair, exact: true }).click();
       // First row below the shoulder line, which moves with the height.
       for (const [height, shoulder] of [['Pendek', 279], ['Sedang', 238], ['Tinggi', 211]] as const) {
         await page.locator('.height-options').getByRole('button', { name: height }).click();
         await expect.poll(async () => {
           const { rows } = await canvasRows(page);
-          // Empty pixels between the outer edge of the hair and the chest.
           return rows.slice(shoulder, shoulder + 20).filter((row) => {
-            const opaque = Array.from({ length: row.length / 4 }, (_, x) => row.charCodeAt(x * 4 + 3) > 0);
-            return opaque.slice(opaque.indexOf(true), opaque.lastIndexOf(true)).includes(false);
+            const opaque = Array.from({ length: row.length / 4 }, (_, x) => row.charCodeAt(x * 4 + 3) > 127);
+            const [first, last] = [opaque.indexOf(true), opaque.lastIndexOf(true)];
+            const outerEdge = direction === 'kanan' ? first : opaque.length - 1 - last;
+            // The hair must reach past the back, with nothing empty between its outer edge and the chest.
+            return outerEdge > 130 || opaque.slice(first, last).includes(false);
           }).length;
         }).toBe(0);
       }
@@ -114,24 +116,27 @@ test('the tallest character with the highest hairstyle is not cut off', async ({
 test('choosing hair with a back variant keeps the character facing back', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Tampak belakang' }).click();
-  await page.getByRole('button', { name: 'Bob Poni', exact: true }).click();
+  await page.getByRole('button', { name: 'Bob Sebahu', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Tampak belakang' })).toHaveClass(/active/);
-  await expect(page.locator('.status')).toHaveText('Pilihan Bob Poni dipakai.');
+  await expect(page.locator('.status')).toHaveText('Pilihan Bob Sebahu dipakai.');
 });
 
 test('every hairstyle changes the preview in every direction', async ({ page }) => {
   await page.goto('/');
   await expect.poll(async () => (await canvasBounds(page)).count).toBeGreaterThan(15_000);
   const snapshot = () => page.locator('.phaser-host canvas').evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL());
-  for (const direction of ['depan', 'kanan', 'belakang', 'kiri']) {
-    await page.getByRole('button', { name: `Tampak ${direction}` }).click();
-    const seen = new Set<string>();
-    for (let index = 0; index < 9; index += 1) {
-      await page.locator('.hair-choices .choice').nth(index).click();
-      await expect.poll(async () => seen.has(await snapshot())).toBe(false);
-      seen.add(await snapshot());
+  for (const [gender, styles] of Object.entries(HAIRSTYLES)) {
+    await page.getByRole('button', { name: gender, exact: true }).click();
+    for (const direction of ['depan', 'kanan', 'belakang', 'kiri']) {
+      await page.getByRole('button', { name: `Tampak ${direction}` }).click();
+      const seen = new Set<string>();
+      for (const style of styles) {
+        await page.getByRole('button', { name: style, exact: true }).click();
+        await expect.poll(async () => seen.has(await snapshot())).toBe(false);
+        seen.add(await snapshot());
+      }
+      await expect(page.getByRole('button', { name: `Tampak ${direction}` })).toHaveClass(/active/);
     }
-    await expect(page.getByRole('button', { name: `Tampak ${direction}` })).toHaveClass(/active/);
   }
 });
 

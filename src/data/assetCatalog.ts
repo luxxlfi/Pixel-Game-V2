@@ -48,6 +48,12 @@ export interface CosmeticAsset {
   behindUrls: Partial<Record<Direction, string>>;
   /** Picture for the option button. */
   iconUrl: string;
+  /** Set when the item is made for one character only. The other one cannot wear it. */
+  gender?: Gender;
+  /** Set for a hat that is pulled over the hair. The hair above its lower edge is hidden. */
+  coversHair?: boolean;
+  /** Set for hair with skin between the braids: the colour of that skin in the artwork, "#rrggbb". It follows the skin, not the hair. */
+  scalp?: string;
   /** The same item with the man's own artwork. Without it, both characters wear the same. */
   male?: CosmeticAsset;
 }
@@ -63,6 +69,11 @@ interface ManifestCosmetic {
   behindAsset?: string;
   directionalBehindAssets?: Partial<Record<Direction, string>>;
   iconAsset?: string;
+  gender?: Gender;
+  /** The pair of characters the artwork was drawn for. The item is not offered while the other pair is in use. */
+  bodySet?: string;
+  coversHair?: boolean;
+  scalp?: string;
   /** What is different on the man. Everything else comes from the item itself. */
   male?: Partial<Omit<ManifestCosmetic, 'male'>>;
 }
@@ -114,6 +125,7 @@ export const cosmeticCatalog = Object.fromEntries(
   Object.entries(allManifestCosmetics).map(([category, items]) => [
     category,
     items.flatMap((item) => {
+      if (item.bodySet && item.bodySet !== manifest.bodySet) return [];
       try {
         return [resolveCosmetic(item)];
       } catch {
@@ -128,9 +140,21 @@ export function allArtwork(category: CosmeticCategory): CosmeticAsset[] {
   return cosmeticCatalog[category].flatMap((item) => (item.male ? [item, item.male] : [item]));
 }
 
-/** Pass a gender to get the artwork that character wears. */
+/** The items of a category that this character can wear. */
+export function cosmeticsFor(category: CosmeticCategory, gender: Gender): CosmeticAsset[] {
+  return cosmeticCatalog[category].filter((item) => !item.gender || item.gender === gender);
+}
+
+/** The hairstyle a character wears: the given one if they have it, otherwise the first of their own. */
+export function hairFor(gender: Gender, id?: string | null): string | null {
+  const own = cosmeticsFor('hair', gender);
+  return (own.find((item) => item.id === id) ?? own[0])?.id ?? null;
+}
+
+/** Pass a gender to get the artwork that character wears: nothing, if the item is made for the other one. */
 export function getCosmetic(category: CosmeticCategory, id: string | null | undefined, gender?: Gender): CosmeticAsset | undefined {
   const item = cosmeticCatalog[category].find((candidate) => candidate.id === id);
+  if (gender && item?.gender && item.gender !== gender) return undefined;
   return (gender === 'male' && item?.male) || item;
 }
 

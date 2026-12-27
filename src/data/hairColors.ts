@@ -2,6 +2,8 @@ export interface ColorOption {
   label: string;
   /** null keeps the colours of the original artwork. */
   value: string | null;
+  /** Colour of the button, for an original that has a colour of its own. */
+  swatch?: string;
 }
 
 export const HAIR_COLORS: ColorOption[] = [
@@ -28,6 +30,21 @@ export const HAIR_HIGHLIGHTS: ColorOption[] = [
   { label: 'Biru muda', value: '#86cdea' },
   { label: 'Ungu muda', value: '#c09be6' },
   { label: 'Pink muda', value: '#f7a8c6' },
+];
+
+/** The skin of the original artwork. */
+export const ORIGINAL_SKIN = '#fcd7cc';
+
+/** Named "Kulit …" so that no two colour buttons on the page share a name. */
+export const SKIN_COLORS: ColorOption[] = [
+  { label: 'Kulit asli', value: null, swatch: ORIGINAL_SKIN },
+  { label: 'Kulit putih', value: '#ffe6d9' },
+  { label: 'Kulit krem', value: '#f7d0a6' },
+  { label: 'Kulit langsat', value: '#e8b283' },
+  { label: 'Kulit sawo matang', value: '#c98c5e' },
+  { label: 'Kulit cokelat', value: '#a66b45' },
+  { label: 'Kulit cokelat tua', value: '#875338' },
+  { label: 'Kulit gelap', value: '#694130' },
 ];
 
 export function isHexColor(value: unknown): value is string {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { HAIRSTYLES } from './characters';
 
 const canvas = (page: Page) => page.locator('.phaser-host canvas');
 
@@ -63,6 +64,8 @@ test('a custom colour and highlight survive saving and loading', async ({ page }
   await expect.poll(async () => (await readCharacter(page, ['#12ab9c'])).counts['#12ab9c']).toBe(0);
 
   await page.reload();
+  // The game opens with the character in slot 1, so start over before loading it.
+  await page.getByRole('button', { name: 'Reset' }).click();
   await page.getByRole('button', { name: 'Muat' }).click();
   await expect(page.getByRole('button', { name: 'Pink muda' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByLabel('Warna rambut: pilih warna sendiri')).toHaveValue('#12ab9c');
@@ -84,11 +87,15 @@ test('an invalid stored colour falls back to the original artwork', async ({ pag
 
 test('every option button shows a picture', async ({ page }) => {
   await open(page);
-  await expect(page.locator('.choice canvas')).toHaveCount(17);
-  await expect.poll(() => page.locator('.choice canvas').evaluateAll((elements) => elements.filter((element) => {
-    const target = element as HTMLCanvasElement;
-    return target.getContext('2d')!.getImageData(0, 0, target.width, target.height).data.some((value) => value > 0);
-  }).length)).toBe(17);
+  for (const [gender, styles] of Object.entries(HAIRSTYLES)) {
+    await page.getByRole('button', { name: gender, exact: true }).click();
+    // Four eyes and four mouths come after the hairstyles.
+    await expect(page.locator('.choice canvas')).toHaveCount(styles.length + 8);
+    await expect.poll(() => page.locator('.choice canvas').evaluateAll((elements) => elements.filter((element) => {
+      const target = element as HTMLCanvasElement;
+      return target.getContext('2d')!.getImageData(0, 0, target.width, target.height).data.some((value) => value > 0);
+    }).length)).toBe(styles.length + 8);
+  }
 });
 
 for (const [width, height] of [[1440, 810], [1280, 720], [820, 1180], [390, 844], [320, 640]]) {

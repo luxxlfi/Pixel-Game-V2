@@ -27,21 +27,19 @@ body {
   min-height: 100vh;
   margin: 0;
   color: var(--ink);
-  background: #5f933f;
+  background: #6d4531;
 }
-/* A fixed layer instead of background-attachment, which iOS ignores. */
-body::before { position: fixed; z-index: -1; inset: 0; background: url("../assets/ui/scene.png") left bottom / cover no-repeat; content: ""; image-rendering: pixelated; }
 button { font: inherit; color: inherit; cursor: pointer; }
 h1, h2 { margin: 0; font-family: Georgia, "Times New Roman", serif; }
 button:focus-visible, .swatch:focus-within { outline: 3px solid var(--sun); outline-offset: 2px; }
 button:disabled { opacity: .55; cursor: not-allowed; }
 .pixel-icon { width: 1.25em; height: 1.25em; flex: none; }
 
-.app { display: grid; min-height: 100vh; padding: 16px; place-items: center; }
+.app { display: grid; min-height: 100vh; padding: 16px; overflow: hidden; overflow: clip; place-items: center; }
 .studio { display: grid; grid-template-columns: minmax(400px, 5fr) minmax(0, 8fr); gap: 16px; width: min(1320px, 100%); min-height: min(100vh - 32px, 764px); }
 
 /* Character side */
-.stage-column { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.stage-column { position: relative; z-index: 0; display: flex; flex-direction: column; align-items: center; min-width: 0; }
 .sign {
   position: relative; align-self: stretch; padding: 12px 20px; border: 3px solid var(--bark); border-radius: 8px;
   color: var(--cream); background: linear-gradient(#6b7f38, #4b5f2a); box-shadow: inset 0 0 0 2px #93a653, 0 4px 0 #2c1c1488;
@@ -50,9 +48,16 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .sign::before, .sign::after { position: absolute; width: 60px; height: 44px; background: url("../assets/ui/leaves.png") center / 100% 100%; content: ""; image-rendering: pixelated; }
 .sign::before { top: -14px; left: -16px; }
 .sign::after { right: -16px; bottom: -16px; transform: rotate(180deg); }
-.stage { position: relative; flex: 1; align-self: stretch; min-height: 520px; }
-.platform { position: absolute; bottom: 0; left: 50%; width: 315px; height: 100px; background: url("../assets/ui/platform.png") center / 100% 100%; image-rendering: pixelated; transform: translateX(-50%); }
-.sprite-window { position: absolute; bottom: 48px; left: 50%; width: 375px; height: 440px; overflow: hidden; transform: translateX(-50%); pointer-events: none; }
+/* Size of one pixel of the room. Windows larger than the picture get bigger pixels instead of an empty edge. */
+.stage { --room-pixel: max(2.4px, (50vw - 409px) / 362, (50vw + 409px) / 703, (50vh + 258px) / 412, (50vh - 258px) / 187); --stage-center: 50%; position: relative; flex: 1; align-self: stretch; min-height: 520px; }
+/* The room hangs on the platform (362.5 pixels from its left, 187.3 from its bottom), so the rug and the furniture stay next to the character. */
+.stage::before {
+  position: absolute; z-index: -1; bottom: calc(-187.3 * var(--room-pixel)); left: calc(var(--stage-center) - 362.5 * var(--room-pixel));
+  width: calc(1066 * var(--room-pixel)); height: calc(600 * var(--room-pixel));
+  background: url("../assets/ui/scene.png") center / 100% 100%; content: ""; image-rendering: pixelated; pointer-events: none;
+}
+.platform { position: absolute; bottom: 0; left: var(--stage-center); width: 315px; height: 100px; background: url("../assets/ui/platform.png") center / 100% 100%; image-rendering: pixelated; transform: translateX(-50%); }
+.sprite-window { position: absolute; bottom: 48px; left: var(--stage-center); width: 375px; height: 440px; overflow: hidden; transform: translateX(-50%); pointer-events: none; }
 .phaser-host { position: absolute; inset: 0; }
 .phaser-host canvas { display: block; width: 375px !important; height: 440px !important; image-rendering: pixelated; }
 
@@ -73,9 +78,11 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .figure.medium { height: 14px; }
 .figure.tall { height: 20px; }
 
-.view-controls { display: flex; margin: 8px 0 12px; border: 3px solid var(--bark); border-radius: 8px; overflow: hidden; }
+.view-controls { display: flex; margin: 8px 0 12px; border: 3px solid var(--bark); border-radius: 8px; }
 .mini-button { min-height: 36px; padding: 0 13px; border: 0; border-right: 2px solid var(--bark); color: var(--cream); background: var(--wood-light); font-size: 13px; font-weight: 700; }
-.mini-button:last-child { border-right: 0; }
+.mini-button:first-child { border-radius: 5px 0 0 5px; }
+.mini-button:last-child { border-right: 0; border-radius: 0 5px 5px 0; }
+.mini-button:focus-visible { position: relative; z-index: 1; }
 .mini-button:hover { background: #845a3c; }
 .mini-button.active { color: #2f2015; background: var(--sun); }
 .stage-actions { display: flex; justify-content: center; gap: 12px; }
@@ -88,14 +95,15 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .button:active:not(:disabled) { transform: translateY(2px); }
 
 /* Options side */
-.book { display: flex; flex-direction: column; min-width: 0; padding: 0 12px 10px; border: 3px solid var(--bark); border-radius: 12px; background: var(--wood); box-shadow: inset 0 0 0 2px var(--wood-edge), 0 6px 0 #2c1c1477; }
+.book { position: relative; z-index: 1; display: flex; flex-direction: column; min-width: 0; padding: 0 12px 10px; border: 3px solid var(--bark); border-radius: 12px; background: var(--wood); box-shadow: inset 0 0 0 2px var(--wood-edge), 0 6px 0 #2c1c1477; }
 .tabs { display: flex; gap: 6px; padding-top: 8px; }
 .tab { display: flex; flex: 1; align-items: center; justify-content: center; gap: 9px; min-width: 0; min-height: 48px; padding: 0 8px; border: 2px solid var(--bark); border-bottom: 0; border-radius: 9px 9px 0 0; color: #e8d3ac; background: var(--wood-light); font: 700 16px Georgia, serif; }
 .tab:hover { background: #845a3c; }
 .tab.active { color: #fff7de; background: linear-gradient(var(--green-light), var(--green)); box-shadow: inset 0 0 0 2px #b4cc72; }
 .page { display: flex; flex: 1; flex-direction: column; padding: 12px; border: 3px solid var(--bark); border-radius: 0 0 8px 8px; background: var(--paper); box-shadow: inset 0 0 0 2px var(--paper-light); }
-.page-columns { display: grid; flex: 1; grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); gap: 12px; }
-.page-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+/* Without tabs above it, the page has a wooden edge on every side. */
+.page:first-child { margin-top: 10px; border-radius: 8px; }
+.page-columns { display: grid; flex: 1; grid-template-columns: minmax(0, 4fr) minmax(0, 3fr); gap: 12px; }
 .page-stack { display: grid; gap: 12px; }
 .card { min-width: 0; padding: 10px 12px 12px; border: 2px solid var(--paper-line); border-radius: 8px; background: #f5e9d0; }
 .card h2 { margin-bottom: 7px; font-size: 16px; }
@@ -103,7 +111,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .card h2:not(:first-child) { margin-top: 13px; }
 
 .choices { display: grid; gap: 7px; }
-.hair-choices { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.hair-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .eyes-choices, .mouth-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .choice { display: flex; flex-direction: column; min-width: 0; padding: 0; border: 0; background: none; text-align: center; }
 .tile { display: grid; overflow: hidden; border: 2px solid var(--paper-line); border-radius: 7px; background: #e6d2aa; place-items: center; }
@@ -124,11 +132,9 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .swatch.custom { background: conic-gradient(#d9534a, #e6bd6a, #7fae52, #3f9d9d, #5a86cc, #8b63b8, #ea8dab, #d9534a); }
 .swatch.custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 
-.item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 7px; }
+.item-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 7px; }
 .item-grid .tile { aspect-ratio: 1; padding: 4px; }
-.item-grid img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
-.page-row .item-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.page-stack .item-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.item-grid img { width: 100%; aspect-ratio: 1; object-fit: contain; pointer-events: none; }
 .tile.empty { border-style: dashed; background: #eddcb9; }
 .empty-note { color: var(--ink-soft); font-size: 12px; }
 
@@ -150,7 +156,6 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .view-controls { margin: 6px 0 8px; }
   .tab { min-height: 42px; }
   .page { padding: 9px; }
-  .page-row { margin-top: 9px; }
   .card { padding: 7px 12px 9px; }
   .card h2 { margin-bottom: 5px; }
   .card h2:not(:first-child) { margin-top: 9px; }
@@ -158,13 +163,12 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .status { margin-top: 4px; }
 }
 
-/* One column: the scenery belongs to the character, so the platform stands on the meadow. */
+/* One column: the room belongs to the character and ends where the book begins. */
 @media (max-width: 1120px) {
-  body::before { content: none; }
   .app { padding: 0 0 16px; }
   .studio { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-  .stage-column { overflow: hidden; padding: 16px max(16px, 50% - 380px) 18px; background: url("../assets/ui/scene.png") left bottom / cover no-repeat; image-rendering: pixelated; }
-  .stage { min-height: 500px; }
+  .stage-column { overflow: hidden; padding: 16px max(16px, 50% - 380px) 18px; }
+  .stage { --room-pixel: 2.4px; min-height: 500px; }
   .book { width: min(760px, 100% - 32px); margin: 0 auto; }
 }
 @media (max-width: 620px) {
@@ -174,19 +178,19 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .sign { font-size: 21px; }
   .sign::before { left: -10px; }
   .sign::after { right: -10px; }
-  .stage { min-height: 440px; }
-  .stage .platform { left: 58%; width: 252px; height: 80px; }
-  .stage .sprite-window { bottom: 38px; left: 58%; transform: translateX(-50%) scale(.88); transform-origin: bottom center; }
+  .stage { --room-pixel: 1.92px; --stage-center: 58%; min-height: 440px; }
+  .stage .platform { width: 252px; height: 80px; }
+  .stage .sprite-window { bottom: 38px; transform: translateX(-50%) scale(.88); transform-origin: bottom center; }
   .book { padding: 0 6px 8px; }
   .tabs { gap: 3px; padding-top: 6px; }
   .tab { flex-direction: column; gap: 4px; min-height: 58px; padding: 0 2px; font-size: 13px; }
   .page { padding: 7px; }
   .page-columns { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  /* The same categories have their own tabs. */
-  .page-row { display: none; }
   .hair-choices { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
   .swatch { width: 38px; height: 38px; }
-  .page-stack .item-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .item-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  /* Fewer empty places, so that the character stays in sight while choosing shoes. */
+  .item-grid .tile.empty:nth-child(n+5) { display: none; }
   .book-footer { flex-wrap: wrap; }
   .save-slots { width: 100%; margin: 0; }
   .save-slots .button { flex: 1; }

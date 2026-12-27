@@ -26,6 +26,8 @@ export function PhaserPreview({ appearance }: PhaserPreviewProps) {
       pixelArt: true,
       antialias: false,
       banner: false,
+      // Nothing in the preview can be clicked. Phaser's listeners would keep closed previews in memory.
+      input: { mouse: false, touch: false, keyboard: false, gamepad: false },
       scene,
     });
 

@@ -1,6 +1,6 @@
 import { isHexColor } from '../data/hairColors';
-import { cosmeticCatalog, getCosmetic, getCosmeticByLabel } from '../data/assetCatalog';
-import type { CharacterAppearance, CharacterCosmetics, CosmeticCategory, Direction, Gender, Height } from '../types/character';
+import { cosmeticCatalog, getCosmetic, getCosmeticByLabel, hairFor } from '../data/assetCatalog';
+import { COSMETIC_CATEGORIES, type CharacterAppearance, type CharacterCosmetics, type CosmeticCategory, type Direction, type Gender, type Height } from '../types/character';
 
 export const CHARACTER_SLOT_PREFIX = 'pixel-world:character-slot:';
 export const CHARACTER_SCHEMA_VERSION = 2;
@@ -13,8 +13,10 @@ export interface StoredCharacter {
   height?: unknown;
   hairColor?: unknown;
   hairHighlight?: unknown;
+  skinColor?: unknown;
   selections?: Record<string, unknown>;
   cosmetics?: Partial<Record<CosmeticCategory, unknown>>;
+  outfits?: unknown;
   equipped?: Record<string, unknown>;
 }
 
@@ -33,7 +35,7 @@ export function makeDefaultAppearance(): CharacterAppearance {
     height: 'medium',
     cosmetics: {
       face: null,
-      hair: cosmeticCatalog.hair[0]?.id ?? null,
+      hair: hairFor('female'),
       eyes: cosmeticCatalog.eyes[0]?.id ?? null,
       mouth: cosmeticCatalog.mouth[0]?.id ?? null,
       skinTone: null,
@@ -44,8 +46,10 @@ export function makeDefaultAppearance(): CharacterAppearance {
       glasses: null,
       accessory: null,
     },
+    outfits: {},
     hairColor: null,
     hairHighlight: null,
+    skinColor: null,
     equipped: {},
   };
 }
@@ -55,10 +59,22 @@ function selectKnownCosmetic(category: CosmeticCategory, value: unknown): string
   return getCosmetic(category, value)?.id ?? getCosmeticByLabel(category, value)?.id ?? null;
 }
 
+function readOutfits(value: unknown): CharacterAppearance['outfits'] {
+  const outfits: CharacterAppearance['outfits'] = {};
+  for (const gender of validGenders) {
+    const saved = (value as Partial<Record<Gender, unknown>> | null | undefined)?.[gender];
+    if (!saved || typeof saved !== 'object') continue;
+    const items = saved as Partial<Record<CosmeticCategory, unknown>>;
+    outfits[gender] = Object.fromEntries(COSMETIC_CATEGORIES.map((category) => [category, selectKnownCosmetic(category, items[category])])) as Record<CosmeticCategory, string | null>;
+  }
+  return outfits;
+}
+
 export function normalizeStoredCharacter(value: unknown): CharacterAppearance | null {
   if (!value || typeof value !== 'object') return null;
   const stored = value as StoredCharacter;
-  if (!validGenders.includes(stored.gender as Gender)) return null;
+  const gender = stored.gender as Gender;
+  if (!validGenders.includes(gender)) return null;
   const fallback = makeDefaultAppearance();
   const selections = stored.selections && typeof stored.selections === 'object' ? stored.selections : {};
   const cosmetics = stored.cosmetics && typeof stored.cosmetics === 'object' ? stored.cosmetics : {};
@@ -75,12 +91,16 @@ export function normalizeStoredCharacter(value: unknown): CharacterAppearance | 
   }
 
   return {
-    gender: stored.gender as Gender,
+    gender,
     direction: validDirections.includes(stored.direction as Direction) ? (stored.direction as Direction) : 'front',
     height: validHeights.includes(stored.height as Height) ? (stored.height as Height) : 'medium',
-    cosmetics: result,
+    // Saves from before each character had their own hairstyles can hold one that belongs to the other.
+    cosmetics: { ...result, hair: hairFor(gender, result.hair) },
+    // Older saves have no outfits. Whoever is not on stage may own what is in `cosmetics`.
+    outfits: { female: result, male: result, ...readOutfits(stored.outfits) },
     hairColor: isHexColor(stored.hairColor) ? stored.hairColor : null,
     hairHighlight: isHexColor(stored.hairHighlight) ? stored.hairHighlight : null,
+    skinColor: isHexColor(stored.skinColor) ? stored.skinColor : null,
     equipped: { ...equipped },
   };
 }
@@ -108,8 +128,10 @@ export function writeCharacterSlot(slot: CharacterSlot, appearance: CharacterApp
         mouth: appearance.cosmetics.mouth,
       },
       cosmetics: appearance.cosmetics,
+      outfits: appearance.outfits,
       hairColor: appearance.hairColor,
       hairHighlight: appearance.hairHighlight,
+      skinColor: appearance.skinColor,
       equipped: appearance.equipped,
     };
     window.localStorage.setItem(slotKey(slot), JSON.stringify(value));

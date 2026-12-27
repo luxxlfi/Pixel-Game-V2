@@ -1,19 +1,11 @@
-import { cosmeticCatalog } from '../data/assetCatalog';
-import { HAIR_COLORS, HAIR_HIGHLIGHTS } from '../data/hairColors';
-import type { CreatorTab } from '../hooks/useCharacterCreator';
+import { cosmeticsFor } from '../data/assetCatalog';
+import { HAIR_COLORS, HAIR_HIGHLIGHTS, SKIN_COLORS } from '../data/hairColors';
 import type { CharacterAppearance, CosmeticCategory, Direction, Gender, Height } from '../types/character';
 import { CharacterStage } from './CharacterStage';
 import { ColorSwatches } from './ColorSwatches';
-import { ItemPanel } from './ItemPanel';
 import { PixelIcon } from './PixelIcon';
 import { PortraitThumb } from './PortraitThumb';
 
-const tabs: { id: CreatorTab; label: string; categories: CosmeticCategory[] }[] = [
-  { id: 'hair', label: 'Rambut', categories: [] },
-  { id: 'outfit', label: 'Pakaian', categories: ['shirt', 'pants', 'shoes'] },
-  { id: 'hat', label: 'Topi', categories: ['hat'] },
-  { id: 'accessory', label: 'Aksesori', categories: ['glasses', 'accessory'] },
-];
 const genders: { id: Gender; label: string }[] = [
   { id: 'male', label: 'Cowok' }, { id: 'female', label: 'Cewek' },
 ];
@@ -23,16 +15,15 @@ const heights: { id: Height; label: string }[] = [
 
 interface CharacterCreatorProps {
   appearance: CharacterAppearance;
-  activeTab: CreatorTab;
   activeSlot: 1 | 2 | 3;
   status: string;
-  onTabChange: (tab: CreatorTab) => void;
   onGenderChange: (gender: Gender) => void;
   onDirectionChange: (direction: Direction) => void;
   onHeightChange: (height: Height) => void;
-  onCosmeticChange: (category: CosmeticCategory, id: string) => void;
+  onCosmeticChange: (category: CosmeticCategory, id: string | null) => void;
   onHairColorChange: (color: string | null) => void;
   onHairHighlightChange: (color: string | null) => void;
+  onSkinColorChange: (color: string | null) => void;
   onSlotChange: (slot: 1 | 2 | 3) => void;
   onSave: () => void;
   onLoad: () => void;
@@ -41,6 +32,7 @@ interface CharacterCreatorProps {
   onConfirm: () => void;
 }
 
+/** The character's own looks. Clothes, hats and accessories come after it, in the catalogue. */
 export function CharacterCreator(props: CharacterCreatorProps) {
   const { appearance } = props;
   const { cosmetics } = appearance;
@@ -51,14 +43,14 @@ export function CharacterCreator(props: CharacterCreatorProps) {
     mouth: cosmetics.mouth,
     hairColor: appearance.hairColor,
     hairHighlight: appearance.hairHighlight,
+    skinColor: appearance.skinColor,
   };
-  const portraitTiles = (category: 'hair' | 'eyes' | 'mouth') => cosmeticCatalog[category].map((option) => (
+  const portraitTiles = (category: 'hair' | 'eyes' | 'mouth') => cosmeticsFor(category, appearance.gender).map((option) => (
     <button key={option.id} type="button" className={`choice ${cosmetics[category] === option.id ? 'active' : ''}`} aria-pressed={cosmetics[category] === option.id} onClick={() => props.onCosmeticChange(category, option.id)}>
       <span className={`tile portrait ${category === 'hair' ? '' : 'close-up'}`}><PortraitThumb {...portrait} {...{ [category]: option.id }} focus={category} /></span>
       <span className="choice-name">{option.label}</span>
     </button>
   ));
-  const activeTab = tabs.find((tab) => tab.id === props.activeTab) ?? tabs[0];
 
   return (
     <div className="studio">
@@ -89,45 +81,25 @@ export function CharacterCreator(props: CharacterCreatorProps) {
       </CharacterStage>
 
       <section className="book" aria-label="Pilihan tampilan">
-        <nav className="tabs" aria-label="Kategori">
-          {tabs.map((tab) => (
-            <button key={tab.id} type="button" className={`tab ${activeTab.id === tab.id ? 'active' : ''}`} aria-pressed={activeTab.id === tab.id} onClick={() => props.onTabChange(tab.id)}>
-              <PixelIcon name={tab.id} />{tab.label}
-            </button>
-          ))}
-        </nav>
         <div className="page">
-          {activeTab.id === 'hair' ? (
-            <>
-              <div className="page-columns">
-                <section className="card hair-card" aria-label="Rambut">
-                  <h2>Gaya Rambut</h2>
-                  <div className="choices hair-choices">{portraitTiles('hair')}</div>
-                  <h2>Warna Rambut</h2>
-                  <ColorSwatches label="Warna rambut" options={HAIR_COLORS} value={appearance.hairColor} onChange={props.onHairColorChange} />
-                  <h2>Kilau Rambut</h2>
-                  <ColorSwatches label="Kilau rambut" options={HAIR_HIGHLIGHTS} value={appearance.hairHighlight} onChange={props.onHairHighlightChange} />
-                </section>
-                <section className="card" aria-label="Mata dan mulut">
-                  <h2>Mata</h2>
-                  <div className="choices eyes-choices">{portraitTiles('eyes')}</div>
-                  <h2>Mulut</h2>
-                  <div className="choices mouth-choices">{portraitTiles('mouth')}</div>
-                </section>
-              </div>
-              <div className="page-row">
-                {(['shirt', 'hat', 'accessory'] as const).map((category) => (
-                  <ItemPanel key={category} category={category} selected={cosmetics[category]} onSelect={props.onCosmeticChange} />
-                ))}
-              </div>
-            </>
-          ) : (
-            <div className="page-stack">
-              {activeTab.categories.map((category) => (
-                <ItemPanel key={category} category={category} selected={cosmetics[category]} onSelect={props.onCosmeticChange} emptySlots={8} />
-              ))}
-            </div>
-          )}
+          <div className="page-columns">
+            <section className="card" aria-label="Rambut dan kulit">
+              <h2>Gaya Rambut</h2>
+              <div className="choices hair-choices">{portraitTiles('hair')}</div>
+              <h2>Warna Rambut</h2>
+              <ColorSwatches label="Warna rambut" options={HAIR_COLORS} value={appearance.hairColor} onChange={props.onHairColorChange} />
+              <h2>Kilau Rambut</h2>
+              <ColorSwatches label="Kilau rambut" options={HAIR_HIGHLIGHTS} value={appearance.hairHighlight} onChange={props.onHairHighlightChange} />
+              <h2>Warna Kulit</h2>
+              <ColorSwatches label="Warna kulit" options={SKIN_COLORS} value={appearance.skinColor} onChange={props.onSkinColorChange} />
+            </section>
+            <section className="card" aria-label="Mata dan mulut">
+              <h2>Mata</h2>
+              <div className="choices eyes-choices">{portraitTiles('eyes')}</div>
+              <h2>Mulut</h2>
+              <div className="choices mouth-choices">{portraitTiles('mouth')}</div>
+            </section>
+          </div>
         </div>
         <footer className="book-footer">
           <div className="save-slots" role="group" aria-label="Slot simpan">

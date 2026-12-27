@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
-import { allArtwork, bodyAssets, cosmeticCatalog, getCosmetic, type CosmeticAsset } from '../data/assetCatalog';
+import { allArtwork, bodyAssets, cosmeticCatalog, getCosmetic, type CosmeticAsset, type PreviewAnchor } from '../data/assetCatalog';
 import { measureHairTones, tintHair, type HairTones } from './hairTint';
+import { tuckHair } from './hairUnderHat';
+import { shadeOfSkin, tintSkin } from './skinTint';
 import type { CharacterAppearance, CosmeticCategory, Direction, Gender, Height } from '../types/character';
 
 export const PREVIEW_WIDTH = 375;
@@ -41,6 +43,15 @@ function behindImageKey(category: CosmeticCategory, item: CosmeticAsset, directi
   return `${cosmeticImageKey(category, item, direction)}-behind`;
 }
 
+/** Key of the artwork that is shown in a direction. */
+function viewImageKey(category: CosmeticCategory, item: CosmeticAsset, direction: Direction): string {
+  return cosmeticImageKey(category, item, item.directionalUrls[direction] ? direction : undefined);
+}
+
+function viewAnchor(item: CosmeticAsset, direction: Direction): PreviewAnchor {
+  return item.directionalAnchors?.[direction] ?? item.anchor;
+}
+
 export class CharacterPreviewScene extends Phaser.Scene {
   private appearance: CharacterAppearance | null = null;
   private body: Phaser.GameObjects.Image | null = null;
@@ -48,7 +59,7 @@ export class CharacterPreviewScene extends Phaser.Scene {
   private readonly cosmeticLayers = new Map<CosmeticCategory, Phaser.GameObjects.Image>();
   private readonly behindLayers = new Map<CosmeticCategory, Phaser.GameObjects.Image>();
   private readonly hairTones = new Map<string, HairTones>();
-  private tintedKeys = new Set<string>();
+  private paintedKeys = new Set<string>();
   private ready = false;
 
   constructor() {
@@ -142,11 +153,11 @@ export class CharacterPreviewScene extends Phaser.Scene {
 
   private applyAppearance(appearance: CharacterAppearance): void {
     if (!this.body || !this.stageLayers) return;
-    this.body.setTexture(this.bodyFrame(appearance.gender, appearance.direction, appearance.height));
     const growth = BODY_GROWTH[appearance.height];
     const bodyStretch = 1 + growth / neckHeight(appearance.gender);
-    const staleKeys = this.tintedKeys;
-    this.tintedKeys = new Set();
+    const staleKeys = this.paintedKeys;
+    this.paintedKeys = new Set();
+    this.body.setTexture(this.paintedBodyKey(appearance));
 
     for (const category of PREVIEW_CATEGORIES) {
       const layer = this.cosmeticLayers.get(category);
@@ -157,19 +168,25 @@ export class CharacterPreviewScene extends Phaser.Scene {
         layer?.setVisible(false);
         continue;
       }
-      const anchor = item.directionalAnchors?.[appearance.direction] ?? item.anchor;
-      const directionalAsset = item.directionalUrls[appearance.direction];
-      layer.setTexture(this.coloredKey(category, item, appearance, directionalAsset
-        ? cosmeticImageKey(category, item, appearance.direction)
-        : cosmeticImageKey(category, item)));
-      const middle = headTop(appearance.gender) + anchor.y + anchor.height / 2;
-      const onBody = BODY_WEAR.includes(category);
-      layer.setPosition(anchor.x + anchor.width / 2, onBody ? middle * bodyStretch : middle - growth);
-      layer.setDisplaySize(anchor.width, onBody ? anchor.height * bodyStretch : anchor.height);
+      const anchor = viewAnchor(item, appearance.direction);
+      const picture = (key: string) => (category === 'hair' ? this.paintedHairKey(item, appearance, key) : key);
+      layer.setTexture(picture(viewImageKey(category, item, appearance.direction)));
+      const top = headTop(appearance.gender) + anchor.y;
+      // Clothes and hats are placed by the corner: Phaser rounds positions, which moves artwork with an odd width off the body's pixels.
+      if (BODY_WEAR.includes(category)) {
+        layer.setOrigin(0).setPosition(anchor.x, Math.round(top * bodyStretch));
+        layer.setDisplaySize(anchor.width, anchor.height * bodyStretch);
+      } else if (category === 'hat') {
+        layer.setOrigin(0).setPosition(anchor.x, top - growth);
+        layer.setDisplaySize(anchor.width, anchor.height);
+      } else {
+        layer.setPosition(anchor.x + anchor.width / 2, top + anchor.height / 2 - growth);
+        layer.setDisplaySize(anchor.width, anchor.height);
+      }
       layer.setVisible(item.directions.includes(appearance.direction));
       if (behind && item.behindUrls[appearance.direction]) {
-        behind.setTexture(this.coloredKey(category, item, appearance, behindImageKey(category, item, appearance.direction)));
-        behind.setPosition(layer.x, layer.y);
+        behind.setTexture(picture(behindImageKey(category, item, appearance.direction)));
+        behind.setOrigin(layer.originX, layer.originY).setPosition(layer.x, layer.y);
         behind.setDisplaySize(layer.displayWidth, layer.displayHeight);
         behind.setVisible(true);
       }
@@ -177,28 +194,54 @@ export class CharacterPreviewScene extends Phaser.Scene {
 
     // Dragging the colour picker makes many textures, so drop the ones no longer shown.
     for (const key of staleKeys) {
-      if (this.tintedKeys.has(key)) continue;
+      if (this.paintedKeys.has(key)) continue;
       for (const layer of [this.cosmeticLayers.get('hair'), this.behindLayers.get('hair')]) {
-        if (layer?.texture.key === key) layer.setTexture(this.body.texture.key).setVisible(false);
+        if (layer?.texture.key === key) layer.setTexture(bodyImageKey(appearance.gender)).setVisible(false);
       }
       this.textures.remove(key);
     }
   }
 
-  /** Texture key for the artwork in the chosen hair colour, painted on first use. */
-  private coloredKey(category: CosmeticCategory, item: CosmeticAsset, appearance: CharacterAppearance, key: string): string {
-    const { hairColor, hairHighlight } = appearance;
-    if (category !== 'hair' || (!hairColor && !hairHighlight)) return key;
-    const tintedKey = `${key}@${hairColor ?? ''}${hairHighlight ?? ''}`;
-    this.tintedKeys.add(tintedKey);
-    if (this.textures.exists(tintedKey)) return tintedKey;
-    const source = (textureKey: string) => this.textures.get(textureKey).getSourceImage() as HTMLImageElement;
-    let tones = this.hairTones.get(item.id);
-    if (!tones) {
-      tones = measureHairTones(source(cosmeticImageKey(category, item)));
-      this.hairTones.set(item.id, tones);
+  /** Texture key for the body in the chosen skin colour, painted on first use. */
+  private paintedBodyKey({ gender, direction, height, skinColor }: CharacterAppearance): string {
+    const key = this.bodyFrame(gender, direction, height);
+    if (!skinColor) return key;
+    const paintedKey = `${key}@${skinColor}`;
+    this.paintedKeys.add(paintedKey);
+    if (!this.textures.exists(paintedKey)) {
+      const frame = this.textures.get(key).getSourceImage() as HTMLCanvasElement;
+      this.textures.addCanvas(paintedKey, tintSkin(frame, PREVIEW_WIDTH, PREVIEW_HEIGHT, skinColor));
     }
-    this.textures.addCanvas(tintedKey, tintHair(source(key), tones, hairColor, hairHighlight));
-    return tintedKey;
+    return paintedKey;
+  }
+
+  /** Texture key for hair artwork in the chosen colour and tucked under the hat, painted on first use. */
+  private paintedHairKey(hair: CosmeticAsset, appearance: CharacterAppearance, key: string): string {
+    const { hairColor, hairHighlight, direction } = appearance;
+    const skinColor = hair.scalp ? appearance.skinColor : null;
+    const worn = getCosmetic('hat', appearance.cosmetics.hat, appearance.gender);
+    const hat = worn?.coversHair && worn.directions.includes(direction) ? worn : null;
+    if (!hairColor && !hairHighlight && !skinColor && !hat) return key;
+    const paintedKey = `${key}@${hairColor ?? ''}/${hairHighlight ?? ''}/${skinColor ?? ''}/${hat ? `${hat.id}-${direction}` : ''}`;
+    this.paintedKeys.add(paintedKey);
+    if (this.textures.exists(paintedKey)) return paintedKey;
+    const source = (textureKey: string) => this.textures.get(textureKey).getSourceImage() as HTMLImageElement;
+    let picture: HTMLImageElement | HTMLCanvasElement = source(key);
+    if (hairColor || hairHighlight || skinColor) {
+      let tones = this.hairTones.get(hair.id);
+      if (!tones) {
+        tones = measureHairTones(source(cosmeticImageKey('hair', hair)));
+        this.hairTones.set(hair.id, tones);
+      }
+      picture = tintHair(source(key), tones, hairColor, hairHighlight, hair.scalp ? [hair.scalp, shadeOfSkin(hair.scalp, skinColor)] : undefined);
+    }
+    if (hat) {
+      picture = tuckHair(
+        { picture, anchor: viewAnchor(hair, direction) },
+        { picture: source(viewImageKey('hat', hat, direction)), anchor: viewAnchor(hat, direction) },
+      );
+    }
+    this.textures.addCanvas(paintedKey, picture as HTMLCanvasElement);
+    return paintedKey;
   }
 }

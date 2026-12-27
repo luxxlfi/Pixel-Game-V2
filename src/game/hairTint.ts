@@ -8,7 +8,7 @@ export interface HairTones {
   hue: number;
 }
 
-function parseHex(hex: string): Rgb {
+export function parseHex(hex: string): Rgb {
   const value = parseInt(hex.slice(1), 16);
   return [value >> 16, (value >> 8) & 255, value & 255];
 }
@@ -37,7 +37,8 @@ function isAccent(r: number, g: number, b: number, hue: number): boolean {
   return Math.min(difference, 2 * Math.PI - difference) > Math.PI / 4;
 }
 
-function readPixels(source: CanvasImageSource, width: number, height: number) {
+/** Copies the top left part of a picture onto a canvas of its own. */
+export function readPixels(source: CanvasImageSource, width: number, height: number) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -87,10 +88,11 @@ function shadowOf(outline: Rgb, base: Rgb): Rgb {
   return deep.map((channel) => Math.min(255, channel * scale)) as Rgb;
 }
 
-/** Repaints hair artwork, keeping its shading, outline and transparency. */
-export function tintHair(source: HTMLImageElement, tones: HairTones, color: string | null, highlight: string | null): HTMLCanvasElement {
+/** Repaints hair artwork, keeping its shading, outline and transparency. scalp: the colour of the skin between braids, and its new colour. */
+export function tintHair(source: HTMLImageElement, tones: HairTones, color: string | null, highlight: string | null, scalp?: [from: string, to: string]): HTMLCanvasElement {
   const { canvas, context, image } = readPixels(source, source.naturalWidth, source.naturalHeight);
   const { data } = image;
+  const [skin, newSkin] = scalp?.map(parseHex) ?? [];
   const base = color ? parseHex(color) : null;
   const outline = base && mix(mix(base, [0, 0, 0], 0.76), [40, 18, 24], 0.25);
   const shadow = base && outline && shadowOf(outline, base);
@@ -99,6 +101,10 @@ export function tintHair(source: HTMLImageElement, tones: HairTones, color: stri
   for (let index = 0; index < data.length; index += 4) {
     if (data[index + 3] === 0) continue;
     const pixel: Rgb = [data[index], data[index + 1], data[index + 2]];
+    if (skin?.every((channel, offset) => channel === pixel[offset])) {
+      data.set(newSkin, index);
+      continue;
+    }
     if (isAccent(...pixel, tones.hue)) continue;
     const value = luminance(...pixel);
     let result = pixel;

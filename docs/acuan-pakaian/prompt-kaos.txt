@@ -1,0 +1,20 @@
+Edit image 1. It is a pixel art game character sheet on a flat green background: one chibi character shown from four sides. From left to right: front view, side view facing the right edge of the image, side view facing the left edge of the image, back view. The character wears a light gray T-shirt and dark gray shorts.
+
+Task: change only the light gray T-shirt, in all four views, to this item.
+ITEM: a plain short-sleeved crew-neck T-shirt in solid medium blue (#3F7FD6), no print, no logo, no pocket.
+
+Fit:
+- The new T-shirt covers all gray above the shorts, including the darker collar and sleeve edges and the small patch between arm and lower back in the side views.
+- Regular fit, smooth, slightly wider than the light gray T-shirt everywhere.
+- The sleeves end just below the gray sleeves.
+- The bottom hem hangs over the shorts and covers their top quarter all around. The rest of the shorts stays unchanged.
+- Where a forearm or hand overlaps the T-shirt, it stays on top and fully visible, in all four views.
+- It is the same T-shirt in all four views: same color, same length, same sleeves.
+
+Style: match image 1. Same pixel size and outline thickness as the arms and legs, 3 to 5 flat shades of the item's color, light from above. Hard pixel edges. No blur, glow, gradients or ground shadow.
+
+Background: flat solid #00FF00 everywhere around the figures. No text, labels, grid lines, frame or watermark.
+
+Change nothing else:
+- Keep the four figures in their exact original order, position, size and pose, on the same wide 16:9 canvas.
+- Keep the head, neck, arms, hands, legs and bare feet exactly as they are. The bald head, blank face and bare feet are intentional and stay that way. Add nothing.

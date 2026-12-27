@@ -1,7 +1,6 @@
 const icons = {
   male: ['.....XXXXX', '.......XXX', '......XXXX', '.XXXXXXX.X', 'XXXXXXX...', 'XX...XX...', 'XX...XX...', 'XX...XX...', 'XXXXXXX...', '.XXXXX....'],
   female: ['..XXXXXX..', '.XXXXXXXX.', '.XX....XX.', '.XX....XX.', '.XXXXXXXX.', '..XXXXXX..', '....XX....', '..XXXXXX..', '....XX....', '....XX....'],
-  hair: ['..XXXXXX..', '.XXXXXXXX.', 'XXXXXXXXXX', 'XXX.XX.XXX', 'XX......XX', 'XX.X..X.XX', 'XX......XX', 'X...XX...X', '..X....X..', '...XXXX...'],
   outfit: ['..XX..XX..', '.XXXXXXXX.', 'XXXXXXXXXX', 'XXXXXXXXXX', 'XX.XXXX.XX', '...XXXX...', '..XXXXXX..', '..XXXXXX..', '..XXXXXX..', '..XXXXXX..'],
   pants: ['.XXXXXXXX.', '.XXXXXXXX.', '.XXXXXXXX.', '.XXXXXXXX.', '.XXX..XXX.', '.XXX..XXX.', '.XXX..XXX.', '.XXX..XXX.', '.XXX..XXX.', '.XXX..XXX.'],
   shoes: ['.XXXX.....', '.XXXX.....', '.XXXX.....', '.XXXX.....', '.XXXXX....', '.XXXXXXX..', '.XXXXXXXXX', '.XXXXXXXXX', '..........', '.XXXXXXXXX'],
