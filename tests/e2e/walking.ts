@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import type { WorldMap } from '../../src/data/world';
 import { isSolid, PLAYER_FOOT } from '../../src/game/ground';
-import { button } from './characters';
+import { button, openCatalogue } from './characters';
 
 /** World pixels in a square of the maps. */
 export const CELL = 48;
@@ -20,6 +20,20 @@ export const player = (page: Page) => page.locator('.world-host').evaluate((host
   const { x, y, facing, walking } = (host as HTMLElement).dataset;
   return { map: (host as HTMLElement).dataset.map, x: Number(x), y: Number(y), facing, walking: walking === 'true' };
 });
+
+const PROGRESS = 'pixel-world:progress';
+
+/** What the player owns, as it is saved. */
+export const saved = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), PROGRESS);
+
+/** Starts the game with these things and goes into the world. */
+export async function enterWith(page: Page, progress: object) {
+  await page.goto('/');
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [PROGRESS, JSON.stringify(progress)]);
+  await page.reload();
+  await openCatalogue(page, 'Baju');
+  await enterWorld(page);
+}
 
 /** Holds a key until the player is where it should be. */
 export async function hold(page: Page, key: string, done: (place: Awaited<ReturnType<typeof player>>) => boolean) {

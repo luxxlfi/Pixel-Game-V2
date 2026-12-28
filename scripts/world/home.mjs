@@ -1,26 +1,37 @@
-// The inside of the player's house. Positions are in cells of 48 pixels, from the top left. y is the line on which a thing stands.
-import { FLOOR, paintRoom } from './room.mjs';
+// The inside of the player's house. Positions are in pixels of the picture of the cabin, as in cabin.mjs, so that everything
+// fits below its roof. y is the line on which a thing stands.
 
-export const CELL = 48;
-export const [COLUMNS, ROWS] = [15, 12];
-/** Paints the ground instead of grass and paths. */
-export const paint = paintRoom;
-
-const [left, right, top, bottom, doorLeft, doorRight] = [FLOOR.left, FLOOR.right, FLOOR.top, FLOOR.bottom, ...FLOOR.door].map((pixels) => pixels / CELL);
+/** The spot of the picture that stands on the map. */
+export const FOOT = [236, 590];
+/** The room behind the door: its floor, from the wall at the back to the wall in front, and the top of the wall at the back. */
+export const MAIN = { left: 56, right: 428, top: 126, floor: 246, front: 572 };
+/** The corner with the bed, which lies in the wing of the cabin and is open to the main room. */
+export const WING = { left: 442, right: 538, top: 206, floor: 326, front: 538 };
+/** How thick the walls are at the sides, and how high the wall in front stays when the roof is gone. */
+export const [WALL, CUT] = [16, 24];
+export const DOORWAY = [228, 320];
 
 /** [name, x, y] */
-export const things = [
-  ['bed', 2.3, 7], ['nightstand', 3.95, 4.72], ['fireplace', 7.5, 4.5], ['fire', 7.5, 4.52], ['cupboard', 12.2, 4.4], ['house-plant', 13.5, 4.75],
-  ['rod-stand', 9.95, 4.55],
-  ['table', 11.3, 8.6], ['stool', 9.5, 8.3], ['stool', 11.9, 9.35], ['chest', 2.05, 9], ['barrel', 1.6, 10.7], ['sack', 2.7, 10.75],
+export const furniture = [
+  ['stove', 112, 286], ['stove-fire', 90, 287], ['steam', 88, 286.5], ['wardrobe', 226, 266], ['rod-rack', 354, 270],
+  ['bed', 490, 456], ['nightstand', 411, 358], ['chest', 494, 508], ['house-plant', 80, 538],
 ];
-/** The rod stands here until the player takes it. */
-export const rod = [9.95, 4.56];
+/** Where the rods stand on the rack, from the simplest to the best. */
+export const rack = [[326, 270], [354, 270], [382, 270]];
 
-export const start = { x: 7.5, y: 10.3 };
-export const exits = [{ box: [doorLeft, bottom - 0.12, doorRight - doorLeft, 1], to: 'plot', arrive: [27, 14.75], facing: 'front', door: true }];
-export const actions = [{ kind: 'rod', box: [9.1, 4.4, 1.7, 1.6], label: 'Ambil pancing' }];
-export const walls = [[0, 0, COLUMNS, top], [0, 0, left, ROWS], [right, 0, COLUMNS - right, ROWS], [0, bottom, doorLeft, ROWS - bottom], [doorRight, bottom, COLUMNS - doorRight, ROWS - bottom]];
-
-export const [water, paths, laterPaths, fields, crops, meadows, fences, areas, lilies, animals, butterflies, woods, treeless, jetties, notices, fish, laterThings, people] = Array.from({ length: 18 }, () => []);
-export const [scatter, glints, bridge, waves] = [0, 0, null, null];
+/** Left, top, width, height: the parts of the ground that count as indoors. */
+export const inside = [[40, 246, 402, 336], [428, 326, 124, 220]];
+/** Nobody can walk here. */
+export const walls = [
+  [28, 200, 418, 46], [28, 200, 28, 392], [428, 200, 18, 126], [428, 280, 138, 46], [538, 280, 28, 276], [446, 538, 120, 18], [428, 538, 18, 54],
+  [28, 572, DOORWAY[0] - 28, 20], [DOORWAY[1], 572, 446 - DOORWAY[1], 20],
+];
+/** Nobody can walk here while the door is closed. */
+export const door = [DOORWAY[0], 566, DOORWAY[1] - DOORWAY[0], 26];
+/** What the player can do in the box. */
+export const actions = [
+  { kind: 'door', box: [226, 588, 96, 96], label: 'Buka pintu' },
+  { kind: 'wardrobe', box: [178, 262, 96, 64], label: 'Buka lemari' },
+  { kind: 'rack', box: [306, 262, 94, 64], label: 'Rak pancing' },
+  { kind: 'chest', box: [418, 456, 122, 84], label: 'Buka kotak' },
+];

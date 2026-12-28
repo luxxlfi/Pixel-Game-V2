@@ -7,7 +7,7 @@ export interface Rod {
   id: RodId;
   label: string;
   about: string;
-  /** Coins. The first rod waits in the house. */
+  /** Coins. The first rod is not for sale. */
   price: number;
   /** World pixels that the float can fly. */
   reach: number;
@@ -38,6 +38,9 @@ export const RODS: Rod[] = [
   { id: 'rod-steel', label: 'Pancing Baja', about: 'Paling jauh, ikan langka lebih sering nyambar.', price: 600, reach: 290, ease: 1.5, luck: 2.6 },
 ];
 
+/** The rod that waits on the rack in the house of a new player. */
+export const FIRST_ROD: RodId = 'rod-wood';
+
 export const FISH: Fish[] = [
   { id: 'mujair', label: 'Mujair', price: 5, chance: 40, rare: false, hits: 2, width: 0.27, speed: 0.75 },
   { id: 'lele', label: 'Lele', price: 8, chance: 30, rare: false, hits: 2, width: 0.24, speed: 0.85 },
@@ -46,6 +49,8 @@ export const FISH: Fish[] = [
   { id: 'koi', label: 'Koi Emas', price: 150, chance: 2, rare: true, hits: 4, width: 0.16, speed: 1.15 },
 ];
 
+export type ItemId = RodId | FishId;
+export const isRod = (id: ItemId): id is RodId => RODS.some((rod) => rod.id === id);
 export const getRod = (id: RodId) => RODS.find((rod) => rod.id === id)!;
 export const getFish = (id: FishId) => FISH.find((fish) => fish.id === id)!;
 
@@ -58,7 +63,7 @@ export function fishFor(rod: RodId, roll = Math.random()): FishId {
   return FISH[index < 0 ? 0 : index].id;
 }
 
-export function itemPictureUrl(id: RodId | FishId): string {
+export function itemPictureUrl(id: ItemId): string {
   const url = pictureUrls[`../../assets/items/${id}.png`];
   if (!url) throw new Error(`Missing picture of an item: ${id}`);
   return url;

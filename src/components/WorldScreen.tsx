@@ -5,12 +5,14 @@ import { WorldScene, type WorldSpot } from '../game/WorldScene';
 import type { FishingStage } from '../game/Fishing';
 import { getFish, getRod, itemPictureUrl, type FishId, type RodId } from '../data/items';
 import type { WorldAction } from '../data/world';
-import type { ProgressActions } from '../hooks/useProgress';
+import { ownedRods, type ProgressActions } from '../hooks/useProgress';
 import type { Progress } from '../storage/progressStorage';
 import type { CharacterAppearance } from '../types/character';
 import { BagPanel } from './BagPanel';
+import { ChestPanel } from './ChestPanel';
 import { FishingGame } from './FishingGame';
 import { PixelIcon } from './PixelIcon';
+import { RackPanel } from './RackPanel';
 import { ShopPanel } from './ShopPanel';
 import { WalkPad } from './WalkPad';
 
@@ -36,26 +38,29 @@ interface WorldScreenProps {
   progress: Progress;
   actions: ProgressActions;
   onBack: () => void;
+  /** Called when the player opens the wardrobe to change clothes. */
+  onWardrobe: () => void;
 }
 
-export default function WorldScreen({ appearance, spot, plotLevel, progress, actions, onSpotChange, onBack }: WorldScreenProps) {
+export default function WorldScreen({ appearance, spot, plotLevel, progress, actions, onSpotChange, onBack, onWardrobe }: WorldScreenProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<WorldScene | null>(null);
   // The world is built once, with what it is given at that moment.
   const entry = useRef({ appearance, spot, plotLevel, onSpotChange });
   const [ready, setReady] = useState(false);
-  const [walked, setWalked] = useState(false);
+  // Whoever comes back knows how to walk.
+  const [walked, setWalked] = useState(spot !== null);
   const [notice, setNotice] = useState<string | null>(null);
   const [action, setAction] = useState<WorldAction | null>(null);
-  const [panel, setPanel] = useState<'bag' | 'shop' | null>(null);
+  const [panel, setPanel] = useState<'bag' | 'shop' | 'rack' | 'chest' | null>(null);
   const [fishing, setFishing] = useState<{ stage: FishingStage; fish: FishId | null }>({ stage: 'ready', fish: null });
   const [message, setMessage] = useState<Message | null>(null);
-  const { rods, holding } = progress;
+  const { rods, holding, rack } = progress;
   /** The rod that the button in the corner takes out: the best one. */
   const bestRod = rods.at(-1) ?? null;
 
   const noCast = useRef((_reason: 'no-rod' | 'far') => {});
-  noCast.current = (reason) => setMessage({ text: reason === 'far' ? 'Kejauhan. Dekati airnya dulu.' : rods.length ? 'Pegang pancingnya dulu.' : 'Kamu belum punya pancing. Ambil dulu di dalam rumah.' });
+  noCast.current = (reason) => setMessage({ text: reason === 'far' ? 'Kejauhan. Dekati airnya dulu.' : rods.length ? 'Pegang pancingnya dulu.' : 'Kamu nggak bawa pancing. Ambil dulu di rak dalam rumah.' });
 
   useEffect(() => {
     if (!message) return;
@@ -63,15 +68,22 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
     return () => clearTimeout(timer);
   }, [message]);
 
+  /** The only rod of the player goes to the rack and back without asking which one. */
+  const onlyRod = ownedRods(progress).length === 1 ? (rack[0] ?? rods[0] ?? null) : null;
   const act = () => {
     if (fishing.stage === 'waiting') sceneRef.current?.reelIn();
-    else if (action?.kind === 'door') sceneRef.current?.enterDoor();
-    else if (action?.kind === 'shop') setPanel('shop');
-    else if (action?.kind === 'rod') {
-      actions.takeRod('rod-wood');
-      setAction(null);
-      setMessage({ text: 'Pancing Kayu masuk ke tas. Tekan gambar pancing di pojok buat megang.', picture: 'rod-wood' });
-    }
+    else if (action?.kind === 'door') sceneRef.current?.openDoor();
+    else if (action?.kind === 'wardrobe') onWardrobe();
+    else if (action?.kind === 'rack' && onlyRod) {
+      const { label } = getRod(onlyRod);
+      if (rack.length) {
+        actions.takeRod(onlyRod);
+        setMessage({ text: `${label} masuk ke tas. Tekan gambar pancing di pojok buat megang.`, picture: onlyRod });
+      } else {
+        actions.putRod(onlyRod);
+        setMessage({ text: `${label} ditaruh lagi di rak.`, picture: onlyRod });
+      }
+    } else if (action?.kind === 'rack' || action?.kind === 'chest' || action?.kind === 'shop') setPanel(action.kind);
   };
   /** The line is out and something happens on it: the rod stays in the hand and the bag stays closed. */
   const engaged = fishing.stage === 'casting' || fishing.stage === 'bite';
@@ -147,7 +159,8 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
     };
   }, []);
 
-  useEffect(() => sceneRef.current?.setGear({ holding, hasRod: rods.length > 0 }), [holding, rods]);
+  useEffect(() => sceneRef.current?.setGear({ holding, onRack: rack }), [holding, rack]);
+  useEffect(() => sceneRef.current?.setChest(panel === 'chest'), [panel]);
 
   useEffect(() => {
     const held = new Set<string>();
@@ -199,7 +212,7 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
     const box = canvas.getBoundingClientRect();
     sceneRef.current?.tap(((event.clientX - box.left) / box.width) * canvas.width, ((event.clientY - box.top) / box.height) * canvas.height);
   };
-  const offer = fishing.stage === 'waiting' ? 'Tarik kail' : fishing.stage === 'ready' ? action?.label : null;
+  const offer = fishing.stage === 'waiting' ? 'Tarik kail' : fishing.stage !== 'ready' ? null : action?.kind === 'rack' && onlyRod ? (rack.length ? 'Ambil pancing' : 'Taruh pancing') : action?.label;
 
   return (
     <section className="world" aria-label="Dunia">
@@ -226,6 +239,8 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
       {ready && <WalkPad onWalk={(x, y) => sceneRef.current?.walk(x, y)} />}
       {fishing.stage === 'bite' && fishing.fish && holding && <FishingGame fish={fishing.fish} rod={holding} onEnd={endCatch} />}
       {panel === 'bag' && <BagPanel progress={progress} onHold={actions.hold} onClose={() => setPanel(null)} />}
+      {panel === 'rack' && <RackPanel progress={progress} actions={actions} onClose={() => setPanel(null)} />}
+      {panel === 'chest' && <ChestPanel progress={progress} actions={actions} onClose={() => setPanel(null)} />}
       {panel === 'shop' && <ShopPanel progress={progress} actions={actions} onClose={() => setPanel(null)} />}
     </section>
   );

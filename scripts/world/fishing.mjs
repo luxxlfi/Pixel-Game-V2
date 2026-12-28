@@ -163,22 +163,12 @@ function drawFish(name) {
 
 // ---------------------------------------------------------------- Things
 
-/** The rod of the first level as it stands in the house, with its line. */
-function standingRod() {
-  const sprite = new Sprite(60, 128);
-  sprite.stroke([[42, 10], [47, 40], [43, 78], [46, 92]], 1, LINE[1]);
-  drawRod(sprite, 'rod-wood', [[18, 122], [21, 84], [27, 44], [43, 8]]);
-  sprite.set(46, 93, ramps.metal[4]);
-  return sprite;
-}
-
-function stand() {
-  const sprite = new Sprite(58, 54);
-  planks(sprite, 6, 16, 46, 34, 5, { seed: 7, base: 0.54, ramp: ramps.beam });
-  sprite.rect(4, 12, 50, 8, (x, y, u, v) => (v < 0.13 ? ramps.beam[0] : tone(ramps.beam, 0.86 - v * 0.3)));
-  sprite.rect(9, 14, 40, 3, ramps.log[0]);
-  sprite.rect(5, 40, 48, 5, (x, y, u, v) => tone(ramps.metal, 0.62 - v * 0.3));
-  sprite.outline(THING_LINE);
+/** A rod as it stands on the rack, with its line. */
+function standingRod(name) {
+  const sprite = new Sprite(60, 136);
+  sprite.stroke([[36, 10], [40, 40], [37, 78], [39, 92]], 1, LINE[1]);
+  drawRod(sprite, name, [[24, 130], [25, 88], [28, 46], [37, 8]]);
+  sprite.set(39, 93, ramps.metal[4]);
   return sprite;
 }
 
@@ -214,8 +204,7 @@ saveGroup('fishing', [
   { name: 'float', frames: [float(1, 8), float(2, 11), float(1, 14), float(0, 17)], foot: [24, 26], rate: 4 },
   { name: 'float-bite', frames: [float(7, 9), float(4, 13), float(9, 17)], foot: [24, 26], rate: 9 },
   { name: 'bite-mark', frames: biteMark(), foot: [13, 32], rate: 6 },
-  { name: 'rod-standing', sprite: standingRod(), foot: [24, 141] },
-  { name: 'rod-stand', sprite: stand(), foot: [29, 51], solid: [[-25, -20, 50, 20]], shadow: [[4, -6, 30, 11]] },
+  ...Object.keys(RODS).map((name) => ({ name: `${name}-standing`, sprite: standingRod(name), foot: [24, 142] })),
   { name: 'fish-crate', sprite: crateOfFish(), foot: [48, 70], solid: [[-43, -30, 86, 30]], shadow: [[5, -9, 50, 15]] },
   { name: 'fish-sign', sprite: sign(), foot: [37, 88], solid: [[-7, -9, 14, 9]], shadow: [[4, -3, 13, 5]] },
 ]);

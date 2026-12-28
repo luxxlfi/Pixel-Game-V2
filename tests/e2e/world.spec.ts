@@ -103,7 +103,7 @@ test('the player walks in every direction with the arrows and with WASD, and sto
 test('the cabin stops the player, who keeps standing in front of the door', async ({ page }) => {
   await openCatalogue(page, 'Baju');
   await enterWorld(page);
-  const [, , wall] = plot.things.find(([name]) => name === 'cabin')!;
+  const { y: wall } = plot.house!;
   await page.keyboard.down('ArrowUp');
   await expect.poll(async () => { const { facing, walking } = await player(page); return `${facing} ${walking}`; }).toBe('back false');
   const stopped = await player(page);

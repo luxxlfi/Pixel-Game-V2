@@ -14,7 +14,7 @@ export function BagPanel({ progress, onHold, onClose }: BagPanelProps) {
   return (
     <WorldPanel title="Tas" onClose={onClose}>
       <h3>Pancing</h3>
-      {rods.length === 0 && <p className="empty-note">Belum punya pancing. Ada satu di dalam rumah kamu.</p>}
+      {rods.length === 0 && <p className="empty-note">Nggak bawa pancing. Ambil dulu di rak dalam rumah.</p>}
       <ul className="item-list">
         {rods.map((id) => (
           <li key={id} className={holding === id ? 'held' : ''}>

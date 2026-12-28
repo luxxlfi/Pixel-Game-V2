@@ -38,22 +38,35 @@ export interface WorldSprite {
   tip?: Point;
 }
 
-export type MapName = 'plot' | 'village' | 'home';
+export type MapName = 'plot' | 'village';
 
 /** A way to another map. */
 export interface Passage {
   to: MapName;
   arrive: Point;
   facing: Direction;
-  /** Set when the player comes out of the door of a house, which closes again. */
-  door?: boolean;
 }
 
 /** Something the player can do in a part of the map. */
-export type WorldAction = { box: Box; label: string } & (
-  | { kind: 'rod' | 'shop' }
-  | ({ kind: 'door' } & Passage)
-);
+export interface WorldAction {
+  kind: 'door' | 'wardrobe' | 'rack' | 'chest' | 'shop';
+  box: Box;
+  label: string;
+}
+
+/** The house of the player, which is drawn by House.ts. Its furniture is among the things of the map. */
+export interface HouseSite {
+  /** The foot of the house. */
+  x: number;
+  y: number;
+  /** The parts of the ground where the roof opens up. */
+  inside: Box[];
+  /** Nobody can walk here while the door is closed. */
+  door: Box;
+  /** Where the rods stand, from the simplest to the best. */
+  rack: Point[];
+  chest: Point;
+}
 
 /** A part of the player's land that opens with the level of the plot. */
 export interface LandArea {
@@ -73,11 +86,10 @@ export interface WorldMap {
   bridge: { x: number; top: number; length: number; depth: number; rise: number } | null;
   /** Walking into a box leads to a spot on another map. */
   exits: ({ box: Box } & Passage)[];
+  house: HouseSite | null;
   actions: WorldAction[];
   /** Who stands there, see people.ts, and which way it looks. */
   people: [string, number, number, Direction][];
-  /** Where the first rod stands until the player takes it. */
-  rod: Point | null;
   /** Messages that show while the player is in a box. */
   notices: { box: Box; text: string }[];
   areas: LandArea[];
@@ -98,9 +110,9 @@ export interface WorldMap {
   water: string[];
 }
 
-export const worldMaps = { plot, village, home } as unknown as Record<MapName, WorldMap>;
+export const worldMaps = { plot, village } as unknown as Record<MapName, WorldMap>;
 /** The sprites in every picture file of assets/world. */
-export const spriteGroups = { trees, plants, cabin, cottage, farm, garden, river, 'plot-water': plotWater, house, fishing, animals } as unknown as Record<string, Record<string, WorldSprite>>;
+export const spriteGroups = { trees, plants, cabin, cottage, farm, garden, river, 'plot-water': plotWater, house, home, fishing, animals } as unknown as Record<string, Record<string, WorldSprite>>;
 
 export function worldPictureUrl(name: string): string {
   const url = pictureUrls[`../../assets/world/${name}.png`];

@@ -33,6 +33,7 @@ export default function App() {
             actions={progressActions}
             onSpotChange={(place) => { spot.current = place; }}
             onBack={creator.leaveWorld}
+            onWardrobe={creator.openWardrobe}
           />
         </Suspense>
       ) : creator.screen === 'creator' ? (
@@ -66,6 +67,7 @@ export default function App() {
           onReset={creator.resetOutfit}
           onSave={creator.save}
           onEnterWorld={creator.enterWorld}
+          atWardrobe={creator.atWardrobe}
         />
       )}
     </main>

@@ -1,26 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import homeData from '../../assets/world/home.json' with { type: 'json' };
 import plotData from '../../assets/world/plot.json' with { type: 'json' };
 import villageData from '../../assets/world/village.json' with { type: 'json' };
 import type { WorldMap } from '../../src/data/world';
 import { closedAreas, isInside, isWater } from '../../src/game/ground';
 import { button, openCatalogue } from './characters';
-import { CELL, enterWorld, hold, player, reach } from './walking';
+import { CELL, enterWith, enterWorld, hold, reach, saved } from './walking';
 
-const [home, plot, village] = [homeData, plotData, villageData] as unknown as WorldMap[];
-const PROGRESS = 'pixel-world:progress';
-
-const saved = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), PROGRESS);
+const [plot, village] = [plotData, villageData] as unknown as WorldMap[];
 const stage = (page: Page) => page.locator('.world-host').getAttribute('data-fishing');
-
-/** Starts the game with these things in the bag. */
-async function enterWith(page: Page, progress: object) {
-  await page.goto('/');
-  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [PROGRESS, JSON.stringify(progress)]);
-  await page.reload();
-  await openCatalogue(page, 'Baju');
-  await enterWorld(page);
-}
 
 /** From the door of the house to the jetty. */
 async function walkToThePond(page: Page) {
@@ -58,7 +45,7 @@ test.beforeEach(({ page }) => {
   page.on('pageerror', (error) => { throw error; });
 });
 
-test('the door, the rod, the pond and the buyer can all be reached on foot', () => {
+test('everything that the player can use can be reached on foot', () => {
   const near = (map: WorldMap, kind: string, seen: ReturnType<typeof reach>) => {
     const [left, top, width, height] = map.actions.find((action) => action.kind === kind)!.box;
     const inside: boolean[] = [];
@@ -66,41 +53,11 @@ test('the door, the rod, the pond and the buyer can all be reached on foot', () 
     return inside.some(Boolean);
   };
   const closed = (x: number, y: number) => closedAreas(plot, 1).some(({ box }) => isInside(box, x, y));
-  const inside = reach(home);
-  expect(near(plot, 'door', reach(plot, closed)), 'the door').toBe(true);
-  expect(near(home, 'rod', inside), 'the rod').toBe(true);
-  const [[left, top, width]] = home.exits.map(({ box }) => box);
-  expect(inside((left + width / 2) / CELL, (top + 6) / CELL), 'the way out').toBe(true);
+  const seen = reach(plot, closed);
+  for (const kind of ['door', 'wardrobe', 'rack', 'chest']) expect(near(plot, kind, seen), kind).toBe(true);
   expect(near(village, 'shop', reach(village, undefined, plot.exits[0].arrive)), 'the buyer').toBe(true);
   expect(isWater(plot, 38.6 * CELL, 27 * CELL)).toBe(true);
   expect(isWater(plot, 27 * CELL, 20 * CELL), 'the road').toBe(false);
-});
-
-test('a new player opens the door, takes the rod, holds it and puts it away', async ({ page }) => {
-  await enterWith(page, {});
-  await expect(page.getByRole('button', { name: /Pancing Kayu/ })).toBeHidden();
-  await page.getByRole('button', { name: 'Buka pintu' }).click();
-  await expect.poll(async () => (await player(page)).map).toBe('home');
-  await hold(page, 'ArrowUp', ({ y }) => y < 5.2 * CELL);
-  await hold(page, 'ArrowRight', ({ x }) => x > 9.7 * CELL);
-  await page.keyboard.press('KeyE');
-  await expect(page.getByText('Pancing Kayu masuk ke tas.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Ambil pancing' })).toBeHidden();
-  expect(await saved(page)).toMatchObject({ rods: ['rod-wood'], holding: null });
-
-  await button(page, 'Tas').click();
-  const bag = page.getByRole('dialog', { name: 'Tas' });
-  await bag.getByRole('button', { name: 'Pegang' }).click();
-  await expect(bag.getByText('Lagi dipegang')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(bag).toBeHidden();
-  await button(page, 'Simpan Pancing Kayu').click();
-  await expect(button(page, 'Pegang Pancing Kayu')).toBeVisible();
-  expect(await saved(page)).toMatchObject({ rods: ['rod-wood'], holding: null });
-
-  await hold(page, 'ArrowLeft', ({ x }) => x < 7.5 * CELL);
-  await hold(page, 'ArrowDown', ({ map }) => map === 'plot');
-  expect((await player(page)).facing).toBe('front');
 });
 
 test('a fish that is pulled in goes into the bag, and one that gets away does not', async ({ page }) => {

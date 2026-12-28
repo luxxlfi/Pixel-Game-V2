@@ -21,6 +21,8 @@ export function useCharacterCreator() {
   const [appearance, setAppearance] = useState<CharacterAppearance>(() => readCharacterSlot(1) ?? makeDefaultAppearance());
   const [screen, setScreen] = useState<Screen>('creator');
   const [activeCatalogCategory, setActiveCatalogCategory] = useState<CosmeticCategory>('shirt');
+  /** Whether the catalogue was opened at the wardrobe in the house. */
+  const [atWardrobe, setAtWardrobe] = useState(false);
   const [activeSlot, setActiveSlot] = useState<CharacterSlot>(1);
   const [status, setStatus] = useState(START_STATUS);
 
@@ -156,13 +158,21 @@ export function useCharacterCreator() {
   }, [activeSlot, appearance]);
 
   const leaveWorld = useCallback(() => {
+    setAtWardrobe(false);
     setScreen('catalog');
     setStatus('Ganti pakaian dulu, atau masuk lagi ke dunia.');
+  }, []);
+
+  const openWardrobe = useCallback(() => {
+    setAtWardrobe(true);
+    setScreen('catalog');
+    setStatus('Pilih pakaiannya, terus balik ke rumah.');
   }, []);
 
   return {
     appearance,
     screen,
+    atWardrobe,
     activeCatalogCategory,
     setActiveCatalogCategory,
     activeSlot,
@@ -185,5 +195,6 @@ export function useCharacterCreator() {
     confirm,
     enterWorld,
     leaveWorld,
+    openWardrobe,
   };
 }

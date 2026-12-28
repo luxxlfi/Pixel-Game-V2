@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { FISH, itemPictureUrl, RODS } from '../data/items';
-import { worthOf, type ProgressActions } from '../hooks/useProgress';
+import { ownedRods, worthOf, type ProgressActions } from '../hooks/useProgress';
 import type { Progress } from '../storage/progressStorage';
 import { PixelIcon } from './PixelIcon';
 import { WorldPanel } from './WorldPanel';
@@ -41,7 +41,7 @@ export function ShopPanel({ progress, actions, onClose }: ShopPanelProps) {
       ) : (
         <ul className="item-list">
           {RODS.filter(({ price }) => price > 0).map(({ id, label, about, price }) => {
-            const owned = progress.rods.includes(id);
+            const owned = ownedRods(progress).includes(id);
             return (
               <li key={id}>
                 <img src={itemPictureUrl(id)} alt="" />

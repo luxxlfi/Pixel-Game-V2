@@ -5,9 +5,9 @@
   "bridge": {"x":451,"top":1329,"length":336,"depth":88,"rise":26},
   "step": 8,
   "exits": [{"box":[1670,0,154,130],"arrive":[1296,2059],"to":"plot","facing":"back"}],
+  "house": null,
   "actions": [{"box":[2021,1181,182,115],"kind":"shop","label":"Ngobrol sama Pak Jala"}],
   "people": [["fish-buyer",2074,1214,"front"]],
-  "rod": null,
   "notices": [],
   "areas": [],
   "things": [

@@ -1,12 +1,16 @@
-/** Paints the inside of the player's house: the floor, the walls with their windows, and the rugs. */
+/** Paints the inside of the player's house: the floor, the walls, the window and the rugs. Run it after house.mjs: node scripts/world/room.mjs */
+import fs from 'node:fs';
+import { saveGroup } from './atlas.mjs';
+import { DOORWAY, FOOT, MAIN, WALL, WING, furniture } from './home.mjs';
 import { Sprite, noise, ramps, random, tone } from './kit.mjs';
 import { board, clamp, lyingLog, window } from './wood.mjs';
 
-export const DARK = '#1b1310';
-/** Pixels: the floor from left to right and from the wall to the front, the top of the wall, and the doorway. */
-export const FLOOR = { left: 48, right: 672, top: 196, bottom: 528, wall: 44, door: [312, 408] };
+const sprites = JSON.parse(fs.readFileSync('assets/world/house.json', 'utf8'));
+const sprite = new Sprite(584, 616);
+/** The end of the wall between the main room and the wing. */
+const CORNER = MAIN.right;
 
-function rug(sprite, left, top, width, height, [edge, main, mark], seed) {
+function rug(left, top, width, height, [edge, main, mark], seed) {
   const weave = noise(seed);
   sprite.rect(left, top, width, height, (x, y) => {
     const near = Math.min(x - left, y - top, left + width - 1 - x, top + height - 1 - y);
@@ -20,87 +24,98 @@ function rug(sprite, left, top, width, height, [edge, main, mark], seed) {
   for (let y = top; y < top + height; y += 4) for (const x of [left - 4, left + width]) sprite.rect(x, y, 4, 2, ramps.cream[3]);
 }
 
-export function paintRoom(width, height) {
-  const sprite = new Sprite(width, height);
-  const { left, right, top, bottom, wall, door } = FLOOR;
-  sprite.rect(0, 0, width, height, DARK);
-
-  // Boards from left to right, with joints at different places.
+/** Boards from left to right, with joints at different places. */
+function floor() {
   const [next, grain, blotch] = [random(8), noise(9), noise(10)];
-  for (let y = top, row = 0; y < bottom; y += 21, row += 1) {
-    const joints = [left + 60 + next() * 150, left + 270 + next() * 150, left + 470 + next() * 120].map(Math.round);
+  for (let y = MAIN.floor, row = 0; y < MAIN.front; y += 21, row += 1) {
+    const joints = [MAIN.left + 40 + next() * 120, MAIN.left + 210 + next() * 120, MAIN.left + 360 + next() * 90].map(Math.round);
     const shades = joints.concat(0).map(() => (next() - 0.5) * 0.13);
-    sprite.rect(left, y, right - left, Math.min(21, bottom - y), (x, py) => {
-      const part = joints.filter((joint) => x > joint).length;
+    sprite.rect(MAIN.left, y, WING.right - MAIN.left, Math.min(21, MAIN.front - y), (x, py) => {
+      if (x >= CORNER && (py < WING.floor || py >= WING.front)) return null;
       if (py === y || joints.includes(x)) return ramps.beam[1];
-      const shadow = (py < top + 16 ? 0.2 : py < top + 24 ? 0.1 : 0) + (x < left + 8 ? 0.12 : 0);
-      return tone(ramps.beam, clamp(0.6 + shades[part] + (py === y + 1 ? 0.1 : 0) - shadow + (grain(x / 24, py / 2.2) - 0.5) * 0.24 + (blotch(x / 90, py / 60) - 0.5) * 0.1, 0.17));
+      const fromWall = py - (x < CORNER ? MAIN.floor : WING.floor);
+      const shadow = (fromWall < 14 ? 0.2 : fromWall < 22 ? 0.1 : 0) + (x < MAIN.left + 7 ? 0.12 : 0);
+      return tone(ramps.beam, clamp(0.6 + shades[joints.filter((joint) => x > joint).length] + (py === y + 1 ? 0.1 : 0) - shadow + (grain(x / 24, py / 2.2) - 0.5) * 0.24 + (blotch(x / 90, py / 60) - 0.5) * 0.1, 0.17));
     });
   }
-
-  // The wall at the back: logs, with a beam above and a board below.
-  for (let row = 0; row < 4; row += 1) sprite.rect(left, wall + row * 38, right - left, 38, lyingLog(wall + row * 38, 38, { seed: 300 + row * 3, ramp: ramps.log, shade: (x, y) => clamp(0.24 - (y - wall) * 0.012) }));
-  board(sprite, [left - 18, wall - 4], [right + 18, wall - 4], 18, { seed: 320, base: 0.58 });
-  board(sprite, [left, top - 5], [right, top - 5], 12, { seed: 321, base: 0.5 });
-
-  // Windows with curtains, and the light that falls on the floor.
-  for (const x of [226, 632]) {
-    if (x > 600) continue;
-    window(sprite, x, 74, 62, 72);
-    sprite.rect(x - 14, 64, 90, 5, ramps.metal[1]);
-    for (const side of [0, 1]) {
-      sprite.rect(side ? x + 50 : x - 10, 67, 22, 82, (px, y, u) => {
-        const drawn = (y - 67) / 82;
-        if ((side ? u < drawn * 0.36 : u > 1 - drawn * 0.36)) return null;
-        return tone(ramps.red, 0.6 - (Math.floor(u * 5) % 2 ? 0.2 : 0) + (y > 143 ? 0.2 : 0));
-      });
-    }
-    sprite.recolor((color, px, y) => {
-      const slant = (y - 236) * 0.42;
-      const step = ramps.beam.indexOf(color);
-      if (step < 0 || y < 236 || y > 318 || px < x - 6 - slant || px > x + 60 - slant || Math.abs(px - x - 27 + slant) < 3) return color;
-      return ramps.beam[Math.min(5, step + 1)];
-    });
-  }
-  // A picture of the sea, and a fish on a plate above the rods.
-  sprite.rect(114, 68, 74, 50, ramps.beam[0]);
-  sprite.rect(115, 69, 72, 48, (x, y, u, v) => tone(ramps.beam, 0.86 - u * 0.2 - v * 0.2));
-  sprite.rect(121, 75, 60, 36, (x, y, u, v) => (v < 0.5 ? tone(ramps.blue, 0.9 - v * 0.3) : tone(ramps.water, 0.7 - v * 0.4 + (grain(x / 5, y) > 0.64 ? 0.2 : 0))));
-  sprite.ellipse(166, 84, 5, 5, ramps.yellow[4]);
-  sprite.polygon([[140, 80], [140, 96], [152, 96]], ramps.cream[5]);
-  sprite.rect(134, 97, 22, 4, ramps.log[2]);
-
-  // The walls at the sides and in front are seen from above.
-  const above = (x, y, wide, tall, seed) => {
-    const line = noise(seed);
-    const long = wide > tall;
-    sprite.rect(x, y, wide, tall, (px, py, u, v) => {
-      const across = long ? v : u;
-      if (across < 0.06 || across > 0.94) return ramps.log[0];
-      return tone(ramps.log, 0.74 - across * 0.34 + (line(long ? px / 22 : px / 2.4, long ? py / 2.4 : py / 22) - 0.5) * 0.24);
-    });
-  };
-  above(left - 18, wall - 12, 18, bottom - wall + 30, 330);
-  above(right, wall - 12, 18, bottom - wall + 30, 331);
-  above(left - 18, bottom, door[0] - left + 18, 18, 332);
-  above(door[1], bottom, right + 18 - door[1], 18, 333);
-  // Daylight on the sill of the open door.
-  sprite.rect(door[0], bottom, door[1] - door[0], 18, (x, y, u, v) => (Math.min(u, 1 - u) < 0.05 ? ramps.beam[1] : tone(ramps.cream, 0.94 - v * 0.62)));
-  sprite.rect(door[0], bottom + 18, door[1] - door[0], 12, (x, y, u, v) => (Math.abs(u - 0.5) < 0.46 - v * 0.2 ? '#33251a' : null));
-
-  rug(sprite, 318, 480, 84, 38, [ramps.leaf, ramps.leafWillow, ramps.cream], 340);
-  rug(sprite, 446, 330, 196, 128, [ramps.red, ramps.barnRed, ramps.yellow], 341);
-
-  const palette = [];
-  const places = new Map();
-  const pixels = new Uint8Array(width * height);
-  sprite.pixels.forEach((value, pixel) => {
-    if (!places.has(value)) {
-      places.set(value, palette.length);
-      palette.push(`#${value.toString(16).padStart(6, '0')}`);
-    }
-    pixels[pixel] = places.get(value);
-  });
-  if (palette.length > 256) throw new Error(`The room has ${palette.length} colours, more than 256.`);
-  return { width, height, pixels, palette, water: new Float32Array(width * height).fill(-40), surface: new Uint8Array(width * height) };
 }
+
+/** Logs on top of each other, seen from the front. */
+function face(left, right, top, bottom, seed) {
+  const tall = (bottom - top) / 3;
+  for (let row = 0; row < 3; row += 1) sprite.rect(left, top + row * tall, right - left, tall, lyingLog(top + row * tall, tall, { seed: seed + row * 3, shade: (x, y) => clamp(0.2 - (y - top) * 0.012) }));
+  board(sprite, [left, bottom - 5], [right, bottom - 5], 11, { seed: seed + 20, base: 0.5 });
+}
+
+/** The upper side of a wall. */
+function above(left, top, width, height, seed) {
+  const line = noise(seed);
+  const long = width > height;
+  sprite.rect(left, top, width, height, (x, y, u, v) => {
+    const across = long ? v : u;
+    if (across < 0.07 || across > 0.93) return ramps.log[0];
+    return tone(ramps.log, 0.82 - across * 0.3 + (line(long ? x / 22 : x / 2.4, long ? y / 2.4 : y / 22) - 0.5) * 0.24);
+  });
+}
+
+/** Warm light on the floor, stronger in the middle. */
+function glow(centerX, centerY, radiusX, radiusY) {
+  const uneven = noise(77);
+  sprite.ellipse(centerX, centerY, radiusX, radiusY, (x, y, u, v) => {
+    const step = ramps.beam.indexOf(sprite.get(x, y));
+    return step < 1 || Math.hypot(u, v) > 0.72 + uneven(x / 6, y / 4) * 0.28 ? null : ramps.beam[Math.min(5, step + 1)];
+  });
+}
+
+floor();
+// The way in lies between the walls in front.
+const worn = noise(15);
+sprite.rect(DOORWAY[0], MAIN.front, DOORWAY[1] - DOORWAY[0], FOOT[1] - MAIN.front, (x, y) => (y === MAIN.front ? ramps.beam[1] : tone(ramps.beam, 0.5 + (worn(x / 24, y / 2.2) - 0.5) * 0.24)));
+face(MAIN.left, CORNER, MAIN.top, MAIN.floor, 300);
+face(CORNER, WING.right, WING.top, WING.floor, 310);
+glow(100, 306, 74, 26);
+glow(396, 372, 62, 40);
+
+// A window above the bed, and a picture of the sea between the wardrobe and the rods.
+window(sprite, 466, 222, 48, 56);
+for (const side of [0, 1]) {
+  sprite.rect(side ? 502 : 456, 216, 22, 66, (x, y, u, v) => {
+    if (side ? u < v * 0.4 : u > 1 - v * 0.4) return null;
+    return tone(ramps.red, 0.62 - (Math.floor(u * 5) % 2 ? 0.2 : 0) + (v > 0.92 ? 0.2 : 0));
+  });
+}
+sprite.rect(450, 213, 80, 4, ramps.metal[1]);
+const sea = noise(12);
+sprite.rect(285, 156, 34, 38, ramps.beam[0]);
+sprite.rect(286, 157, 32, 36, (x, y, u, v) => tone(ramps.beam, 0.9 - u * 0.2 - v * 0.2));
+sprite.rect(290, 161, 24, 28, (x, y, u, v) => (v < 0.5 ? tone(ramps.blue, 0.9 - v * 0.3) : tone(ramps.water, 0.7 - v * 0.4 + (sea(x / 5, y) > 0.64 ? 0.2 : 0))));
+sprite.ellipse(309, 166, 3, 3, ramps.yellow[4]);
+sprite.polygon([[300, 164], [300, 174], [307, 174]], ramps.cream[5]);
+sprite.rect(296, 175, 13, 3, ramps.log[2]);
+
+// The walls, seen from above.
+above(MAIN.left - WALL, MAIN.top - 10, WALL, MAIN.front + 18 - MAIN.top + 10, 330);
+above(MAIN.left - WALL, MAIN.top - 10, CORNER + WALL - 2 - MAIN.left + WALL, 11, 331);
+above(CORNER, MAIN.top - 10, WALL - 2, WING.top - MAIN.top + 10, 332);
+above(CORNER, WING.top - 10, WING.right + WALL - 2 - CORNER, 11, 333);
+above(WING.right, WING.top - 10, WALL - 2, WING.front + 18 - WING.top + 10, 334);
+above(CORNER, WING.front, WALL - 2, MAIN.front + 18 - WING.front, 335);
+
+rug((DOORWAY[0] + DOORWAY[1]) / 2 - 92, 392, 184, 96, [ramps.red, ramps.barnRed, ramps.yellow], 341);
+rug((DOORWAY[0] + DOORWAY[1]) / 2 - 40, 516, 80, 36, [ramps.leaf, ramps.leafWillow, ramps.cream], 340);
+
+// The shadows of the furniture.
+const shaded = new Set();
+for (const [name, x, y] of furniture) {
+  for (const [right, down, radiusX, radiusY] of sprites[name].shadow) {
+    sprite.ellipse(x + right, y + down, radiusX, radiusY, (px, py) => {
+      if (!shaded.has(`${px} ${py}`) && sprite.has(px, py) && py > (px < CORNER ? MAIN.floor : WING.floor)) {
+        shaded.add(`${px} ${py}`);
+        sprite.set(px, py, `#${[1, 3, 5].map((at) => Math.round(parseInt(sprite.get(px, py).slice(at, at + 2), 16) * 0.7).toString(16).padStart(2, '0')).join('')}`);
+      }
+      return null;
+    });
+  }
+}
+
+saveGroup('home', [{ name: 'home-room', sprite, foot: FOOT }]);

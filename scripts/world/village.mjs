@@ -123,4 +123,4 @@ export const laterThings = [['fish-crate', 44.75, 25.35], ['fish-sign', 46.35, 2
 export const people = [['fish-buyer', 43.2, 25.3, 'front']];
 /** What the player can do in the box: kind, and what the button says. */
 export const actions = [{ kind: 'shop', box: [42.1, 24.6, 3.8, 2.4], label: 'Ngobrol sama Pak Jala' }];
-export const rod = null;
+export const house = null;

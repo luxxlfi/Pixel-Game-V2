@@ -7,6 +7,7 @@ import { CharacterPreviewScene } from './CharacterPreviewScene';
 import { drawPose, handAt, shrink, WALK_FRAMES } from './walkFrames';
 import { Animal, type Surroundings } from './Animal';
 import { Fishing, type FishingStage } from './Fishing';
+import { House } from './House';
 import { closedAreas, isInside, isSolid, isWater, PLAYER_FOOT } from './ground';
 
 /** Where the player stands, so that coming back to the world continues there. */
@@ -38,14 +39,11 @@ interface WorldSceneOptions {
 /** The rods of the player, as far as they show in the world. */
 export interface Gear {
   holding: RodId | null;
-  /** Whether the first rod is still in the house. */
-  hasRod: boolean;
+  onRack: RodId[];
 }
 
 /** The colour behind the world and between two maps, as in WorldScreen. */
 const DARK = [28, 42, 34] as const;
-/** The colour around a room. */
-const INDOORS = '#1b1310';
 const DIRECTIONS: Direction[] = ['front', 'right', 'back', 'left'];
 const GROUND_PIECES = 9;
 /** World pixels per second. */
@@ -60,8 +58,6 @@ const TALL = 130;
 const FADE = 220;
 /** How close to closed land its message shows. */
 const NEAR = 34;
-/** From the middle of the house to the middle of its door. */
-const DOOR_ASIDE = 38;
 /** The pictures of a fish: one for every direction in which it can swim. */
 const FISH_TURNS = 16;
 const HOUSES = ['cabin', 'cottage', 'barn', 'silo', 'windmill', 'stall-green', 'stall-red'];
@@ -95,15 +91,10 @@ export class WorldScene extends Phaser.Scene {
   private notice: string | null = null;
   private clock = 0;
   private fishing: Fishing | null = null;
-  private gear: Gear = { holding: null, hasRod: false };
-  private standingRod: Phaser.GameObjects.Image | null = null;
-  private door: Phaser.GameObjects.Sprite | null = null;
+  private gear: Gear = { holding: null, onRack: [] };
+  private house: House | null = null;
   private action: WorldAction | null = null;
-  /** Where the player walks by itself, on its way through a door. */
-  private doorway: { x: number; y: number } | null = null;
   private stretch = 1;
-  /** Whether the player has just come out of a door. */
-  private leavesDoor = false;
 
   constructor(private readonly options: WorldSceneOptions) {
     super({ key: 'WorldScene' });
@@ -128,7 +119,6 @@ export class WorldScene extends Phaser.Scene {
     this.puffs = [];
     this.hero = null;
     this.fishing = null;
-    this.doorway = null;
     this.cutFrames();
     for (let piece = 0; piece < GROUND_PIECES; piece += 1) {
       this.add.image((piece % 3) * (worldMap.width / 3), Math.floor(piece / 3) * (worldMap.height / 3), this.groundPiece(piece)).setOrigin(0).setDepth(-2);
@@ -143,11 +133,10 @@ export class WorldScene extends Phaser.Scene {
       this.things.push(this.addThing(name, x, y));
       for (const [left, top, radiusX, radiusY] of this.spriteInfo(name).shadow) this.addShadow(radiusX, radiusY).setPosition(x + left, y + top).setDepth(-0.5);
     }
-    this.standingRod = worldMap.rod && this.addSprite('rod-standing', ...worldMap.rod).setVisible(!this.gear.hasRod);
-    this.addDoor();
+    this.house = worldMap.house && new House(this, worldMap.house, this.addSmoke('cabin-open', worldMap.house.x, worldMap.house.y), this.spot);
+    this.house?.setRods(this.gear.onRack);
     this.animals = worldMap.animals.map(([kind, ...area], index) => new Animal(this, kind, area, index));
     this.butterflies = worldMap.butterflies.map(([color, x, y], index) => ({ image: this.addSprite(`butterfly-${color}`, x, y).play({ key: `butterfly-${color}`, startFrame: index % 4 }), x, y, phase: index * 1.7 }));
-    if (this.spot.map === 'home') this.cameras.main.setBackgroundColor(INDOORS);
     this.cameras.main.fadeIn(FADE, ...DARK);
     this.scale.on(Phaser.Scale.Events.RESIZE, this.fitView, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, this.fitView, this));
@@ -179,21 +168,16 @@ export class WorldScene extends Phaser.Scene {
   setGear(gear: Gear): void {
     this.gear = gear;
     this.fishing?.setRod(gear.holding);
-    this.standingRod?.setVisible(!gear.hasRod);
+    this.house?.setRods(gear.onRack);
   }
 
-  /** Opens the door in front of the player and goes in. */
-  enterDoor(): void {
-    const { action, door } = this;
-    if (!door || !this.hero || action?.kind !== 'door' || this.travelling || this.fishing?.busy) return;
-    this.fishing?.reelIn();
-    this.travelling = true;
-    this.setAction(null);
-    this.spot.facing = 'back';
-    this.hero.play('stand-back', true);
-    door.setVisible(true).play({ key: 'cabin-door', repeat: 0 });
-    door.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => { this.doorway = { x: door.x + DOOR_ASIDE, y: door.y + 3 }; });
-    this.time.delayedCall(620, () => this.travel(action));
+  /** Opens the door in front of the player. */
+  openDoor(): void {
+    this.house?.open();
+  }
+
+  setChest(open: boolean): void {
+    this.house?.setChest(open);
   }
 
   /** Tells what the player hits by touching the picture at a spot of the canvas. */
@@ -239,11 +223,11 @@ export class WorldScene extends Phaser.Scene {
     // After a pause, for example in another browser tab, nothing may jump.
     const seconds = Math.min(delta, 50) / 1000;
     this.clock += seconds;
-    if (this.hero && this.doorway) this.goThrough(this.hero, this.doorway, seconds);
-    else if (this.hero && !this.travelling) this.movePlayer(this.hero, seconds);
+    if (this.hero && !this.travelling) this.movePlayer(this.hero, seconds);
     if (this.hero) this.fishing?.update(seconds, this.hand(this.hero), this.hero, this.spot.facing);
     const surroundings: Surroundings = { player: this.hero ? this.spot : null, isSolid: (x, y) => isSolid(this.map, x, y, ANIMAL_FOOT) };
     for (const animal of this.animals) animal.update(seconds, surroundings);
+    this.house?.update(seconds, this.spot);
     this.moveAir(seconds);
     this.moveFish(seconds);
     this.lookAtPlayer();
@@ -252,20 +236,6 @@ export class WorldScene extends Phaser.Scene {
 
   private groundPiece(piece: number): string {
     return `${this.spot.map}-ground-${piece}`;
-  }
-
-  /** The door of the player's house lies over the picture of the house, and only shows while it moves. */
-  private addDoor(): void {
-    this.door = null;
-    const house = this.map.actions.some(({ kind }) => kind === 'door') && this.map.things.find(([name]) => name === 'cabin');
-    if (!house) return;
-    const [, x, y] = house;
-    const door = this.addSprite('cabin-door', x, y).setDepth(y + 0.05).setVisible(false);
-    this.door = door;
-    if (!this.leavesDoor) return;
-    this.leavesDoor = false;
-    door.setVisible(true).playReverse({ key: 'cabin-door', repeat: 0, delay: 260 });
-    door.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => { if (!this.travelling) door.setVisible(false); });
   }
 
   /** Where the player's hand is in this picture of the walk. */
@@ -314,15 +284,20 @@ export class WorldScene extends Phaser.Scene {
     return this.add.image(0, 0, key).setAlpha(0.32);
   }
 
+  /** Puffs above the chimney of a house, if it has one. */
+  private addSmoke(name: string, x: number, y: number): Phaser.GameObjects.Image[] {
+    const { chimney } = this.spriteInfo(name);
+    if (!chimney) return [];
+    const puffs = [0, 0.34, 0.67].map((age) => ({ image: this.addSprite('smoke', 0, 0).setDepth(y), x: x + chimney[0], y: y + chimney[1], age }));
+    this.puffs.push(...puffs);
+    return puffs.map(({ image }) => image);
+  }
+
   private addThing(name: string, x: number, y: number): Thing {
     const image = this.addSprite(name, x, y);
     if (image.anims.animationManager.exists(name)) image.play(name);
     const sprite = this.spriteInfo(name);
-    if (sprite.chimney) {
-      for (const age of [0, 0.34, 0.67]) {
-        this.puffs.push({ image: this.addSprite('smoke', 0, 0).setDepth(y), x: x + sprite.chimney[0], y: y + sprite.chimney[1], age });
-      }
-    }
+    this.addSmoke(name, x, y);
     const sails = sprite.hub ? this.addSprite('windmill-sails', x + sprite.hub[0], y + sprite.hub[1]).setDepth(y + 0.1).play('windmill-sails') : null;
     return { image, sprite, sails, hides: HOUSES.includes(name) ? 'box' : image.height > TALL && !name.startsWith('bridge') ? 'crown' : null };
   }
@@ -381,18 +356,6 @@ export class WorldScene extends Phaser.Scene {
     this.movePlayer(this.hero, 0);
   }
 
-  /** Walks through the open door. */
-  private goThrough(hero: Phaser.GameObjects.Sprite, { x, y }: { x: number; y: number }, seconds: number): void {
-    const { spot } = this;
-    const [dx, dy] = [x - spot.x, y - spot.y];
-    const part = Math.min(1, (SPEED * 0.7 * seconds) / (Math.hypot(dx, dy) || 1));
-    spot.x += dx * part;
-    spot.y += dy * part;
-    hero.play(part < 1 ? 'walk-back' : 'stand-back', true);
-    hero.setPosition(Math.round(spot.x), Math.round(spot.y)).setDepth(Math.max(spot.y, y));
-    this.heroShadow?.setPosition(hero.x + 4, hero.y - 2).setDepth(hero.depth - 0.1);
-  }
-
   private movePlayer(hero: Phaser.GameObjects.Sprite, seconds: number): void {
     const { spot, wish } = this;
     const before = { ...spot };
@@ -429,7 +392,7 @@ export class WorldScene extends Phaser.Scene {
     const text = closed?.text ?? this.map.notices.find(({ box }) => isInside(box, x, y))?.text ?? null;
     if (text !== this.notice) this.options.onNotice(text);
     this.notice = text;
-    this.setAction(this.map.actions.find(({ kind, box }) => isInside(box, x, y) && !(kind === 'rod' && this.gear.hasRod)) ?? null);
+    this.setAction(this.map.actions.find(({ kind, box }) => isInside(box, x, y) && !(kind === 'door' && this.house?.opened)) ?? null);
   }
 
   private setAction(action: WorldAction | null): void {
@@ -437,7 +400,7 @@ export class WorldScene extends Phaser.Scene {
     this.action = action;
   }
 
-  private travel({ to, arrive: [x, y], facing, door = false }: Passage): void {
+  private travel({ to, arrive: [x, y], facing }: Passage): void {
     this.travelling = true;
     this.setAction(null);
     this.fishing?.reelIn();
@@ -445,7 +408,6 @@ export class WorldScene extends Phaser.Scene {
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       Object.assign(this.spot, { map: to, x, y, facing });
       this.map = worldMaps[to];
-      this.leavesDoor = door;
       this.scene.restart();
     });
   }
@@ -454,7 +416,7 @@ export class WorldScene extends Phaser.Scene {
   private step(dx: number, dy: number): void {
     const { spot } = this;
     const isClosed = (x: number, y: number) => this.closed.some(({ box: [left, top, width, height] }) => isInside([left - PLAYER_FOOT.halfWidth, top, width + PLAYER_FOOT.halfWidth * 2, height + PLAYER_FOOT.depth], x, y));
-    const free = (x: number, y: number) => !isSolid(this.map, x, y, PLAYER_FOOT) && !isClosed(x, y) && !this.animals.some((animal) => animal.blocks(spot, x, y, PLAYER_FOOT.halfWidth));
+    const free = (x: number, y: number) => !isSolid(this.map, x, y, PLAYER_FOOT) && !isClosed(x, y) && !this.house?.blocks(x, y) && !this.animals.some((animal) => animal.blocks(spot, x, y, PLAYER_FOOT.halfWidth));
     const goesX = dx !== 0 && free(spot.x + dx, spot.y);
     if (goesX) spot.x += dx;
     const goesY = dy !== 0 && free(spot.x, spot.y + dy);

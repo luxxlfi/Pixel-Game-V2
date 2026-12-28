@@ -211,6 +211,15 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .count { position: absolute; top: 4px; right: 6px; font-size: 15px; }
 .price { display: inline-flex; align-items: center; gap: 5px; }
 .button .price .pixel-icon { color: var(--sun); }
+.world-panel.wide { width: min(720px, 100%); }
+.chest-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
+.chest-side { min-height: 236px; padding: 4px 10px 12px; border: 2px solid var(--paper-line); border-radius: 8px; background: #e6d2aa; }
+.chest-side header { margin-bottom: 8px; }
+.chest-side h3 { margin: 0; }
+.chest-side .button { min-height: 36px; padding: 0 12px; font-size: 14px; }
+.chest-side .fish-grid li { display: block; padding: 0; }
+.chest-side .fish-grid button { display: grid; width: 100%; padding: 8px 4px 6px; border: 0; border-radius: 6px; color: inherit; background: none; font: inherit; cursor: pointer; place-items: center; }
+.chest-side .fish-grid button:hover { background: #dde2b0; }
 .shop-talk { color: var(--ink-soft); font-style: italic; }
 .shop-tabs { display: flex; align-items: center; gap: 8px; margin: 12px 0 10px; }
 .shop-tabs button { min-height: 40px; padding: 0 14px; border: 2px solid var(--paper-line); border-radius: 8px; background: #e6d2aa; font-weight: 700; }
@@ -259,6 +268,8 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .book { width: min(760px, 100% - 32px); margin: 0 auto; }
 }
 @media (max-width: 620px) {
+  .chest-sides { grid-template-columns: 1fr; }
+  .chest-side { min-height: 0; }
   .studio { gap: 10px; }
   .stage-column { padding: 12px 12px 14px; }
   .book { width: calc(100% - 16px); }

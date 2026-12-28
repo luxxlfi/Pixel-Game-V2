@@ -1,4 +1,5 @@
 // Where everything on the player's own plot stands. Positions are in cells of 48 pixels, from the top left. y is the line on which a thing stands.
+import * as home from './home.mjs';
 import { random } from './kit.mjs';
 
 export const CELL = 48;
@@ -103,6 +104,6 @@ export const exits = [{ box: [25.6, 44.1, 2.8, 1], to: 'village', arrive: [36.4,
 export const notices = [{ box: [40.6, 33.4, 4.8, 3.4], text: 'Jalan ke kota belum dibuka.' }];
 /** Closed for the player, besides everything that is solid itself. */
 export const walls = [[44.3, 31, 1.2, 14], [47, 29.6, 7, 1]];
-/** What the player can do in the box: kind, and what the button says. */
-export const actions = [{ kind: 'door', box: [26, 13.4, 2, 2.1], label: 'Buka pintu', to: 'home', arrive: [7.5, 10.3], facing: 'back' }];
-export const [laterThings, people, rod] = [[], [], null];
+/** The cabin above is the house of the player: it opens up when somebody goes in. */
+export const house = home;
+export const [actions, laterThings, people] = [[], [], []];

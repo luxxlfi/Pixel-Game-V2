@@ -1,6 +1,7 @@
 /** The log cabin of the player, the smoke of its chimney, and the things in its yard. */
 import { Sprite, THING_LINE, noise, ramps, random, smooth, tone, tuft } from './kit.mjs';
 import { saveGroup } from './atlas.mjs';
+import { CUT, DOORWAY, MAIN, WALL, WING } from './home.mjs';
 import { LOG_END, board, clamp, darken, fraction, logEnd, lyingLog, masonry, planks, window } from './wood.mjs';
 
 const CRATE = ['#33210f', '#55371a', '#785224', '#99702f', '#b58d3f', '#cfab58'];
@@ -137,16 +138,14 @@ function door(sprite, x, bottom) {
   sprite.rect(handleX - 4, handleY - 5, 8, 7, (px, py, u, v) => ramps.metal[u + v < 0.7 ? 4 : 2]);
 }
 
-/** The door while it swings open to the inside, with a view of the warm room behind it. It lies exactly on the door of the cabin. */
-function openDoor() {
+/** The leaf of the door: closed, and while it swings open to the inside. It lies exactly in the doorway of the cabin. */
+function doorLeaf(house) {
   const [width, height] = [92, 140];
-  const [glow, grain] = [noise(35), noise(36)];
-  return [0.3, 0.62, 0.86, 1].map((open) => {
+  const grain = noise(36);
+  const closed = new Sprite(width, height);
+  closed.rect(0, 1, width, height - 1, (x, y) => house.get(DOOR - width / 2 + x, SILL - height + y));
+  return [closed, ...[0.3, 0.62, 0.86, 1].map((open) => {
     const sprite = new Sprite(width, height);
-    sprite.rect(0, 1, width, height - 1, (x, y) => {
-      if (y > height - 34) return tone(ramps.plank, 0.34 + ((y - height + 34) / 34) * 0.22 + ((y + 3) % 11 === 0 ? -0.2 : 0) + (grain(x / 15, y / 3) - 0.5) * 0.16);
-      return tone(ramps.log, 0.1 + (y / height) * 0.2 + (y % 27 < 2 ? -0.12 : 0) + (glow(x / 19, y / 9) - 0.5) * 0.12, x, y, 0.5);
-    });
     // The leaf gets narrower, and its free edge further away and so smaller.
     const [reach, away] = [Math.max(9, width * Math.cos(open * 1.5)), 17 * Math.sin(open * 1.5)];
     for (let x = 0; x < reach; x += 1) {
@@ -160,7 +159,34 @@ function openDoor() {
       });
     }
     return sprite;
+  })];
+}
+
+/** The cabin of the player: the way in is open, and the room behind it shows. The leaf of the door is a sprite of its own. */
+function openCabin(house) {
+  const sprite = new Sprite(house.width, house.height);
+  sprite.draw(house, 0, 0);
+  sprite.rect(DOORWAY[0], SILL - 139, DOORWAY[1] - DOORWAY[0], 139, (x, y) => {
+    if (x > DOORWAY[0] + 2 && y > SILL - 135) sprite.set(x, y, null);
+    else sprite.set(x, y, ramps.log[0]);
   });
+  return sprite;
+}
+
+/** What stays of the front while the player is inside: its lowest logs, cut off, so that the room can be seen from above. */
+function cutFront(house) {
+  const sprite = new Sprite(house.width, house.height);
+  const cutAt = (x) => (x < MAIN.right + WALL ? SILL : WING_SILL) - CUT;
+  for (let y = 0; y < house.height; y += 1) for (let x = 0; x < house.width; x += 1) if (y >= cutAt(x) && house.has(x, y)) sprite.set(x, y, house.get(x, y));
+  const line = noise(37);
+  const cut = (left, right, top) => sprite.rect(left, top - 9, right - left, 10, (x, y, u, v) => {
+    if (v < 0.1 || v > 0.9 || x === left || x === right - 1) return ramps.log[0];
+    return tone(LOG_END, 0.9 - v * 0.3 + (line(x / 20, y / 2) - 0.5) * 0.3);
+  });
+  cut(MAIN.left - WALL, DOORWAY[0], SILL - CUT);
+  cut(DOORWAY[1], MAIN.right + WALL - 2, SILL - CUT);
+  cut(MAIN.right + WALL - 2, WING.right + WALL - 2, WING_SILL - CUT);
+  return sprite;
 }
 
 /** A flat stone in front of the door. It lies lower than the sill, so whoever stands on it is drawn in front of the door. */
@@ -743,17 +769,21 @@ function standing(name, sprite, depth, { inset = 2, middle = sprite.width / 2 } 
   };
 }
 
+const house = cabin();
 const items = [
   {
     name: 'cabin',
-    sprite: cabin(),
+    sprite: house,
     foot: [RIDGE, SILL],
     solid: [[-208, -150, 418, 152], [-190, 0, 42, 14], [152, 0, 42, 14], [210, -150, 122, 150]],
     shadow: [[20, -20, 236, 44], [250, -50, 100, 34]],
     door: [DOOR - RIDGE, 0],
     chimney: [105 - RIDGE, 80 - SILL],
   },
-  { name: 'cabin-door', frames: openDoor(), foot: [46 - DOOR + RIDGE, 140], rate: 11 },
+  // The parts of the player's house, which opens up when somebody goes in.
+  { name: 'cabin-open', sprite: openCabin(house), foot: [RIDGE, SILL], chimney: [105 - RIDGE, 80 - SILL] },
+  { name: 'cabin-front', sprite: cutFront(openCabin(house)), foot: [RIDGE, SILL] },
+  { name: 'cabin-door', frames: doorLeaf(house), foot: [46 - DOOR + RIDGE, 140], rate: 14 },
   { name: 'smoke', frames: smoke(), foot: [20, 20], rate: 5 },
   { ...standing('drying-net', dryingNet(), 9), shadow: [[-68, -3, 15, 4], [78, -3, 15, 4], [5, -3, 62, 2]] },
   standing('rope-crate', ropeCrate(), 30, { inset: 6 }),

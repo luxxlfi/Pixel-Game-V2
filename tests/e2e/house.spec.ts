@@ -1,0 +1,120 @@
+import { expect, test, type Page } from '@playwright/test';
+import plotData from '../../assets/world/plot.json' with { type: 'json' };
+import type { WorldMap } from '../../src/data/world';
+import { button } from './characters';
+import { enterWith, hold, player, saved } from './walking';
+
+const { house } = plotData as unknown as WorldMap;
+/** Where the sprites of the house have their upper left corner: the scripts that draw it count from there. */
+const [LEFT, TOP] = [house!.x - 236, house!.y - 590];
+
+/** From the front of the house to the middle of the room. */
+async function goIn(page: Page) {
+  await page.getByRole('button', { name: 'Buka pintu' }).click();
+  await hold(page, 'ArrowUp', ({ y }) => y < TOP + 480);
+}
+
+/** Pixels of the rug in the room, which the roof covers while the player is outside. */
+const rug = (page: Page) => page.locator('.world-host canvas').evaluate((element) => {
+  const canvas = element as HTMLCanvasElement;
+  const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+  let count = 0;
+  for (let index = 0; index < data.length; index += 4) if (data[index] === 0x9b && data[index + 1] === 0x3e && data[index + 2] === 0x31) count += 1;
+  return count;
+});
+
+test.beforeEach(({ page }) => {
+  page.on('pageerror', (error) => { throw error; });
+});
+
+test('the closed door stops the player, and the roof opens up while the player is inside', async ({ page }) => {
+  await enterWith(page, {});
+  await page.keyboard.down('ArrowUp');
+  await expect.poll(async () => { const { facing, walking } = await player(page); return `${facing} ${walking}`; }).toBe('back false');
+  await page.keyboard.up('ArrowUp');
+  expect((await player(page)).y).toBeGreaterThan(house!.y);
+  expect(await rug(page)).toBe(0);
+  await goIn(page);
+  await expect.poll(() => rug(page)).toBeGreaterThan(3000);
+  await expect(page.getByRole('button', { name: 'Buka pintu' })).toBeHidden();
+  await hold(page, 'ArrowDown', ({ y }) => y > house!.y + 90);
+  await expect.poll(() => rug(page)).toBe(0);
+  await hold(page, 'ArrowUp', ({ y }) => y < house!.y + 60);
+  await expect(page.getByRole('button', { name: 'Buka pintu' }), 'the door has closed again').toBeVisible();
+});
+
+test('a new player takes the rod from the rack, holds it, and puts it back', async ({ page }) => {
+  await enterWith(page, {});
+  await expect(page.getByRole('button', { name: /Pancing Kayu/ })).toBeHidden();
+  await goIn(page);
+  await hold(page, 'ArrowUp', ({ y }) => y < TOP + 300);
+  await hold(page, 'ArrowRight', ({ x }) => x > LEFT + 340);
+  await page.keyboard.press('KeyE');
+  await expect(page.getByText('Pancing Kayu masuk ke tas.')).toBeVisible();
+  expect(await saved(page)).toMatchObject({ rods: ['rod-wood'], rack: [], holding: null });
+
+  await button(page, 'Tas').click();
+  const bag = page.getByRole('dialog', { name: 'Tas' });
+  await bag.getByRole('button', { name: 'Pegang' }).click();
+  await expect(bag.getByText('Lagi dipegang')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await button(page, 'Simpan Pancing Kayu').click();
+  await button(page, 'Pegang Pancing Kayu').click();
+  expect(await saved(page)).toMatchObject({ holding: 'rod-wood' });
+
+  await page.getByRole('button', { name: 'Taruh pancing' }).click();
+  await expect(page.getByRole('button', { name: 'Ambil pancing' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Pancing Kayu/ })).toBeHidden();
+  expect(await saved(page)).toMatchObject({ rods: [], rack: ['rod-wood'], holding: null });
+});
+
+test('with more rods, the rack asks which one', async ({ page }) => {
+  await enterWith(page, { coins: 5, rods: ['rod-wood', 'rod-steel'], rack: ['rod-bamboo'], holding: 'rod-steel' });
+  await goIn(page);
+  await hold(page, 'ArrowUp', ({ y }) => y < TOP + 300);
+  await hold(page, 'ArrowRight', ({ x }) => x > LEFT + 340);
+  await page.getByRole('button', { name: 'Rak pancing' }).click();
+  await button(page, 'Taruh Pancing Baja').click();
+  await button(page, 'Ambil Pancing Bambu').click();
+  await expect(button(page, 'Taruh Pancing Bambu')).toBeVisible();
+  expect(await saved(page)).toMatchObject({ coins: 5, rods: ['rod-wood', 'rod-bamboo'], rack: ['rod-steel'], holding: null });
+});
+
+test('things go into the chest and come out again, and none of them gets lost', async ({ page }) => {
+  // As the version before the chest saved it.
+  await enterWith(page, { schemaVersion: 1, coins: 12, fish: { mujair: 3, koi: 1 }, rods: ['rod-wood'], holding: 'rod-wood' });
+  await goIn(page);
+  await hold(page, 'ArrowDown', ({ y }) => y > TOP + 518);
+  await hold(page, 'ArrowRight', ({ x }) => x > LEFT + 450);
+  await page.getByRole('button', { name: 'Buka kotak' }).click();
+  const [bag, chest] = ['Di tas', 'Di kotak'].map((name) => page.getByRole('region', { name }));
+  await bag.getByRole('button', { name: 'Simpan Mujair' }).click();
+  await bag.getByRole('button', { name: 'Simpan Mujair' }).click();
+  await bag.getByRole('button', { name: 'Simpan Pancing Kayu' }).click();
+  expect(await saved(page)).toMatchObject({ coins: 12, fish: { mujair: 1, koi: 1 }, rods: [], holding: null, rack: [], chest: { fish: { mujair: 2 }, rods: ['rod-wood'] } });
+  await bag.getByRole('button', { name: 'Simpan semua' }).click();
+  await expect(bag.getByText('Tasnya kosong.')).toBeVisible();
+  await chest.getByRole('button', { name: 'Ambil Koi Emas' }).click();
+  await expect(chest.getByRole('button', { name: 'Ambil Koi Emas' })).toBeHidden();
+  expect(await saved(page)).toMatchObject({ fish: { koi: 1 }, chest: { fish: { mujair: 3 }, rods: ['rod-wood'] } });
+  await chest.getByRole('button', { name: 'Ambil semua' }).click();
+  expect(await saved(page)).toMatchObject({ coins: 12, fish: { mujair: 3, koi: 1 }, rods: ['rod-wood'], rack: [], chest: { fish: {}, rods: [] } });
+});
+
+test('the wardrobe leads to the clothes, and back to the same place in the house', async ({ page }) => {
+  await enterWith(page, {});
+  await goIn(page);
+  await hold(page, 'ArrowUp', ({ y }) => y < TOP + 300);
+  await hold(page, 'ArrowLeft', ({ x }) => x < LEFT + 240);
+  const before = await player(page);
+  await page.getByRole('button', { name: 'Buka lemari' }).click();
+  await expect(page.getByRole('heading', { name: 'Lemari' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Kategori' }).getByRole('button', { name: 'Baju', exact: true }).click();
+  await page.getByRole('button', { name: 'Sweater 97' }).click();
+  await button(page, 'Kembali ke rumah').click();
+  await expect(page.locator('.world-host')).toHaveAttribute('data-ready', 'true', { timeout: 45_000 });
+  const { x, y, map } = await player(page);
+  expect([x, y, map]).toEqual([before.x, before.y, 'plot']);
+  await expect.poll(() => rug(page), 'the roof is still open').toBeGreaterThan(3000);
+  await expect(page.getByRole('button', { name: 'Buka lemari' })).toBeVisible();
+});
