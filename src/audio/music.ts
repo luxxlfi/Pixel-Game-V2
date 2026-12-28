@@ -72,7 +72,7 @@ function playEighth(context: BaseAudioContext, output: AudioNode, eighth: number
 
 /** Plays the song from now on. Returns how to stop it. */
 export function playMusic(context: BaseAudioContext, output: AudioNode, seconds = Infinity): () => void {
-  const [echo, back] = [context.createDelay(1), context.createGain()];
+  const [echo, back] = [context.createDelay(2), context.createGain()];
   const input = context.createGain();
   echo.delayTime.value = EIGHTH * 3;
   back.gain.value = 0.24;
