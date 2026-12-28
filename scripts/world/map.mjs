@@ -180,7 +180,7 @@ function buildMap(mapName, layout) {
     house,
     actions: [...layout.actions.map(({ box, ...rest }) => ({ box: pixels(box), ...rest })), ...(cabin ? layout.house.actions.map(({ box, ...rest }) => ({ box: moved(box), ...rest })) : [])],
     notices: layout.notices.map(({ box, text }) => ({ box: pixels(box), text })),
-    field: layout.field && pixels(layout.field),
+    gardens: layout.gardens.map(pixels),
     areas: layout.areas.map(({ box, level, text, cover }) => ({ box: pixels(box), level, text, cover: cover.map(([name, x, y]) => [name, ...pixels([x, y])]).sort((a, b) => a[2] - b[2]) })),
   };
   fs.writeFileSync(`${FOLDER}/${mapName}.json`, `{\n${[

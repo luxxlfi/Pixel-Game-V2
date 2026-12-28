@@ -53,13 +53,13 @@ test('every place of the village can be reached on foot from the road, and the o
 test('on the plot the house, the pond and the gate are open, and the rest waits for a higher level', () => {
   const closedAt = (level: number) => (x: number, y: number) => closedAreas(plot, level).some(({ box }) => isInside(box, x, y));
   const [first, second] = [reach(plot, closedAt(1)), reach(plot, closedAt(2))];
-  const places: Record<string, [number, number]> = { door: [27, 14.4], jetty: [36, 23.6], pond: [30.4, 24], gate: [27, 33], village: [27, 44.4], 'road to the city': [43.6, 35] };
+  const places: Record<string, [number, number]> = { door: [41, 14.4], jetty: [50, 23.6], pond: [44.4, 24], gate: [41, 33], village: [41, 44.4], 'road to the city': [57.6, 35] };
   for (const [name, [x, y]] of Object.entries(places)) expect(first(x, y), name).toBe(true);
-  expect(first(38.6, 27), 'in the pond').toBe(false);
-  expect(first(50, 35), 'behind the barrier').toBe(false);
-  expect(first(14, 13), 'the field at level 1').toBe(false);
-  expect(second(14, 13), 'the field at level 2').toBe(true);
-  expect(second(40, 13), 'the other land at level 2').toBe(false);
+  expect(first(52.6, 27), 'in the pond').toBe(false);
+  expect(first(64, 35), 'behind the barrier').toBe(false);
+  expect(first(28, 13), 'the field at level 1').toBe(false);
+  expect(second(28, 13), 'the field at level 2').toBe(true);
+  for (const [x, y] of [[14, 13], [20, 26], [54, 13]]) expect(second(x, y), `the land at ${x}, ${y} at level 2`).toBe(false);
   const [{ arrive }] = village.exits;
   expect(isSolid(plot, ...arrive, PLAYER_FOOT) || plot.exits.some(({ box }) => isInside(box, ...arrive))).toBe(false);
 });
@@ -68,7 +68,7 @@ test('the road leads to the village and back, and the land that is still closed 
   await enterWorld(page);
   expect((await player(page)).map).toBe('plot');
   await hold(page, 'ArrowDown', ({ y }) => y > 19.6 * CELL);
-  await hold(page, 'ArrowLeft', ({ x }) => x < 18 * CELL);
+  await hold(page, 'ArrowLeft', ({ x }) => x < 26 * CELL);
   await page.keyboard.down('ArrowUp');
   await expect(page.getByText('Lahan ini masih penuh semak. Baca papannya buat buka kebun.')).toBeVisible();
   await expect.poll(async () => (await player(page)).walking).toBe(false);
@@ -76,7 +76,7 @@ test('the road leads to the village and back, and the land that is still closed 
   await page.keyboard.up('ArrowUp');
   await hold(page, 'ArrowDown', ({ y }) => y > 19.6 * CELL);
   await expect(page.getByText('Lahan ini masih penuh semak.')).toBeHidden();
-  await hold(page, 'ArrowRight', ({ x }) => x > 26.7 * CELL);
+  await hold(page, 'ArrowRight', ({ x }) => x > 40.7 * CELL);
   await hold(page, 'ArrowDown', ({ map }) => map === 'village');
   await hold(page, 'ArrowUp', ({ map }) => map === 'plot');
   expect((await player(page)).y).toBeGreaterThan(40 * CELL);

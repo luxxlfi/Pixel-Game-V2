@@ -15,7 +15,7 @@ Everything in this folder is made by the scripts in `scripts/world/`. Most of it
 | `smithy.mjs` | the smith's house, on the left in the village |
 | `shop.mjs` | the shop "Toko Sanverse", on the right in the village, and its wagon |
 | `farm.mjs` | the barn, the silo, the windmill, hay, and farm tools |
-| `crops.mjs` | the plants of the garden in every step, tilled earth, crates of vegetables, the sign at the closed land, the hoe, the woman of the shop, and the pictures of seeds and harvest in `assets/items/` |
+| `crops.mjs` | the plants of the garden in every step, tilled earth, crates of vegetables, the signs at the closed lands, the hoe, the woman of the shop, and the pictures of seeds and harvest in `assets/items/` |
 | `garden.mjs` | fences, scarecrows, market stalls, and baskets |
 | `river.mjs` | the bridge, sparkles and ripples on the water, and fish, splashes and butterflies |
 | `animals.mjs` | the animals |
@@ -31,13 +31,21 @@ Everything in this folder is made by the scripts in `scripts/world/`. Most of it
 
 ## Levels of the plot
 
-`areas` in `plot.mjs` are the parts of the land that open with a level. Until then they are covered with bushes and nobody can walk there. A new player is at level 1. The sign at the land on the left sells level 2, the garden.
+`areas` in `plot.mjs` are the parts of the land that open with a level. Until then they are covered with bushes and nobody can walk there. A new player is at level 1. A sign stands at each land that is for sale: levels 2, 3 and 4 are the gardens for the plants of tier 1, 2 and 3, and they open in this order. The land to the right of the house is kept for animals.
 
-## The garden
+## The gardens
 
-`src/data/farm.ts` holds the rules: the price of the land, how long every plant takes, what its seeds cost, and what the harvest gives. A plant needs water for every step, and goes on growing while the game is closed. `field` in `plot.mjs` says where the garden lies, 10 by 8 cells.
+`src/data/farm.ts` holds the rules: the price of the land, how long every plant takes, what its seeds cost, and what the harvest gives. A plant needs water for every step, and goes on growing while the game is closed. `LANDS` says how many beds each garden has and how far apart they are, and `gardens` in `plot.mjs` where their upper left corners lie.
 
-`src/game/FarmField.ts` shows the garden, `src/components/LandPanel.tsx` is the sign, and `src/components/ShopPanel.tsx` the shop in the village, where `src/game/Seller.ts` moves the woman. She buys only the harvest, and the wolf takes only fish.
+| Garden | Level | Beds | Plants |
+| --- | --- | --- | --- |
+| Tier 1 | 2 | 80 cells, which the player tills | one harvest of one piece |
+| Tier 2 | 3 | 16 cells with two free ones between them | stay, 3 pieces per harvest |
+| Tier 3 | 4 | 12 places of 2 by 2 cells | trees, stay, 5 pieces per harvest |
+
+A bed only takes the plants of its own tier. Plants that stay can be pulled out.
+
+`src/game/FarmField.ts` shows one garden, `src/components/LandPanel.tsx` is the sign, and `src/components/ShopPanel.tsx` the shop in the village, where `src/game/Seller.ts` moves the woman. She buys only the harvest, and the wolf takes only fish.
 
 A plant starts as `<name>-0` in `crops.mjs`. `steps` in `farm.ts` says which picture belongs to which step, and `back` to which step it returns after a harvest.
 

@@ -4,11 +4,11 @@
   "start": [1166,763],
   "bridge": {"x":451,"top":1329,"length":336,"depth":88,"rise":26},
   "step": 8,
-  "exits": [{"box":[1670,0,154,130],"arrive":[1296,2059],"to":"plot","facing":"back"}],
+  "exits": [{"box":[1670,0,154,130],"arrive":[1968,2059],"to":"plot","facing":"back"}],
   "house": null,
   "actions": [{"box":[2021,1181,182,115],"kind":"wolf","label":"Kasih makan serigala"},{"box":[1891,768,163,110],"kind":"shop","label":"Belanja di toko"}],
   "notices": [],
-  "field": null,
+  "gardens": [],
   "areas": [],
   "things": [
     ["elm-2",459,52],

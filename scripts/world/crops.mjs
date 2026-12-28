@@ -33,14 +33,16 @@ const crates = ['zucchini', 'pineapple', 'melon', 'broccoli', 'brown', 'white'].
   return standing(`crate-${name}`, sprite, { solid: [[-half, -26, half * 2, 26]], shadow: [[4, -6, half + 4, 11]] });
 });
 
-/** A board with a carrot on it: this land can become a garden. */
-function landSign() {
+/** A board with two plants on it: this land can become a garden for them. */
+function landSign(...plants) {
   const sprite = new Sprite(96, 104);
   for (const x of [20, 69]) sprite.rect(x, 40, 7, 62, (px, y, u) => tone(ramps.beam, 0.62 - u * 0.36));
   board(sprite, 6, 8, 84, 54, { seed: 5, base: 0.62, nails: true });
   sprite.rect(14, 16, 68, 38, (x, y, u, v) => tone(ramps.cream, 0.74 - v * 0.14 - (Math.min(x - 14, y - 16, 81 - x, 53 - y) < 2 ? 0.24 : 0)));
-  sprite.draw(piece('food-radish', 3), 20, 24);
-  sprite.draw(piece('food-broccoli', 3), 44, 19);
+  plants.forEach(([art, scale], index) => {
+    const picture = piece(art, scale);
+    sprite.draw(picture, Math.round(31.5 + index * 33 - picture.width / 2), Math.round(35 - picture.height / 2));
+  });
   sprite.outline(THING_LINE);
   return sprite;
 }
@@ -136,7 +138,11 @@ const held = Object.keys(PRODUCE).flatMap((name) => [inHand(name, piece(PRODUCE[
 saveGroup('crops', [
   ...plants,
   ...crates,
-  standing('land-sign', landSign(), { shadow: [[4, -3, 44, 7]] }),
+  ...[
+    [['food-radish', 4], ['food-white', 4]],
+    [['food-broccoli', 3], ['food-pineapple', 2]],
+    [['food-banana', 3], ['food-coconut', 3]],
+  ].map((plants, index) => standing(`land-sign-${index + 1}`, landSign(...plants), { shadow: [[4, -3, 44, 7]] })),
   ...['front', 'right', 'left', 'back'].map(seller),
   ...soil,
   ...held,

@@ -17,6 +17,7 @@ import trees from '../../assets/world/trees.json';
 import village from '../../assets/world/village.json';
 import wolf from '../../assets/world/wolf.json';
 import type { Direction } from '../types/character';
+import type { Tier } from './farm';
 
 const pictureUrls = import.meta.glob('../../assets/world/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
@@ -58,6 +59,8 @@ export interface WorldAction {
   label: string;
   /** Only there while the plot is below this level. */
   until?: number;
+  /** Which garden the sign sells. */
+  tier?: Tier;
 }
 
 /** The house of the player, which is drawn by House.ts. Its furniture is among the things of the map. */
@@ -97,8 +100,8 @@ export interface WorldMap {
   /** Messages that show while the player is in a box. */
   notices: { box: Box; text: string }[];
   areas: LandArea[];
-  /** The upper left corner of the garden, or null on a map without one. */
-  field: Point | null;
+  /** The upper left corners of the gardens, by their tier. */
+  gardens: Point[];
   /** Width of the squares in solid. */
   step: number;
   /** Name of a sprite and the spot where it stands, from the top of the map to the bottom. */

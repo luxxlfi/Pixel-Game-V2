@@ -187,8 +187,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .bag-button img { width: 44px; height: 50px; margin: -4px; }
 .bag-button:hover { filter: brightness(1.15); }
 .bag-button kbd { position: absolute; right: -12px; bottom: -12px; }
-.world-action { position: absolute; bottom: 104px; left: 50%; transform: translateX(-50%); }
-.world-action:active:not(:disabled) { transform: translate(-50%, 2px); }
+.world-actions { position: absolute; bottom: 104px; left: 50%; display: flex; gap: 10px; transform: translateX(-50%); }
 
 /* Frames from scripts/generate-ui.mjs: one pixel of the picture is two on the page. */
 .world img, .world-panel, .slot-box, .ribbon, .world .button, .world-coins, .bag-button, .world-note, .world-message, .catch-panel, .mini-map, .mini-map figcaption { image-rendering: pixelated; }
@@ -307,6 +306,10 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .shop-tabs button { min-height: 42px; padding: 0 10px; border: 6px solid transparent; border-image: url("../assets/ui/panels/slot.png") 2 fill / 4px; background: none; font-weight: 700; image-rendering: pixelated; }
 .shop-tabs button[aria-pressed="true"] { border-image: url("../assets/ui/panels/slot-chosen.png") 3 fill; }
 .shop-coins { margin-left: auto; font-size: 18px; font-weight: 700; }
+.worth { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.tier + .tier { margin-top: 14px; }
+.tier h3 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 6px; }
+.tier h3 small { color: var(--ink-soft); font-size: 14px; font-weight: 400; }
 .test-panel h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 4px 0 -4px; }
 .test-panel small { color: var(--ink-soft); font-size: 14px; font-weight: 400; }
 .test-panel div { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -402,8 +405,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .guide .with-keys { display: none; }
   .guide .with-touch { display: block; }
   .world kbd { display: none; }
-  .world-action { right: max(18px, env(safe-area-inset-right)); bottom: 128px; left: auto; transform: none; }
-  .world-action:active:not(:disabled) { transform: translateY(2px); }
+  .world-actions { right: max(18px, env(safe-area-inset-right)); bottom: 128px; left: auto; flex-direction: column; align-items: flex-end; transform: none; }
   .world-message { top: 132px; }
   .catch { align-items: center; padding-bottom: 32vh; }
   .catch-help .with-keys { display: none; }

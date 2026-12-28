@@ -6,7 +6,7 @@ import { CharacterPreviewScene } from '../game/CharacterPreviewScene';
 import { WorldScene, type FarmAction, type WorldSpot } from '../game/WorldScene';
 import type { FishingStage } from '../game/Fishing';
 import type { FieldDeed } from '../game/FarmField';
-import { cropOfSeed, GARDEN_GIFT, getCrop, grown, isSeed, isWork, secondsLeft, type Work } from '../data/farm';
+import { cropOfSeed, getCrop, getLand, grown, isSeed, isWork, secondsLeft, type Tier, type Work } from '../data/farm';
 import { FISH, getFish, isRod, itemPictureUrl, labelOf, type FishId, type ItemId } from '../data/items';
 import { ALL_PLACES, countItem, rodsIn } from '../data/inventory';
 import { type MapName, type WorldAction } from '../data/world';
@@ -42,6 +42,9 @@ const KEYS: Record<string, [number, number]> = {
 /** Milliseconds that a message stays. */
 const MESSAGE = 3600;
 
+/** Milliseconds in which the second press has to come that pulls out a plant. */
+const SURE = 3000;
+
 const WORK_SOUNDS: Record<Work, EffectName> = { till: 'dig', plant: 'plant', water: 'water', harvest: 'catch' };
 
 interface Message {
@@ -75,6 +78,10 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
   const [panel, setPanel] = useState<'bag' | 'wolf' | 'rack' | 'chest' | 'land' | 'shop' | 'menu' | 'guide' | 'settings' | 'test' | null>(null);
   const [fishing, setFishing] = useState<{ stage: FishingStage; fish: FishId | null }>({ stage: 'ready', fish: null });
   const [message, setMessage] = useState<Message | null>(null);
+  /** The garden that the open sign sells. */
+  const [landTier, setLandTier] = useState<Tier>(1);
+  /** The bed whose plant goes out with the next press. */
+  const [pulling, setPulling] = useState<string | null>(null);
   const [miniature, setMiniature] = useState<{ map: MapName; picture: string } | null>(null);
   const miniMapRef = useRef<HTMLElement>(null);
   /** Where the player is right now. */
@@ -100,7 +107,13 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
     return () => clearTimeout(timer);
   }, [message]);
 
-  /** Works on a cell of the garden, or tells why that does not go. */
+  useEffect(() => {
+    if (!pulling) return;
+    const timer = setTimeout(() => setPulling(null), SURE);
+    return () => clearTimeout(timer);
+  }, [pulling]);
+
+  /** Works on a bed of a garden, or tells why that does not go. */
   const work = ({ cell, deed }: FieldDeed) => {
     const patch = farm[cell] && grown(farm[cell], Date.now());
     if (isWork(deed)) {
@@ -111,7 +124,11 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
     }
     const left = patch ? secondsLeft(patch, Date.now()) : null;
     if (deed === 'growing' && patch?.crop && left !== null) setMessage({ text: `${getCrop(patch.crop).label} lagi tumbuh, tunggu ${left >= 60 ? `${Math.ceil(left / 60)} menit` : `${Math.ceil(left)} detik`} lagi.` });
-    if (deed === 'crowded' && isSeed(holding)) setMessage({ text: `Pohon ${cropOfSeed(holding).label.toLowerCase()} butuh ruang. Tanam agak jauh dari pohon lain.` });
+    if (deed === 'other-tier' && isSeed(holding)) {
+      const { label, tier } = cropOfSeed(holding);
+      const land = getLand(tier);
+      setMessage({ text: `${label} itu tanaman tier ${tier}. Tanam di ${land.label}${level < land.level ? ', lahannya belum kamu buka' : ''}.`, picture: holding });
+    }
     if (deed === 'full') setMessage({ text: 'Tas sama bar kamu penuh. Jual panennya di Toko Sanverse, atau simpan di kotak dalam rumah.' });
     if (deed === 'no-seed') {
       const inBar = bar.findIndex((stack) => stack !== null && isSeed(stack.id));
@@ -131,6 +148,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
       onWardrobe();
     } else if (action?.kind === 'rack' || action?.kind === 'chest' || action?.kind === 'wolf' || action?.kind === 'land' || action?.kind === 'shop') {
       playSound(action.kind === 'chest' ? 'door' : 'open');
+      if (action.kind === 'land') setLandTier(action.tier ?? 1);
       setPanel(action.kind);
     } else if (action?.kind === 'farm' && fishing.stage === 'ready') work(action);
   };
@@ -158,10 +176,22 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
     else openPanel('menu');
   };
   const openLand = () => {
+    const { gift, label } = getLand(landTier);
     playSound('catch');
-    actions.openGarden();
+    actions.openLand();
     closePanel();
-    setMessage({ text: `Kebunnya kebuka! Kamu dapat ${GARDEN_GIFT.count} ${labelOf(GARDEN_GIFT.id)}.`, picture: GARDEN_GIFT.id });
+    setMessage({ text: `${label} kebuka! Kamu dapat ${gift.count} ${labelOf(gift.id)}.`, picture: gift.id });
+  };
+  const canPull = action?.kind === 'farm' && action.canPull && fishing.stage === 'ready';
+  /** The first press asks, the second pulls the plant out. */
+  const pull = () => {
+    if (action?.kind !== 'farm' || !canPull) return;
+    const { cell } = action;
+    if (pulling !== cell) return setPulling(cell);
+    playSound('dig');
+    sceneRef.current?.showWork('pull', cell, null);
+    actions.pull(cell);
+    setPulling(null);
   };
   const endCatch = (caught: boolean) => {
     const { fish } = fishing;
@@ -183,8 +213,8 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
     if (!covered) use(index);
     else if (sortingOpen && sorting.chosen) sorting.press({ place: 'bar', index });
   };
-  const keys = useRef({ act, pressNumber, openBag, closePanel, escape, covered, panel });
-  keys.current = { act, pressNumber, openBag, closePanel, escape, covered, panel };
+  const keys = useRef({ act, pull, pressNumber, openBag, closePanel, escape, covered, panel });
+  keys.current = { act, pull, pressNumber, openBag, closePanel, escape, covered, panel };
 
   useEffect(() => {
     const host = hostRef.current;
@@ -255,7 +285,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
     };
     const press = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
-      const { act, pressNumber, openBag, closePanel, escape, covered, panel } = keys.current;
+      const { act, pull, pressNumber, openBag, closePanel, escape, covered, panel } = keys.current;
       if (event.code === 'Escape' && !event.repeat) escape();
       else if (event.code === 'KeyI' && panel && !event.repeat) closePanel();
       else if (event.code === 'KeyI' && !covered && !event.repeat) openBag();
@@ -263,6 +293,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
       if (number && !event.repeat) pressNumber(Number(number[1]) - 1);
       if (covered) return;
       if (event.code === 'KeyE' && !event.repeat) act();
+      if (event.code === 'KeyQ' && !event.repeat) pull();
       if (!KEYS[event.code]) return;
       event.preventDefault();
       held.add(event.code);
@@ -321,7 +352,12 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
         </div>
       )}
       {ready && <HotBar slots={bar} hand={hand} sorting={sortingOpen ? sorting : null} onUse={use} />}
-      {ready && offer && !covered && <button type="button" className="button green world-action" onClick={act}><kbd>E</kbd>{offer}</button>}
+      {ready && !covered && (offer || canPull) && (
+        <div className="world-actions">
+          {canPull && action?.kind === 'farm' && <button type="button" className="button wood" onClick={pull}><kbd>Q</kbd>{pulling === action.cell ? 'Yakin cabut?' : 'Cabut'}</button>}
+          {offer && <button type="button" className="button green world-action" onClick={act}><kbd>E</kbd>{offer}</button>}
+        </div>
+      )}
       {message && !covered && <p className="world-message" role="status">{message.picture && <img src={itemPictureUrl(message.picture)} alt="" />}{message.text}</p>}
       {(!ready || !walked || notice) && !covered && (
         <p className="world-note" role="status">
@@ -338,7 +374,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
       {panel === 'settings' && <SettingsPanel onClose={closePanel} />}
       {TestPanel && panel === 'test' && <Suspense><TestPanel progress={progress} actions={actions} onClose={closePanel} /></Suspense>}
       {panel === 'wolf' && <WolfPanel progress={progress} actions={actions} onFed={() => { fed.current = true; }} onClose={closePanel} />}
-      {panel === 'land' && <LandPanel coins={progress.coins} onOpen={openLand} onClose={closePanel} />}
+      {panel === 'land' && <LandPanel land={getLand(landTier)} level={level} coins={progress.coins} onOpen={openLand} onClose={closePanel} />}
       {panel === 'shop' && <ShopPanel progress={progress} actions={actions} onClose={closePanel} />}
       {sorting.ghost && <img className="slot-ghost" src={itemPictureUrl(sorting.ghost.id)} alt="" style={{ left: sorting.ghost.x, top: sorting.ghost.y }} />}
     </section>

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { cropOfSeed, GARDEN_LEVEL, getCrop, isSeed, type CropId, type Deed, type Farm } from '../data/farm';
+import { bedOf, cropOfSeed, getCrop, isSeed, LANDS, type CropId, type Deed, type Farm } from '../data/farm';
 import { FISH, itemPictureUrl, type FishId, type ItemId, type RodId } from '../data/items';
 import { spriteGroups, worldMaps, worldPictureUrl, type LandArea, type MapName, type Passage, type WorldAction, type WorldMap, type WorldSprite } from '../data/world';
 import type { CharacterAppearance, Direction } from '../types/character';
@@ -22,10 +22,13 @@ export interface WorldSpot {
   facing: Direction;
 }
 
-/** Work on a cell of the garden. */
+/** Work on a bed of a garden. */
 export interface FarmAction extends FieldDeed {
   kind: 'farm';
-  label: string;
+  /** null while there is nothing to do but wait. */
+  label: string | null;
+  /** Whether the plant can be pulled out. */
+  canPull: boolean;
 }
 
 interface WorldSceneOptions {
@@ -112,7 +115,7 @@ export class WorldScene extends Phaser.Scene {
   private covers: { area: LandArea; things: Thing[]; shadows: Phaser.GameObjects.Image[] }[] = [];
   /** What stands on the map without moving, for the small map. */
   private still: Phaser.GameObjects.GameObject[] = [];
-  private field: FarmField | null = null;
+  private gardens: FarmField[] = [];
   private seller: Seller | null = null;
   private travelling = false;
   private notice: string | null = null;
@@ -168,10 +171,11 @@ export class WorldScene extends Phaser.Scene {
       shadows: area.cover.flatMap(([name, x, y]) => this.spriteInfo(name).shadow.map(([left, top, radiusX, radiusY]) => this.addShadow(radiusX, radiusY).setPosition(x + left, y + top).setDepth(-0.5))),
     }));
     this.things.push(...this.covers.flatMap(({ things }) => things));
-    this.layField();
+    this.gardens = [];
+    this.layGardens();
     this.house = worldMap.house && new House(this, worldMap.house, this.addSmoke('cabin-open', worldMap.house.x, worldMap.house.y), this.spot);
     this.house?.setRods(this.gear.onRack);
-    const growing = new Set(this.field?.images);
+    const growing = new Set(this.gardens.flatMap(({ images }) => images));
     this.still = this.children.list.filter((object) => !growing.has(object));
     this.drawMap();
     this.animals = worldMap.animals.map(([kind, ...area], index) => new Animal(this, kind, area, index));
@@ -208,7 +212,7 @@ export class WorldScene extends Phaser.Scene {
     this.gear = gear;
     this.fishing?.setItem(gear.holding);
     this.house?.setRods(gear.onRack);
-    this.field?.set(gear.farm);
+    for (const garden of this.gardens) garden.set(gear.farm);
   }
 
   /** Opens the land that belongs to this level: what grows there fades away. */
@@ -222,7 +226,7 @@ export class WorldScene extends Phaser.Scene {
     this.covers = this.covers.filter((cover) => !opened.includes(cover));
     const gone = new Set(opened.flatMap(({ things }) => things));
     this.things = this.things.filter((thing) => !gone.has(thing));
-    this.layField();
+    this.layGardens();
     const images = opened.flatMap(({ things, shadows }) => [...things.map(({ image }) => image), ...shadows]);
     if (!images.length) return;
     this.tweens.add({ targets: images, alpha: 0, duration: 900, ease: 'Sine.easeInOut', onComplete: () => {
@@ -231,9 +235,9 @@ export class WorldScene extends Phaser.Scene {
     } });
   }
 
-  /** The player has done something on a cell of the garden. crop: what was harvested. */
-  showWork(deed: Deed, cell: string, crop: CropId | null): void {
-    this.field?.show(deed, cell, this.spot, crop);
+  /** The player has done something on a bed of a garden. crop: what was harvested. */
+  showWork(deed: Deed | 'pull', cell: string, crop: CropId | null): void {
+    this.gardenOf(cell)?.show(deed, cell, this.spot, crop);
   }
 
   /** Opens the door in front of the player. */
@@ -254,9 +258,9 @@ export class WorldScene extends Phaser.Scene {
   tap(canvasX: number, canvasY: number): void {
     if (!this.hero || !this.fishing || this.travelling || this.fishing.busy || this.fishing.isWaiting) return;
     const { x, y } = this.cameras.main.getWorldPoint(canvasX, canvasY);
-    const cell = this.field?.cellAt(x, y);
-    if (this.field && cell) {
-      if (this.field.isNear(cell, this.spot)) this.options.onField({ cell, deed: this.field.deed(cell, this.gear.holding, this.gear.hasRoom) });
+    const [garden, cell] = this.findBed((one) => one.bedAt(x, y));
+    if (garden && cell) {
+      if (garden.isNear(cell, this.spot)) this.options.onField({ cell, deed: garden.deed(cell, this.gear.holding, this.gear.hasRoom) });
       else this.options.onNoCast('far-cell');
       return;
     }
@@ -306,23 +310,36 @@ export class WorldScene extends Phaser.Scene {
     this.house?.update(seconds, this.spot);
     this.wolf?.update(seconds, surroundings.player);
     this.seller?.update(seconds, surroundings.player);
-    this.field?.update(seconds);
+    for (const garden of this.gardens) garden.update(seconds);
     this.moveAir(seconds);
     this.moveFish(seconds);
     this.lookAtPlayer();
     this.fadeAndCull(seconds);
   }
 
-  /** The garden, once the plot has the level for it. */
-  private layField(): void {
-    const { field } = this.map;
-    this.field = field && this.level >= GARDEN_LEVEL ? new FarmField(this, ...field) : null;
-    this.field?.set(this.gear.farm);
+  /** Lays the gardens that the plot has the level for and that are not there yet. */
+  private layGardens(): void {
+    const corners = this.map.gardens;
+    for (const [index, land] of LANDS.entries()) if (corners[index] && land.level <= this.level && !this.gardens[index]) this.gardens.push(new FarmField(this, land, ...corners[index]));
+    for (const garden of this.gardens) garden.set(this.gear.farm);
+  }
+
+  private gardenOf(bed: string): FarmField | undefined {
+    return this.gardens[bedOf(bed).tier - 1];
+  }
+
+  /** The first garden in which look finds a bed, and that bed. */
+  private findBed(look: (garden: FarmField) => string | null): [FarmField, string] | [null, null] {
+    for (const garden of this.gardens) {
+      const bed = look(garden);
+      if (bed) return [garden, bed];
+    }
+    return [null, null];
   }
 
   private drawMap(): void {
     const { width, height } = this.map;
-    this.options.onMap(this.spot.map, drawMiniature([...this.still.filter((object) => object.active), ...(this.field?.images ?? [])], width, height));
+    this.options.onMap(this.spot.map, drawMiniature([...this.still.filter((object) => object.active), ...this.gardens.flatMap(({ images }) => images)], width, height));
   }
 
   private groundPiece(piece: number): string {
@@ -461,22 +478,23 @@ export class WorldScene extends Phaser.Scene {
     this.setAction(action ?? this.farmAction());
   }
 
-  /** What the player can do with the cell in front of it. */
+  /** What the player can do with the bed in front of it. */
   private farmAction(): FarmAction | null {
-    const { field, gear: { holding, hasRoom } } = this;
-    const cell = field?.aim(this.spot) ?? null;
-    field?.mark(cell);
-    if (!field || !cell) return null;
-    const deed = field.deed(cell, holding, hasRoom);
-    if (deed === 'growing') return null;
+    const { holding, hasRoom } = this.gear;
+    const [garden, cell] = this.findBed((one) => one.aim(this.spot));
+    for (const one of this.gardens) one.mark(one === garden ? cell : null);
+    if (!garden || !cell) return null;
+    const deed = garden.deed(cell, holding, hasRoom);
+    const canPull = garden.canPull(cell);
+    if (deed === 'growing' && !canPull) return null;
     const seed = isSeed(holding) ? `Tanam ${cropOfSeed(holding).label}` : 'Tanam bibit';
     const ripe = this.gear.farm[cell]?.crop;
     const harvest = `Panen ${ripe ? getCrop(ripe).produce : ''}`;
-    return { kind: 'farm', cell, deed, label: { till: 'Cangkul', plant: seed, crowded: seed, 'no-seed': seed, water: 'Siram', harvest, full: harvest }[deed] };
+    return { kind: 'farm', cell, deed, canPull, label: { till: 'Cangkul', plant: seed, 'other-tier': seed, 'no-seed': seed, water: 'Siram', harvest, full: harvest, growing: null }[deed] };
   }
 
   private setAction(action: WorldAction | FarmAction | null): void {
-    const [now, before] = [action, this.action].map((one) => (one?.kind === 'farm' ? `${one.cell} ${one.label}` : one));
+    const [now, before] = [action, this.action].map((one) => (one?.kind === 'farm' ? `${one.cell} ${one.label} ${one.canPull}` : one));
     if (now !== before) this.options.onAction(action);
     this.action = action;
   }
@@ -497,7 +515,7 @@ export class WorldScene extends Phaser.Scene {
   private step(dx: number, dy: number): void {
     const { spot } = this;
     const isClosed = (x: number, y: number) => this.closed.some(({ box: [left, top, width, height] }) => isInside([left - PLAYER_FOOT.halfWidth, top, width + PLAYER_FOOT.halfWidth * 2, height + PLAYER_FOOT.depth], x, y));
-    const free = (x: number, y: number) => !isSolid(this.map, x, y, PLAYER_FOOT) && !isClosed(x, y) && !this.house?.blocks(x, y) && !this.field?.blocks(spot, x, y) && !this.animals.some((animal) => animal.blocks(spot, x, y, PLAYER_FOOT.halfWidth));
+    const free = (x: number, y: number) => !isSolid(this.map, x, y, PLAYER_FOOT) && !isClosed(x, y) && !this.house?.blocks(x, y) && !this.gardens.some((garden) => garden.blocks(spot, x, y)) && !this.animals.some((animal) => animal.blocks(spot, x, y, PLAYER_FOOT.halfWidth));
     const goesX = dx !== 0 && free(spot.x + dx, spot.y);
     if (goesX) spot.x += dx;
     const goesY = dy !== 0 && free(spot.x, spot.y + dy);
@@ -570,7 +588,7 @@ export class WorldScene extends Phaser.Scene {
   private fadeAndCull(seconds: number): void {
     const { x, y } = this.spot;
     const view = this.cameras.main.worldView;
-    for (const { image, sails, hides } of [...this.things, ...(this.field?.things ?? [])]) {
+    for (const { image, sails, hides } of [...this.things, ...this.gardens.flatMap(({ things }) => things)]) {
       const [left, top] = [image.x - image.displayOriginX, image.y - image.displayOriginY];
       image.visible = left < view.right + 80 && left + image.width > view.x - 80 && top < view.bottom + 80 && top + image.height > view.y - 80;
       if (!hides || !image.visible) continue;

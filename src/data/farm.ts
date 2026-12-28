@@ -1,37 +1,35 @@
 import type { ItemId } from './items';
 
-/** Sizes of the garden in cells. Its place on the map is field in scripts/world/plot.mjs. */
-export const FIELD = { columns: 10, rows: 8, cell: 48 };
-/** The level of the plot from which there is a garden, what it costs, and the gift for the start. */
-export const GARDEN_LEVEL = 2;
-export const GARDEN_PRICE = 1000;
-export const GARDEN_GIFT = { id: 'seed-radish', count: 5 } as const;
-
 export type CropId = 'radish' | 'carrot' | 'champignon' | 'shiitake' | 'corn' | 'sunflower' | 'broccoli' | 'zucchini' | 'melon' | 'pineapple' | 'banana' | 'coconut';
 export type SeedId = `seed-${CropId}`;
 
+export type Tier = 1 | 2 | 3;
+
 export interface Crop {
   id: CropId;
+  /** In which garden it grows. */
+  tier: Tier;
   /** Name of the plant, and of what it gives. */
   label: string;
   produce: string;
   /** Coins for one bag of seeds, and for one piece of the harvest. */
   seedPrice: number;
   price: number;
+  /** How many pieces one harvest gives. */
+  gives: number;
   /** Seconds from watering to the next step. */
   seconds: number;
   /** The picture for every step. The last one is ripe. */
   steps: number[];
   /** The step to which it goes back after a harvest. null: it is gone. */
   back: number | null;
-  /** Trees need room around them, and nobody can walk through their trunk. */
-  tree: boolean;
 }
 
-const once = { steps: [0, 1, 2], back: null, tree: false };
+const once = { tier: 1 as const, gives: 1, steps: [0, 1, 2], back: null };
 /** Picture 3 is the plant without its fruit. */
-const again = { steps: [0, 1, 3, 2], back: 2, tree: false };
-const tree = { steps: [0, 1, 2, 3, 4], back: 3, tree: true };
+const again = { tier: 2 as const, gives: 3, steps: [0, 1, 3, 2], back: 2 };
+/** Trees. Nobody can walk through their trunk. */
+const tree = { tier: 3 as const, gives: 5, steps: [0, 1, 2, 3, 4], back: 3 };
 
 /** From the cheapest to the most expensive. */
 export const CROPS: Crop[] = [
@@ -55,63 +53,91 @@ export const seedOf = (id: CropId): SeedId => `seed-${id}`;
 export const isSeed = (id: unknown): id is SeedId => typeof id === 'string' && id.startsWith('seed-') && isCrop(id.slice(5));
 export const cropOfSeed = (id: SeedId) => getCrop(id.slice(5) as CropId);
 
-/** One cell of tilled earth. */
+/** A garden for the plants of one tier. It opens with a level of the plot. */
+export interface Land {
+  tier: Tier;
+  label: string;
+  level: number;
+  /** Coins for opening it, and the seeds that come with it. */
+  price: number;
+  gift: { id: SeedId; count: number };
+  /** How many beds it has, how many cells of the map one of them is wide and deep, and how far it is from one bed to the next. */
+  columns: number;
+  rows: number;
+  size: number;
+  pitch: [number, number];
+}
+
+/** Side of a cell of the map in world pixels. */
+export const CELL = 48;
+/** Where the lands lie on the map is in gardens of scripts/world/plot.mjs. */
+export const LANDS: Land[] = [
+  { tier: 1, label: 'Kebun Tier 1', level: 2, price: 1000, gift: { id: 'seed-radish', count: 5 }, columns: 10, rows: 8, size: 1, pitch: [1, 1] },
+  { tier: 2, label: 'Kebun Tier 2', level: 3, price: 5000, gift: { id: 'seed-broccoli', count: 3 }, columns: 4, rows: 4, size: 1, pitch: [3, 3] },
+  { tier: 3, label: 'Kebun Tier 3', level: 4, price: 15_000, gift: { id: 'seed-banana', count: 1 }, columns: 6, rows: 2, size: 2, pitch: [4, 3.5] },
+];
+export const getLand = (tier: Tier) => LANDS.find((land) => land.tier === tier)!;
+/** The highest level that a plot can have. */
+export const MAX_LEVEL = Math.max(...LANDS.map(({ level }) => level));
+
+/** One bed: a cell of tilled earth in the first garden, and a place that is already prepared in the others. */
 export interface Patch {
   crop: CropId | null;
   step: number;
   /** When it was watered, in milliseconds since 1970. null: it is dry, and nothing grows. */
   wet: number | null;
 }
-/** Every cell that is tilled, by its place in the garden. */
+/** Every bed that is tilled, by its tier and its place: '1:3,2'. */
 export type Farm = Record<string, Patch>;
 
-export const cellKey = (column: number, row: number) => `${column},${row}`;
-export const cellOf = (key: string) => key.split(',').map(Number) as [number, number];
-export const isInField = (column: number, row: number) => Number.isInteger(column) && Number.isInteger(row) && column >= 0 && row >= 0 && column < FIELD.columns && row < FIELD.rows;
+export const bedKey = (tier: Tier, column: number, row: number) => `${tier}:${column},${row}`;
+export function bedOf(key: string): { tier: Tier; column: number; row: number } {
+  const [tier, column, row] = key.split(/[:,]/).map(Number);
+  return { tier: tier as Tier, column, row };
+}
+export const isBed = (tier: Tier, column: number, row: number) => {
+  const land = LANDS.find((one) => one.tier === tier);
+  return land !== undefined && Number.isInteger(column) && Number.isInteger(row) && column >= 0 && row >= 0 && column < land.columns && row < land.rows;
+};
 
 const EMPTY: Patch = { crop: null, step: 0, wet: null };
-/** Where the last owner has already tilled the ground. */
-export const newFarm = (): Farm => Object.fromEntries([2, 3, 4].flatMap((row) => [3, 4, 5, 6].map((column) => [cellKey(column, row), EMPTY])));
+/** The beds that are there when a land opens. In the first garden they are a few cells in the middle, and the player tills the rest. */
+export function newBeds(tier: Tier): Farm {
+  const { columns, rows } = getLand(tier);
+  const all = Array.from({ length: columns * rows }, (_, index) => [index % columns, Math.floor(index / columns)]);
+  const ready = tier === 1 ? all.filter(([column, row]) => column >= 3 && column <= 6 && row >= 2 && row <= 4) : all;
+  return Object.fromEntries(ready.map(([column, row]) => [bedKey(tier, column, row), EMPTY]));
+}
 
 const lastStep = (crop: CropId) => getCrop(crop).steps.length - 1;
 export const isRipe = ({ crop, step }: Patch) => crop !== null && step >= lastStep(crop);
 /** Seconds until the next step, or null if nothing is growing. */
 export const secondsLeft = ({ crop, wet }: Patch, now: number) => (crop === null || wet === null ? null : Math.max(0, getCrop(crop).seconds - Math.max(0, now - wet) / 1000));
 
-/** What has become of a cell by now. Water lasts for one step, also while the game is closed. */
+/** What has become of a bed by now. Water lasts for one step, also while the game is closed. */
 export function grown(patch: Patch, now: number): Patch {
   if (patch.crop === null || isRipe(patch) || secondsLeft(patch, now) !== 0) return patch;
   return { ...patch, step: patch.step + 1, wet: null };
 }
 
-/** Trees do not stand closer than this many cells. */
-const TREE_ROOM = 2;
-const isCrowded = (farm: Farm, key: string, crop: Crop) => {
-  const [column, row] = cellOf(key);
-  return crop.tree && Object.entries(farm).some(([other, patch]) => {
-    const [x, y] = cellOf(other);
-    return other !== key && patch.crop !== null && getCrop(patch.crop).tree && Math.abs(x - column) <= TREE_ROOM && Math.abs(y - row) <= TREE_ROOM;
-  });
-};
-
-/** What can be done with a cell, or why nothing can. */
+/** What can be done with a bed, or why nothing can. */
 export type Work = 'till' | 'plant' | 'water' | 'harvest';
-export type Deed = Work | 'no-seed' | 'crowded' | 'growing' | 'full';
+export type Deed = Work | 'no-seed' | 'other-tier' | 'growing' | 'full';
 export const isWork = (deed: Deed): deed is Work => deed === 'till' || deed === 'plant' || deed === 'water' || deed === 'harvest';
 
-/** held: what the player has in the hand. hasRoom: whether something still fits into the bag. */
+/** held: what the player has in the hand. hasRoom: whether a harvest still fits into the bag. */
 export function deedFor(farm: Farm, key: string, held: ItemId | null, hasRoom: (crop: CropId) => boolean, now: number): Deed {
   if (!farm[key]) return 'till';
   const patch = grown(farm[key], now);
   if (patch.crop === null) {
     if (!isSeed(held)) return 'no-seed';
-    return isCrowded(farm, key, cropOfSeed(held)) ? 'crowded' : 'plant';
+    return cropOfSeed(held).tier === bedOf(key).tier ? 'plant' : 'other-tier';
   }
   if (isRipe(patch)) return hasRoom(patch.crop) ? 'harvest' : 'full';
   return patch.wet === null ? 'water' : 'growing';
 }
 
-/** The farm after the work on one cell. */
+/** The farm after the work on one bed. */
 export function workOn(farm: Farm, key: string, deed: Work, held: ItemId | null, now: number): Farm {
   if (deed === 'till') return { ...farm, [key]: EMPTY };
   const patch = farm[key] && grown(farm[key], now);
@@ -125,17 +151,36 @@ export function workOn(farm: Farm, key: string, deed: Work, held: ItemId | null,
   return farm;
 }
 
-/** Reads a farm from a save. Whatever does not make sense is left out. */
-export function normalizeFarm(value: unknown): Farm {
-  if (!value || typeof value !== 'object') return {};
+/** Whether a plant stays after its harvest. Only those can be pulled out, to make room for something else. */
+export const staysFor = (farm: Farm, key: string) => {
+  const crop = farm[key]?.crop;
+  return crop != null && getCrop(crop).back !== null;
+};
+export const pullOut = (farm: Farm, key: string): Farm => (staysFor(farm, key) ? { ...farm, [key]: EMPTY } : farm);
+
+/**
+ * Reads the beds of a plot of this level from a save. Whatever does not make sense is left out.
+ * misplaced: seeds of plants that stand in the garden of another tier, from before every tier had its own.
+ */
+export function normalizeFarm(value: unknown, level: number): { farm: Farm; misplaced: SeedId[] } {
+  const open = LANDS.filter((land) => land.level <= level);
+  const saved = Object.entries((value && typeof value === 'object' ? value : {}) as Record<string, unknown>);
+  const misplaced: SeedId[] = [];
   const farm: Farm = {};
-  for (const [key, saved] of Object.entries(value as Record<string, unknown>)) {
-    const [column, row] = cellOf(key);
-    if (!isInField(column, row) || !saved || typeof saved !== 'object') continue;
-    const { crop, step, wet } = saved as Record<string, unknown>;
-    farm[cellKey(column, row)] = isCrop(crop)
+  for (const { tier } of open) {
+    // The beds of the higher tiers are always there. The first garden only starts with some if nothing was saved.
+    if (tier !== 1 || !value) Object.assign(farm, newBeds(tier));
+  }
+  for (const [name, patch] of saved) {
+    // Until version 5 there was one garden, and its keys had no tier.
+    const { tier, column, row } = bedOf(name.includes(':') ? name : `1:${name}`);
+    if (!isBed(tier, column, row) || !open.some((land) => land.tier === tier) || !patch || typeof patch !== 'object') continue;
+    const { crop, step, wet } = patch as Record<string, unknown>;
+    const fits = isCrop(crop) && getCrop(crop).tier === tier;
+    if (isCrop(crop) && !fits) misplaced.push(seedOf(crop));
+    farm[bedKey(tier, column, row)] = fits
       ? { crop, step: Math.min(lastStep(crop), typeof step === 'number' && step > 0 ? Math.floor(step) : 0), wet: typeof wet === 'number' && Number.isFinite(wet) ? wet : null }
       : EMPTY;
   }
-  return farm;
+  return { farm, misplaced };
 }

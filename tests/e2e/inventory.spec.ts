@@ -78,7 +78,7 @@ test('without a free slot the line stays out of the water, so that no fish gets 
   const full = Array.from({ length: 12 }, () => fish('mujair', 10));
   await enterWith(page, { schemaVersion: 3, coins: 0, bag: full, bar: [rod, ...full.slice(0, 4)], chest: [], hand: 0, rack: [] });
   await hold(page, 'ArrowDown', ({ y }) => y > 20 * CELL);
-  await hold(page, 'ArrowRight', ({ x }) => x > 36 * CELL);
+  await hold(page, 'ArrowRight', ({ x }) => x > 50 * CELL);
   await hold(page, 'ArrowDown', ({ y }) => y > 23.6 * CELL);
   await page.mouse.click(640 + 110, 360 + 110);
   await expect(page.getByText('Tas sama bar kamu penuh.')).toBeVisible();

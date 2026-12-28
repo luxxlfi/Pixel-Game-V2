@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { countItem } from '../data/inventory';
 import { itemPictureUrl } from '../data/items';
-import { CROPS, GARDEN_LEVEL, seedOf, type Crop } from '../data/farm';
+import { CROPS, LANDS, seedOf, type Crop } from '../data/farm';
 import { spriteGroups, worldPictureUrl } from '../data/world';
 import { canBuySeeds, worthOf, type ProgressActions } from '../hooks/useProgress';
 import type { Progress } from '../storage/progressStorage';
@@ -38,7 +38,7 @@ function SellerPortrait() {
 /** The shop in the village: seeds for coins, and coins for the harvest. */
 export function ShopPanel({ progress, actions, onClose }: ShopPanelProps) {
   const harvest = CROPS.map((crop) => ({ ...crop, count: countItem(progress, crop.id) })).filter(({ count }) => count);
-  const hasGarden = progress.level >= GARDEN_LEVEL;
+  const hasGarden = progress.level >= LANDS[0].level;
   const [tab, setTab] = useState<'buy' | 'sell'>(harvest.length ? 'sell' : 'buy');
   const talk = tab === 'sell'
     ? harvest.length ? 'Wah, hasil kebunnya seger-seger! Sini aku beli.' : 'Belum bawa hasil panen ya? Nanti kalau udah panen, jual ke aku aja.'
@@ -55,28 +55,36 @@ export function ShopPanel({ progress, actions, onClose }: ShopPanelProps) {
         <span className="shop-coins" aria-label={`Koin kamu: ${progress.coins}`}><Price coins={progress.coins} /></span>
       </div>
       {tab === 'buy' ? (
-        <ul className="item-list seeds">
-          {CROPS.map((crop) => {
-            const owned = countItem(progress, seedOf(crop.id));
-            return (
-              <li key={crop.id}>
-                <img src={itemPictureUrl(seedOf(crop.id))} alt="" />
-                <span>
-                  <b>{crop.label}{owned > 0 && <em> punya {owned}</em>}</b>
-                  <small>{crop.back === null ? 'Sekali panen' : 'Panen terus'}</small>
-                  <small>{ripeIn(crop)} menit, laku <Price coins={crop.price} /></small>
-                </span>
-                <div className="packs">
-                  {PACKS.map((count) => (
-                    <button key={count} type="button" className="button green" aria-label={`Beli ${count} bibit ${crop.label}`} disabled={!hasGarden || !canBuySeeds(progress, crop.id, count)} onClick={() => actions.buySeeds(crop.id, count)}>
-                      <span>{count}×</span><Price coins={crop.seedPrice * count} />
-                    </button>
-                  ))}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        LANDS.map((land) => {
+          const open = progress.level >= land.level;
+          return (
+            <section key={land.tier} className="tier" aria-label={`Tier ${land.tier}`}>
+              <h3>Tier {land.tier} <small>{open ? `buat ${land.label}` : `terbuka di level ${land.level}`}</small></h3>
+              <ul className="item-list seeds">
+                {CROPS.filter(({ tier }) => tier === land.tier).map((crop) => {
+                  const owned = countItem(progress, seedOf(crop.id));
+                  return (
+                    <li key={crop.id}>
+                      <img src={itemPictureUrl(seedOf(crop.id))} alt="" />
+                      <span>
+                        <b>{crop.label}{owned > 0 && <em> punya {owned}</em>}</b>
+                        <small>{crop.back === null ? 'Sekali panen' : 'Panen terus'}</small>
+                        <small>{ripeIn(crop)} menit, laku <span className="worth">{crop.gives > 1 && `${crop.gives} ×`}<Price coins={crop.price} /></span></small>
+                      </span>
+                      <div className="packs">
+                        {PACKS.map((count) => (
+                          <button key={count} type="button" className="button green" aria-label={`Beli ${count} bibit ${crop.label}`} disabled={!open || !canBuySeeds(progress, crop.id, count)} onClick={() => actions.buySeeds(crop.id, count)}>
+                            <span>{count}×</span><Price coins={crop.seedPrice * count} />
+                          </button>
+                        ))}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          );
+        })
       ) : (
         <>
           <ul className="item-list">

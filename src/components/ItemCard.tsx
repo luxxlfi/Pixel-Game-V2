@@ -1,5 +1,5 @@
 import { hasRoom, type Place } from '../data/inventory';
-import { cropOfSeed, getCrop, isCrop, isSeed } from '../data/farm';
+import { cropOfSeed, getCrop, getLand, isCrop, isSeed } from '../data/farm';
 import { getFish, getRod, isRod, itemPictureUrl, labelOf, type ItemId } from '../data/items';
 import type { ProgressActions } from '../hooks/useProgress';
 import type { Sorting } from '../hooks/useSorting';
@@ -19,7 +19,7 @@ const SHORTCUTS: Record<Place, [string, string]> = { bar: ['Taruh di bar', 'Bar 
 function describe(id: ItemId) {
   const worth = (price: number) => <><PixelIcon name="coin" />{price}</>;
   if (isRod(id)) return { kind: 'Pancing', about: getRod(id).about };
-  if (isSeed(id)) return { kind: 'Bibit', about: cropOfSeed(id).tree ? 'Tanam di kebun, jauh dari pohon lain.' : 'Pegang, terus tanam di kebun.' };
+  if (isSeed(id)) return { kind: 'Bibit', about: `Tier ${cropOfSeed(id).tier}. Pegang, terus tanam di ${getLand(cropOfSeed(id).tier).label}.` };
   if (isCrop(id)) return { kind: 'Panen', about: <>Laku {worth(getCrop(id).price)} di Toko Sanverse.</> };
   return { kind: 'Ikan', about: <>Laku {worth(getFish(id).price)} per ekor.</> };
 }

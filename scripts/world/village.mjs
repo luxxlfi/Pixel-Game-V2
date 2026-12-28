@@ -114,9 +114,9 @@ export const [scatter, glints] = [1500, 90];
 /** The road from the player's plot, made after the village was finished. */
 export const laterPaths = [{ points: [[36.4, -1], [36.5, 6], [36.6, 13], [36.9, 17], [38.2, 20], [39.4, 21.8]], width: 1.4 }, { points: [[41.7, 16.6], [42.7, 15.8], [43.3, 14.7]], width: 1.4 }];
 /** Walking into the box of an exit leads to a spot on another map. */
-export const exits = [{ box: [34.8, 0, 3.2, 2.7], to: 'plot', arrive: [27, 42.9], facing: 'back' }];
+export const exits = [{ box: [34.8, 0, 3.2, 2.7], to: 'plot', arrive: [41, 42.9], facing: 'back' }];
 export const [jetties, walls, notices, areas] = [[], [], [], []];
-export const [waves, field] = [null, null];
+export const [waves, gardens] = [null, []];
 export const fish = [];
 /**
  * The houses of the smith and the grocer took the place of two older ones. Plants and trees are still placed around the

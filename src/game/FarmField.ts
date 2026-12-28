@@ -1,23 +1,24 @@
 import Phaser from 'phaser';
-import { cellKey, cellOf, deedFor, FIELD, getCrop, grown, isInField, secondsLeft, type CropId, type Deed, type Farm, type Patch } from '../data/farm';
+import { bedKey, bedOf, CELL, deedFor, getCrop, grown, isBed, secondsLeft, staysFor, type CropId, type Deed, type Farm, type Land, type Patch } from '../data/farm';
 import type { ItemId } from '../data/items';
 import type { Direction } from '../types/character';
 import { isInside } from './ground';
 import type { Thing, WorldScene } from './WorldScene';
 
-const { cell: CELL, columns: COLUMNS, rows: ROWS } = FIELD;
 /** The ground is put together from quarters of a cell. */
 const PART = CELL / 2;
-/** The cell that the player works on lies this far from its foot. */
+/** The bed that the player works on lies this far from its foot. */
 const AHEAD: Record<Direction, [number, number]> = { front: [0, 30], back: [0, -36], left: [-38, -8], right: [38, -8] };
-/** How far away a cell can be that the player taps, in world pixels. */
+/** How far away a bed can be that the player taps, in world pixels. */
 const REACH = 150;
+/** How far beside a bed that stands alone the player can aim and still mean it. */
+const AROUND = 26;
 /** Seconds after which the field looks whether something has grown. */
 const LOOK = 0.4;
 /** From this step on nobody can walk through the trunk of a tree. */
 const TRUNK_STEP = 2;
 
-/** What the player can do right now with one cell. */
+/** What the player can do right now with one bed. */
 export interface FieldDeed {
   cell: string;
   deed: Deed;
@@ -30,29 +31,34 @@ interface Plant {
   step: number;
 }
 
-/** The garden: tilled earth and what grows on it. What happens to it is decided in data/farm.ts, this only shows it. */
+/** One garden: tilled earth and what grows on it. What happens to it is decided in data/farm.ts, this only shows it. */
 export class FarmField {
   private readonly soil: Phaser.Textures.CanvasTexture;
   private readonly ground: Phaser.GameObjects.Image;
   private readonly marker: Phaser.GameObjects.Graphics;
+  /** Size of the whole garden in cells. */
+  private readonly cells: [number, number];
   private readonly plants = new Map<string, Plant>();
   private farm: Farm = {};
   private untilLook = 0;
-  /** Which cells were tilled and wet when the ground was last drawn. */
+  /** Which beds were tilled and wet when the ground was last drawn. */
   private drawn = '';
   private marked: string | null = null;
 
-  constructor(private readonly scene: WorldScene, private readonly left: number, private readonly top: number) {
-    const key = 'farm-ground';
-    const texture = scene.textures.exists(key) ? scene.textures.get(key) as Phaser.Textures.CanvasTexture : scene.textures.createCanvas(key, COLUMNS * CELL, ROWS * CELL);
+  constructor(private readonly scene: WorldScene, private readonly land: Land, private readonly left: number, private readonly top: number) {
+    const { tier, columns, rows, size, pitch } = land;
+    this.cells = [(columns - 1) * pitch[0] + size, (rows - 1) * pitch[1] + size];
+    const key = `farm-ground-${tier}`;
+    const texture = scene.textures.exists(key) ? scene.textures.get(key) as Phaser.Textures.CanvasTexture : scene.textures.createCanvas(key, this.cells[0] * CELL, this.cells[1] * CELL);
     if (!texture) throw new Error('Could not draw the garden.');
     this.soil = texture;
     this.ground = scene.add.image(left, top, key).setOrigin(0).setDepth(-1.2);
     this.marker = scene.add.graphics().setDepth(-0.6).setVisible(false);
     this.marker.fillStyle(0xfff6d8, 0.9);
-    // The four corners of a cell.
-    for (const [x, y] of [[0, 0], [CELL - 12, 0], [0, CELL - 3], [CELL - 12, CELL - 3]]) this.marker.fillRect(x, y, 12, 3);
-    for (const [x, y] of [[0, 0], [CELL - 3, 0], [0, CELL - 12], [CELL - 3, CELL - 12]]) this.marker.fillRect(x, y, 3, 12);
+    // The four corners of a bed.
+    const side = size * CELL;
+    for (const [x, y] of [[0, 0], [side - 12, 0], [0, side - 3], [side - 12, side - 3]]) this.marker.fillRect(x, y, 12, 3);
+    for (const [x, y] of [[0, 0], [side - 3, 0], [0, side - 12], [side - 3, side - 12]]) this.marker.fillRect(x, y, 3, 12);
   }
 
   /** Everything that belongs on the small map. */
@@ -66,7 +72,7 @@ export class FarmField {
   }
 
   set(farm: Farm): void {
-    this.farm = farm;
+    this.farm = Object.fromEntries(Object.entries(farm).filter(([bed]) => bedOf(bed).tier === this.land.tier));
     this.refresh();
   }
 
@@ -77,15 +83,22 @@ export class FarmField {
     this.refresh();
   }
 
-  /** The cell in front of the player, or below it. */
+  /** The bed in front of the player, or below it. */
   aim({ x, y, facing }: { x: number; y: number; facing: Direction }): string | null {
     const [dx, dy] = AHEAD[facing];
-    return this.cellAt(x + dx, y + dy) ?? this.cellAt(x, y - 5);
+    return this.bedAt(x + dx, y + dy) ?? this.bedAt(x, y - 5);
   }
 
-  cellAt(x: number, y: number): string | null {
-    const [column, row] = [Math.floor((x - this.left) / CELL), Math.floor((y - this.top) / CELL)];
-    return isInField(column, row) ? cellKey(column, row) : null;
+  /** The bed at a spot. One that stands alone also counts if the spot is close beside it. */
+  bedAt(x: number, y: number): string | null {
+    const { tier, size, pitch } = this.land;
+    const around = pitch[0] > size ? AROUND : 0;
+    const [column, row] = [x - this.left, y - this.top].map((distance, axis) => {
+      const step = pitch[axis] * CELL;
+      const index = Math.floor((distance + around) / step);
+      return distance + around - index * step < size * CELL + around * 2 ? index : -1;
+    });
+    return isBed(tier, column, row) ? bedKey(tier, column, row) : null;
   }
 
   isNear(cell: string, { x, y }: { x: number; y: number }): boolean {
@@ -97,20 +110,25 @@ export class FarmField {
     return deedFor(this.farm, cell, held, hasRoom, Date.now());
   }
 
-  /** Shows which cell is meant. */
+  /** Whether there is a plant that can be pulled out. */
+  canPull(bed: string): boolean {
+    return staysFor(this.farm, bed);
+  }
+
+  /** Shows which bed is meant. */
   mark(cell: string | null): void {
     if (cell === this.marked) return;
     this.marked = cell;
     this.marker.setVisible(cell !== null);
     if (cell === null) return;
-    const [column, row] = cellOf(cell);
-    this.marker.setPosition(this.left + column * CELL, this.top + row * CELL);
+    const { column, row } = bedOf(cell);
+    this.marker.setPosition(this.left + column * this.land.pitch[0] * CELL, this.top + row * this.land.pitch[1] * CELL);
   }
 
   /** Whether a trunk is in the way. Whoever already stands there can leave. */
   blocks(from: { x: number; y: number }, x: number, y: number): boolean {
     for (const [cell, { crop, step }] of this.plants) {
-      if (!getCrop(crop).tree || step < TRUNK_STEP) continue;
+      if (getCrop(crop).tier !== 3 || step < TRUNK_STEP) continue;
       const trunk = this.middle(cell);
       if (!isInside([trunk.x - 27, trunk.y - 2, 54, 32], x, y)) continue;
       if (Math.hypot(x - trunk.x, y - trunk.y - 12) < Math.hypot(from.x - trunk.x, from.y - trunk.y - 12)) return true;
@@ -118,13 +136,15 @@ export class FarmField {
     return false;
   }
 
-  /** The work on a cell: the tool, and what flies around. crop: what is harvested. */
-  show(deed: Deed, cell: string, player: { x: number; y: number }, crop: CropId | null): void {
+  /** The work on a bed: the tool, and what flies around. crop: what is harvested. */
+  show(deed: Deed | 'pull', cell: string, player: { x: number; y: number }, crop: CropId | null): void {
     const { x, y } = this.middle(cell);
     if (deed === 'till') {
       const hoe = this.scene.addSprite('hoe', x - 16, y + 14).setDepth(y + 60).setAngle(-52);
       this.scene.tweens.add({ targets: hoe, angle: 34, duration: 170, ease: 'Quad.easeIn', onComplete: () => this.sprinkle(x, y + 8, [0x925336, 0x6f2f25, 0xa06a44], 9, 20) });
       this.scene.tweens.add({ targets: hoe, alpha: 0, delay: 240, duration: 140, onComplete: () => hoe.destroy() });
+    } else if (deed === 'pull') {
+      this.sprinkle(x, y + 6, [0x6ea34d, 0x4c6b3f, 0x925336, 0x6f2f25], 14, 30);
     } else if (deed === 'plant') {
       this.sprinkle(x, y - 8, [0xf3d68c, 0xc79d62, 0x8a5e34], 6, 10);
     } else if (deed === 'water') {
@@ -141,8 +161,9 @@ export class FarmField {
   }
 
   private middle(cell: string): { x: number; y: number } {
-    const [column, row] = cellOf(cell);
-    return { x: this.left + (column + 0.5) * CELL, y: this.top + (row + 0.5) * CELL };
+    const { column, row } = bedOf(cell);
+    const { size, pitch } = this.land;
+    return { x: this.left + (column * pitch[0] + size / 2) * CELL, y: this.top + (row * pitch[1] + size / 2) * CELL };
   }
 
   /** Small crumbs that fly up and fall down. */
@@ -175,7 +196,7 @@ export class FarmField {
   private showPlant(cell: string, crop: CropId, step: number): void {
     const before = this.plants.get(cell);
     if (before?.crop === crop && before.step === step) return;
-    const { steps, tree } = getCrop(crop);
+    const { steps, tier } = getCrop(crop);
     const name = `${crop}-${steps[step]}`;
     const { x, y } = this.middle(cell);
     const foot = y + 18;
@@ -184,7 +205,7 @@ export class FarmField {
     const shadow = this.scene.addShadow(radiusX, radiusY).setPosition(x + left, foot + top).setDepth(-0.5);
     const image = this.scene.addSprite(name, x, foot);
     if (before) this.pull(cell, before);
-    this.plants.set(cell, { thing: { image, sprite, sails: null, hides: tree && step >= TRUNK_STEP ? 'crown' : null }, shadow, crop, step });
+    this.plants.set(cell, { thing: { image, sprite, sails: null, hides: tier === 3 && step >= TRUNK_STEP ? 'crown' : null }, shadow, crop, step });
     // It stretches a little when it has grown.
     if (this.untilLook !== 0 || before) this.scene.tweens.add({ targets: image, scaleY: { from: 0.72, to: 1 }, scaleX: { from: 1.12, to: 1 }, duration: 260, ease: 'Back.easeOut' });
   }
@@ -192,11 +213,16 @@ export class FarmField {
   private drawGround(wet: string[]): void {
     const { context } = this.soil;
     const [whole, hole] = ['farm-soil', 'farm-soil-hole'].map((name) => this.scene.textures.getFrame('crops', `${name}-0`));
-    const covered = (column: number, row: number) => this.farm[cellKey(Math.floor(column / 2), Math.floor(row / 2))] !== undefined;
+    const { tier, size, pitch } = this.land;
+    const [columns, rows] = this.cells.map((cells) => cells * 2);
+    const covered = (column: number, row: number) => {
+      const [bedX, bedY] = [Math.floor(column / 2 / pitch[0]), Math.floor(row / 2 / pitch[1])];
+      return column / 2 - bedX * pitch[0] < size && row / 2 - bedY * pitch[1] < size && this.farm[bedKey(tier, bedX, bedY)] !== undefined;
+    };
     // As in tilledEarth of scripts/world/tiles.mjs: every quarter looks at the ones around it.
-    context.clearRect(0, 0, COLUMNS * CELL, ROWS * CELL);
-    for (let row = 0; row < ROWS * 2; row += 1) {
-      for (let column = 0; column < COLUMNS * 2; column += 1) {
+    context.clearRect(0, 0, columns * PART, rows * PART);
+    for (let row = 0; row < rows; row += 1) {
+      for (let column = 0; column < columns; column += 1) {
         if (!covered(column, row)) continue;
         const [left, right, up, down] = [covered(column - 1, row), covered(column + 1, row), covered(column, row - 1), covered(column, row + 1)];
         const corner = left && right && up && down ? [[1, 1, 1, 1], [-1, 1, 6, 1], [1, -1, 1, 6], [-1, -1, 6, 6]].find(([dx, dy]) => !covered(column + dx, row + dy)) : undefined;
@@ -208,10 +234,11 @@ export class FarmField {
     context.globalCompositeOperation = 'source-atop';
     context.fillStyle = 'rgba(48, 16, 30, 0.36)';
     for (const cell of wet) {
-      const [column, row] = cellOf(cell);
-      context.fillRect(column * CELL + 3, row * CELL, CELL - 6, CELL);
-      context.fillRect(column * CELL, row * CELL + 3, 3, CELL - 6);
-      context.fillRect((column + 1) * CELL - 3, row * CELL + 3, 3, CELL - 6);
+      const { column, row } = bedOf(cell);
+      const [left, top, side] = [column * pitch[0] * CELL, row * pitch[1] * CELL, size * CELL];
+      context.fillRect(left + 3, top, side - 6, side);
+      context.fillRect(left, top + 3, 3, side - 6);
+      context.fillRect(left + side - 3, top + 3, 3, side - 6);
     }
     context.globalCompositeOperation = 'source-over';
     this.soil.refresh();

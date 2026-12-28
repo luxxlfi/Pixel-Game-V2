@@ -12,7 +12,7 @@ const stage = (page: Page) => page.locator('.world-host').getAttribute('data-fis
 /** From the door of the house to the jetty. */
 async function walkToThePond(page: Page) {
   await hold(page, 'ArrowDown', ({ y }) => y > 20 * CELL);
-  await hold(page, 'ArrowRight', ({ x }) => x > 36 * CELL);
+  await hold(page, 'ArrowRight', ({ x }) => x > 50 * CELL);
   await hold(page, 'ArrowDown', ({ y }) => y > 23.6 * CELL);
 }
 
@@ -56,8 +56,8 @@ test('everything that the player can use can be reached on foot', () => {
   const seen = reach(plot, closed);
   for (const kind of ['door', 'wardrobe', 'rack', 'chest']) expect(near(plot, kind, seen), kind).toBe(true);
   expect(near(village, 'wolf', reach(village, undefined, plot.exits[0].arrive)), 'the wolf').toBe(true);
-  expect(isWater(plot, 38.6 * CELL, 27 * CELL)).toBe(true);
-  expect(isWater(plot, 27 * CELL, 20 * CELL), 'the road').toBe(false);
+  expect(isWater(plot, 52.6 * CELL, 27 * CELL)).toBe(true);
+  expect(isWater(plot, 41 * CELL, 20 * CELL), 'the road').toBe(false);
 });
 
 test('a fish that is pulled in goes into the bag, and one that gets away does not', async ({ page }) => {

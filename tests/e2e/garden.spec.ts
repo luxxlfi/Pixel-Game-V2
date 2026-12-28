@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import plotData from '../../assets/world/plot.json' with { type: 'json' };
 import villageData from '../../assets/world/village.json' with { type: 'json' };
-import { CROPS, deedFor, getCrop, grown, isRipe, newFarm, normalizeFarm, workOn, type CropId, type Farm } from '../../src/data/farm';
+import { bedKey, CROPS, deedFor, getCrop, grown, isRipe, LANDS, newBeds, normalizeFarm, pullOut, staysFor, workOn, type CropId, type Farm } from '../../src/data/farm';
 import type { WorldMap } from '../../src/data/world';
 import { closedAreas, isInside } from '../../src/game/ground';
 import { button, reopenGame } from './characters';
@@ -9,18 +9,25 @@ import { belongings, CELL, enterWith, enterWorld, hold, player, reach, saved } f
 
 const [plot, village] = [plotData, villageData] as unknown as WorldMap[];
 const seeds = (id: CropId, count: number) => ({ id: `seed-${id}`, count });
-const owner = (more: object) => ({ schemaVersion: 5, coins: 0, level: 2, farm: {}, bag: [], bar: [], chest: [], rack: [], hand: null, ...more });
+const owner = (more: object) => ({ schemaVersion: 6, coins: 0, level: 2, farm: {}, bag: [], bar: [], chest: [], rack: [], hand: null, ...more });
 
-/** From the door to the sign at the closed land. */
+/** From the door to the sign at the land that opens first. */
 async function walkToTheSign(page: Page) {
   await hold(page, 'ArrowDown', ({ y }) => y > 19.4 * CELL);
-  await hold(page, 'ArrowLeft', ({ x }) => x < 17.6 * CELL);
+  await hold(page, 'ArrowLeft', ({ x }) => x < 31.6 * CELL);
 }
 
 /** From the sign to the cell 6,4 in the garden, looking at it from the right. */
 async function walkToTheEarth(page: Page) {
   await hold(page, 'ArrowUp', ({ y }) => y < 13.6 * CELL);
-  await hold(page, 'ArrowLeft', ({ x }) => x < 16.6 * CELL);
+  await hold(page, 'ArrowLeft', ({ x }) => x < 30.6 * CELL);
+}
+
+/** From the door along the road to the west, and into the garden of tier 2 to the bed 1,3, looking at it from below. */
+async function walkToTierTwo(page: Page) {
+  await hold(page, 'ArrowDown', ({ y }) => y > 19.8 * CELL);
+  await hold(page, 'ArrowLeft', ({ x }) => x < 13.7 * CELL);
+  await hold(page, 'ArrowUp', ({ y }) => y < 18.6 * CELL);
 }
 
 /** The big button for what can be done here. On a computer its name starts with the key. */
@@ -32,68 +39,93 @@ test.beforeEach(({ page }) => {
 });
 
 test('every plant grows from its seed to a harvest, only with water, and gives more than it costs', () => {
-  for (const { id, seconds, seedPrice, price, back, steps } of CROPS) {
+  for (const { id, tier, seconds, seedPrice, price, gives, back, steps } of CROPS) {
     const held = `seed-${id}` as const;
+    const bed = bedKey(tier, 1, 1);
     let now = 1_000_000;
-    let farm: Farm = workOn({}, '4,4', 'till', null, now);
-    expect(deedFor(farm, '4,4', null, () => true, now)).toBe('no-seed');
-    farm = workOn(farm, '4,4', 'plant', held, now);
+    let farm: Farm = workOn({}, bed, 'till', null, now);
+    expect(deedFor(farm, bed, null, () => true, now)).toBe('no-seed');
+    farm = workOn(farm, bed, 'plant', held, now);
     for (let step = 1; step < steps.length; step += 1) {
-      expect(grown(farm['4,4'], now + 1e9), `${id} without more water`).toEqual(grown(farm['4,4'], now));
-      expect(deedFor(farm, '4,4', held, () => true, now)).toBe('water');
-      farm = workOn(farm, '4,4', 'water', held, now);
+      expect(grown(farm[bed], now + 1e9), `${id} without more water`).toEqual(grown(farm[bed], now));
+      expect(deedFor(farm, bed, held, () => true, now)).toBe('water');
+      farm = workOn(farm, bed, 'water', held, now);
       now += seconds * 1000 - 1;
-      expect(deedFor(farm, '4,4', held, () => true, now)).toBe('growing');
+      expect(deedFor(farm, bed, held, () => true, now)).toBe('growing');
       now += 1;
-      expect(grown(farm['4,4'], now).step, id).toBe(step);
+      expect(grown(farm[bed], now).step, id).toBe(step);
     }
-    expect(isRipe(grown(farm['4,4'], now))).toBe(true);
-    expect(deedFor(farm, '4,4', null, () => false, now)).toBe('full');
-    farm = workOn(farm, '4,4', 'harvest', null, now);
-    expect(farm['4,4']).toEqual(back === null ? { crop: null, step: 0, wet: null } : { crop: id, step: back, wet: null });
-    expect(back === null ? price : price * 10, id).toBeGreaterThan(seedPrice);
+    expect(isRipe(grown(farm[bed], now))).toBe(true);
+    expect(deedFor(farm, bed, null, () => false, now)).toBe('full');
+    farm = workOn(farm, bed, 'harvest', null, now);
+    expect(farm[bed]).toEqual(back === null ? { crop: null, step: 0, wet: null } : { crop: id, step: back, wet: null });
+    expect(back === null ? price : price * gives * 2, id).toBeGreaterThan(seedPrice);
   }
 });
 
-test('trees keep their distance, and what makes no sense in a save is left out', () => {
-  const farm: Farm = { ...newFarm(), '3,2': { crop: 'banana', step: 0, wet: null } };
-  expect(deedFor(farm, '5,4', 'seed-coconut', () => true, 0)).toBe('crowded');
-  expect(deedFor(farm, '6,4', 'seed-coconut', () => true, 0)).toBe('plant');
-  expect(deedFor(farm, '4,2', 'seed-corn', () => true, 0)).toBe('plant');
-  expect(normalizeFarm({ '1,1': { crop: 'corn', step: 99, wet: 'x' }, '2,1': { crop: 'gold', step: 1, wet: 5 }, '99,1': { crop: 'corn' }, '3,1': null, x: {} })).toEqual({
-    '1,1': { crop: 'corn', step: 2, wet: null }, '2,1': { crop: null, step: 0, wet: null },
-  });
-  expect(normalizeFarm('nothing')).toEqual({});
+test('every garden only takes the plants of its own tier, and what stays after a harvest can be pulled out', () => {
+  for (const { tier } of LANDS) {
+    const beds = newBeds(tier);
+    const bed = Object.keys(beds)[0];
+    for (const { id, tier: own, back } of CROPS) {
+      expect(deedFor(beds, bed, `seed-${id}`, () => true, 0), `${id} in garden ${tier}`).toBe(own === tier ? 'plant' : 'other-tier');
+      if (own !== tier) continue;
+      const planted = workOn(beds, bed, 'plant', `seed-${id}`, 0);
+      expect(staysFor(planted, bed), id).toBe(back !== null);
+      expect(pullOut(planted, bed)[bed].crop, id).toBe(back === null ? id : null);
+    }
+  }
+  expect(LANDS.map(({ tier }) => Object.keys(newBeds(tier)).length)).toEqual([12, 16, 12]);
 });
 
-test('the sign, all of the garden, and the shop can be reached on foot', () => {
-  const near = (map: WorldMap, kind: string, seen: ReturnType<typeof reach>) => {
-    const [left, top, width, height] = map.actions.find((action) => action.kind === kind)!.box;
+test('a save from before the tiers gives the seeds back, and what makes no sense is left out', () => {
+  expect(normalizeFarm({ '1,1': { crop: 'corn', step: 99, wet: 'x' }, '2,1': { crop: 'gold', step: 1, wet: 5 }, '4,1': { crop: 'melon', step: 2, wet: null }, '5,7': { crop: 'coconut', step: 4, wet: null }, '99,1': { crop: 'corn' }, '3,1': null, x: {} }, 2)).toEqual({
+    farm: { '1:1,1': { crop: 'corn', step: 2, wet: null }, '1:2,1': { crop: null, step: 0, wet: null }, '1:4,1': { crop: null, step: 0, wet: null }, '1:5,7': { crop: null, step: 0, wet: null } },
+    misplaced: ['seed-melon', 'seed-coconut'],
+  });
+  expect(normalizeFarm({ '2:0,0': { crop: 'melon', step: 1, wet: null } }, 2).farm, 'a land that is still closed').toEqual({});
+  const { farm } = normalizeFarm({ '2:0,0': { crop: 'melon', step: 1, wet: null }, '2:9,9': { crop: 'melon', step: 1, wet: null } }, 4);
+  expect(farm['2:0,0'].crop).toBe('melon');
+  expect(Object.keys(farm).sort()).toEqual([...Object.keys(newBeds(2)), ...Object.keys(newBeds(3))].sort());
+  expect(normalizeFarm(undefined, 1)).toEqual({ farm: {}, misplaced: [] });
+});
+
+test('every sign, every bed and the shop can be reached on foot', () => {
+  const nearBox = ([left, top, width, height]: number[], seen: ReturnType<typeof reach>) => {
     for (let x = left + 6; x < left + width; x += 6) for (let y = top + 6; y < top + height; y += 6) if (seen(x / CELL, y / CELL)) return true;
     return false;
   };
   const closedAt = (level: number) => (x: number, y: number) => closedAreas(plot, level).some(({ box }) => isInside(box, x, y));
-  expect(near(plot, 'land', reach(plot, closedAt(1)))).toBe(true);
-  const [seen, [left, top]] = [reach(plot, closedAt(2)), plot.field!];
-  for (let column = 0; column < 10; column += 1) for (let row = 0; row < 8; row += 1) expect(seen(left / CELL + column + 0.5, top / CELL + row + 0.5), `cell ${column},${row}`).toBe(true);
-  expect(near(village, 'shop', reach(village, undefined, plot.exits[0].arrive))).toBe(true);
+  const signs = plot.actions.filter(({ kind }) => kind === 'land');
+  expect(signs.map(({ tier, until }) => [tier, until])).toEqual(LANDS.map(({ tier, level }) => [tier, level]));
+  for (const { tier, box } of signs) expect(nearBox(box, reach(plot, closedAt(1))), `sign ${tier}`).toBe(true);
+  LANDS.forEach(({ tier, level, columns, rows, size, pitch }, index) => {
+    const [before, seen, [left, top]] = [reach(plot, closedAt(level - 1)), reach(plot, closedAt(level)), plot.gardens[index]];
+    for (let column = 0; column < columns; column += 1) for (let row = 0; row < rows; row += 1) {
+      const [x, y] = [left / CELL + column * pitch[0] + size / 2, top / CELL + row * pitch[1] + size / 2];
+      expect(seen(x, y), `bed ${bedKey(tier, column, row)}`).toBe(true);
+      expect(before(x, y), `bed ${bedKey(tier, column, row)} while it is closed`).toBe(false);
+    }
+  });
+  const shop = village.actions.find(({ kind }) => kind === 'shop')!;
+  expect(nearBox(shop.box, reach(village, undefined, plot.exits[0].arrive))).toBe(true);
 });
 
 test('the sign tells what is missing, and opens the garden for a thousand coins', async ({ page }) => {
   await enterWith(page, { schemaVersion: 4, coins: 940, bag: [], bar: [], chest: [], rack: [], hand: null });
   await walkToTheSign(page);
   await work(page, 'Baca papan').click();
-  await expect(page.getByRole('dialog', { name: 'Lahan Kebun' }).getByRole('status')).toContainText('kurang 60 lagi');
+  await expect(page.getByRole('dialog', { name: 'Kebun Tier 1' }).getByRole('status')).toContainText('kurang 60 lagi');
   await expect(page.getByRole('button', { name: /^Buka lahan/ })).toBeDisabled();
 
   await enterWith(page, { schemaVersion: 4, coins: 1100, bag: [], bar: [], chest: [], rack: [], hand: null });
   await walkToTheSign(page);
   await work(page, 'Baca papan').click();
   await page.getByRole('button', { name: /^Buka lahan/ }).click();
-  await expect(page.getByText('Kebunnya kebuka! Kamu dapat 5 Bibit Lobak.')).toBeVisible();
+  await expect(page.getByText('Kebun Tier 1 kebuka! Kamu dapat 5 Bibit Lobak.')).toBeVisible();
   await expect(work(page, 'Baca papan')).toBeHidden();
   expect(await belongings(page)).toMatchObject({ coins: 100, bar: { 0: 'seed-radish 5' } });
-  expect(await saved(page)).toMatchObject({ level: 2, farm: newFarm() });
+  expect(await saved(page)).toMatchObject({ level: 2, farm: newBeds(1) });
 
   await walkToTheEarth(page);
   await work(page, 'Tanam bibit').click();
@@ -101,32 +133,74 @@ test('the sign tells what is missing, and opens the garden for a thousand coins'
   await page.keyboard.press('Digit1');
   await work(page, 'Tanam Lobak').click();
   await expect(work(page, 'Siram')).toBeVisible();
+  await expect(work(page, 'Cabut')).toBeHidden();
   expect(await belongings(page)).toMatchObject({ bar: { 0: 'seed-radish 4' }, hand: 0 });
   await page.keyboard.press('KeyE');
   await expect(work(page, 'Siram')).toBeHidden();
-  expect(await cell(page, '6,4')).toEqual({ crop: 'radish', step: 0, wet: expect.any(Number) });
+  expect(await cell(page, '1:6,4')).toEqual({ crop: 'radish', step: 0, wet: expect.any(Number) });
 
   // The garden is still there after the game was closed.
   await reopenGame(page);
   await enterWorld(page);
-  expect(await cell(page, '6,4')).toMatchObject({ crop: 'radish', step: 0 });
+  expect(await cell(page, '1:6,4')).toMatchObject({ crop: 'radish', step: 0 });
 });
 
-test('what has grown while the game was closed can be harvested, and new earth can be tilled', async ({ page }) => {
+test('the lands open one after the other', async ({ page }) => {
+  await enterWith(page, owner({ level: 2, coins: 20_000 }));
+  await hold(page, 'ArrowDown', ({ y }) => y > 19.8 * CELL);
+  await hold(page, 'ArrowLeft', ({ x }) => x < 22.6 * CELL);
+  await work(page, 'Baca papan').click();
+  const third = page.getByRole('dialog', { name: 'Kebun Tier 3' });
+  await expect(third.getByRole('status')).toContainText('Buka Kebun Tier 2 dulu.');
+  await expect(page.getByRole('button', { name: /^Buka lahan/ })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await hold(page, 'ArrowLeft', ({ x }) => x < 15 * CELL);
+  await work(page, 'Baca papan').click();
+  await page.getByRole('button', { name: /^Buka lahan/ }).click();
+  await expect(page.getByText('Kebun Tier 2 kebuka! Kamu dapat 3 Bibit Brokoli.')).toBeVisible();
+  expect(await saved(page)).toMatchObject({ level: 3, coins: 15_000, farm: newBeds(2) });
+  await hold(page, 'ArrowRight', ({ x }) => x > 21.4 * CELL);
+  await work(page, 'Baca papan').click();
+  await page.getByRole('button', { name: /^Buka lahan/ }).click();
+  await expect(page.getByText('Kebun Tier 3 kebuka! Kamu dapat 1 Bibit Pisang.')).toBeVisible();
+  expect(await saved(page)).toMatchObject({ level: 4, coins: 0, farm: { ...newBeds(2), ...newBeds(3) } });
+  await expect(work(page, 'Baca papan')).toBeHidden();
+});
+
+test('what has grown while the game was closed gives several pieces, and can be pulled out', async ({ page }) => {
   const watered = Date.now() - getCrop('melon').seconds * 1000 - 1000;
-  await enterWith(page, owner({ farm: { '6,4': { crop: 'melon', step: 2, wet: watered } } }));
-  await walkToTheSign(page);
-  await walkToTheEarth(page);
+  await enterWith(page, owner({ level: 3, farm: { '2:1,3': { crop: 'melon', step: 2, wet: watered } }, bar: [seeds('corn', 2), seeds('melon', 1)], hand: 0 }));
+  await walkToTierTwo(page);
   await work(page, 'Panen Melon').click();
   await expect(work(page, 'Siram')).toBeVisible();
-  expect(await belongings(page)).toMatchObject({ bag: { 0: 'melon 1' } });
-  expect(await cell(page, '6,4')).toEqual({ crop: 'melon', step: 2, wet: null });
+  expect(await belongings(page)).toMatchObject({ bag: { 0: 'melon 3' } });
+  expect(await cell(page, '2:1,3')).toEqual({ crop: 'melon', step: 2, wet: null });
 
-  await hold(page, 'ArrowDown', ({ y }) => y > 14.4 * CELL);
-  await hold(page, 'ArrowLeft', ({ x }) => x < 16.3 * CELL);
+  // It asks before the plant is gone.
+  await page.keyboard.press('KeyQ');
+  await expect(work(page, 'Yakin cabut?')).toBeVisible();
+  expect(await cell(page, '2:1,3')).toMatchObject({ crop: 'melon' });
+  await page.keyboard.press('KeyQ');
+  await expect(work(page, 'abut')).toBeHidden();
+  expect(await cell(page, '2:1,3')).toEqual({ crop: null, step: 0, wet: null });
+
+  // Corn belongs somewhere else.
+  await page.keyboard.press('KeyE');
+  await expect(page.getByText('Jagung itu tanaman tier 1. Tanam di Kebun Tier 1.')).toBeVisible();
+  expect(await belongings(page)).toMatchObject({ bar: { 0: 'seed-corn 2' } });
+  await page.keyboard.press('Digit2');
+  await work(page, 'Tanam Melon').click();
+  await expect(work(page, 'Siram')).toBeVisible();
+  expect(await cell(page, '2:1,3')).toEqual({ crop: 'melon', step: 0, wet: null });
+});
+
+test('new earth can be tilled in the first garden', async ({ page }) => {
+  await enterWith(page, owner({ farm: { '1:0,0': { crop: null, step: 0, wet: null } } }));
+  await walkToTheSign(page);
+  await walkToTheEarth(page);
   await work(page, 'Cangkul').click();
   await expect(work(page, 'Tanam bibit')).toBeVisible();
-  expect(await cell(page, '6,5')).toEqual({ crop: null, step: 0, wet: null });
+  expect(await cell(page, '1:6,4')).toEqual({ crop: null, step: 0, wet: null });
   await work(page, 'Tanam bibit').click();
   await expect(page.getByText('Kamu belum punya bibit. Beli di Toko Sanverse di kampung.')).toBeVisible();
 });
@@ -153,24 +227,36 @@ test('the shop buys the harvest and sells seeds, and the fish stay for the wolf'
   await button(page, 'Beli 1 bibit Jagung').click();
   expect(await belongings(page)).toMatchObject({ coins: 4, bar: { 0: 'seed-corn 6' } });
   await expect(button(page, 'Beli 1 bibit Lobak')).toBeDisabled();
+  await expect(shop.getByRole('region', { name: 'Tier 2' })).toContainText('terbuka di level 3');
 });
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   test('a tap on the earth plants and waters, and tells how long it takes', async ({ page }) => {
-    await enterWith(page, owner({ farm: newFarm(), bar: [seeds('corn', 3)], hand: 0 }));
+    await enterWith(page, owner({ farm: newBeds(1), bar: [seeds('corn', 3)], hand: 0 }));
     await walkToTheSign(page);
     await walkToTheEarth(page);
     // On this screen a pixel of the world is a pixel of the screen, and 50 pixels above the foot of the player is the middle.
     const { x, y } = await player(page);
-    const [left, top] = plot.field!;
+    const [left, top] = plot.gardens[0];
     const tap = (column: number, row: number) => page.touchscreen.tap(390 / 2 + left + (column + 0.5) * CELL - x, 844 / 2 + top + (row + 0.5) * CELL - (y - 50));
     await tap(5, 3);
-    await expect.poll(async () => (await cell(page, '5,3')).crop).toBe('corn');
+    await expect.poll(async () => (await cell(page, '1:5,3')).crop).toBe('corn');
     await tap(5, 3);
-    await expect.poll(async () => (await cell(page, '5,3')).wet).not.toBeNull();
+    await expect.poll(async () => (await cell(page, '1:5,3')).wet).not.toBeNull();
     await tap(5, 3);
     await expect(page.getByText(/Jagung lagi tumbuh, tunggu 3 menit lagi/)).toBeVisible();
   });
+});
+
+test('seeds of a higher tier can only be bought when their land is open', async ({ page }) => {
+  await enterWith(page, owner({ level: 3, coins: 5000 }));
+  await hold(page, 'ArrowDown', ({ map }) => map === 'village');
+  await hold(page, 'ArrowDown', ({ y }) => y > 17.4 * CELL);
+  await hold(page, 'ArrowRight', ({ x }) => x > 40.4 * CELL);
+  await work(page, 'Belanja di toko').click();
+  await expect(button(page, 'Beli 1 bibit Lobak')).toBeEnabled();
+  await expect(button(page, 'Beli 1 bibit Melon')).toBeEnabled();
+  await expect(button(page, 'Beli 1 bibit Pisang')).toBeDisabled();
 });

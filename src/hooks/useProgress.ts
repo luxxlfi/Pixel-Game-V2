@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { addItem, ALL_PLACES, countItem, moveStack, removeItem, RODS_FIRST, rodsIn, sendAll, sendStack, settle, type Place, type Places, type SlotRef } from '../data/inventory';
-import { CROPS, cropOfSeed, deedFor, GARDEN_GIFT, GARDEN_LEVEL, GARDEN_PRICE, getCrop, isSeed, isWork, newFarm, seedOf, workOn, type CropId } from '../data/farm';
+import { bedOf, CROPS, cropOfSeed, deedFor, getCrop, getLand, isSeed, isWork, LANDS, newBeds, pullOut, seedOf, workOn, type CropId } from '../data/farm';
 import { FISH, getRod, isRod, priceOf, stackLimit, type FishId, type ItemId, type RodId } from '../data/items';
 import { readProgress, writeProgress, type Progress } from '../storage/progressStorage';
 
@@ -19,10 +19,12 @@ export interface ProgressActions {
   sellAll: (kind: 'fish' | 'harvest') => void;
   buyRod: (rod: RodId) => void;
   buySeeds: (crop: CropId, count: number) => void;
-  /** Buys the garden. */
-  openGarden: () => void;
+  /** Buys the next land. */
+  openLand: () => void;
   /** Does what can be done on one cell of the garden: till, plant, water or harvest. */
   work: (cell: string) => void;
+  /** Pulls out a plant that would stay for ever. */
+  pull: (cell: string) => void;
   /** Changes anything. Only for the test menu. */
   change: (step: (now: Progress) => Progress) => void;
 }
@@ -39,7 +41,7 @@ export const ownedRods = (progress: Progress) => rodsIn(progress, ALL_PLACES);
 /** Seeds go where the player can take them in the hand. */
 const SEEDS_FIRST = RODS_FIRST;
 export const canBuySeeds = (progress: Progress, id: CropId, count: number) => progress.coins >= getCrop(id).seedPrice * count && addItem(progress, { id: seedOf(id), count }, SEEDS_FIRST).left === 0;
-export const canHarvest = (places: Places) => (id: CropId) => addItem(places, { id, count: 1 }).left === 0;
+export const canHarvest = (places: Places) => (id: CropId) => addItem(places, { id, count: getCrop(id).gives }).left === 0;
 /** Whether every kind of fish still fits, so that no catch has to go back into the water. */
 export const canCarryAnyFish = (places: Places) => FISH.every(({ id }) => addItem(places, { id, count: 1 }).left === 0);
 
@@ -82,21 +84,23 @@ export function useProgress(): [Progress, ProgressActions] {
         return { ...places, coins: now.coins - price, hand: heldRod(now) && slot >= 0 ? slot : now.hand };
       }),
       buySeeds: (id, count) => change((now) => (canBuySeeds(now, id, count) ? { ...addItem(now, { id: seedOf(id), count }, SEEDS_FIRST).places, coins: now.coins - getCrop(id).seedPrice * count } : now)),
-      openGarden: () => change((now) => {
-        if (now.level >= GARDEN_LEVEL || now.coins < GARDEN_PRICE) return now;
-        const { places, left } = addItem(now, GARDEN_GIFT, SEEDS_FIRST);
+      openLand: () => change((now) => {
+        const land = LANDS.find(({ level }) => level === now.level + 1);
+        if (!land || now.coins < land.price) return now;
+        const { places, left } = addItem(now, land.gift, SEEDS_FIRST);
         // Seeds that do not fit are paid out.
-        return { ...places, level: GARDEN_LEVEL, farm: newFarm(), coins: now.coins - GARDEN_PRICE + left * cropOfSeed(GARDEN_GIFT.id).seedPrice };
+        return { ...places, level: land.level, farm: { ...now.farm, ...newBeds(land.tier) }, coins: now.coins - land.price + left * cropOfSeed(land.gift.id).seedPrice };
       }),
+      pull: (cell) => change((now) => ({ ...now, farm: pullOut(now.farm, cell) })),
       work: (cell) => {
         const time = Date.now();
         change((now) => {
           const held = heldItem(now);
           const deed = deedFor(now.farm, cell, held, canHarvest(now), time);
-          if (now.level < GARDEN_LEVEL || !isWork(deed)) return now;
+          if (!isWork(deed) || getLand(bedOf(cell).tier).level > now.level) return now;
           const next = { ...now, farm: workOn(now.farm, cell, deed, held, time) };
           const { crop } = now.farm[cell] ?? {};
-          if (deed === 'harvest' && crop) return addItem(next, { id: crop, count: 1 }).places;
+          if (deed === 'harvest' && crop) return addItem(next, { id: crop, count: getCrop(crop).gives }).places;
           return deed === 'plant' && isSeed(held) && now.hand !== null ? plantFromHand(next, now.hand, held) : next;
         });
       },
