@@ -31,7 +31,7 @@ export function LandPanel({ land, level, coins, onOpen, onClose }: LandPanelProp
   return (
     <WorldPanel title={label} ribbon="green" onClose={onClose}>
       <div className="land">
-        <p>Bersihin semaknya, terus tanah ini jadi kebun buat <b>tanaman tier {tier}</b>. Rumah kamu naik ke <b>level {land.level}</b>.</p>
+        <p>Bersihin semaknya, terus tanah ini jadi kebun buat <b>tanaman tier {tier}</b>. Halaman kamu naik ke <b>level {land.level}</b>.</p>
         <ul className="item-list">
           <li><img src={itemPictureUrl(crops[0].id)} alt="" /><span><b>{listed.format(crops.map((crop) => crop.label))}</b><small>{BEDS[tier](land)}</small>{crops[0].back !== null && <small>Bisa dipanen terus, tiap panen dapat {crops[0].gives} buah</small>}</span></li>
           <li><img src={itemPictureUrl(gift.id)} alt="" /><span><b>Bonus {gift.count} {labelOf(gift.id)}</b><small>Biar bisa langsung nanam</small></span></li>

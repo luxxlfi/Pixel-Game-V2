@@ -4,30 +4,35 @@ import type { HouseSite } from '../data/world';
 import { isInside, PLAYER_FOOT } from './ground';
 import type { WorldScene } from './WorldScene';
 
-/** The door falls shut behind a player who is further away than this. */
-const LEAVES = 74;
+/** The door falls shut behind a player who is further away than this. It can be opened from every spot that is closer. */
+const LEAVES = 110;
 
 /** The player's house: a door that opens, and a roof and a front that fade away while the player is inside. */
 export class House {
   private isOpen: boolean;
   private indoors: boolean;
+  /** The rooms, seen from above. They may be larger than the roof, so they only show while that is see-through. */
+  readonly room: Phaser.GameObjects.Sprite;
   private readonly roof: Phaser.GameObjects.Sprite;
   private readonly door: Phaser.GameObjects.Sprite;
-  private readonly lid: Phaser.GameObjects.Sprite;
+  private readonly fading: Phaser.GameObjects.Image[];
+  /** One for each chest. */
+  private readonly lids: Phaser.GameObjects.Sprite[];
   /** One for each place of the rack. */
   private readonly rods: Phaser.GameObjects.Sprite[];
 
-  constructor(private readonly scene: WorldScene, private readonly site: HouseSite, private readonly smoke: Phaser.GameObjects.Image[], player: { x: number; y: number }) {
-    const { x, y } = site;
+  constructor(private readonly scene: WorldScene, private readonly site: HouseSite, smoke: Phaser.GameObjects.Image[], player: { x: number; y: number }) {
+    const { look, x, y } = site;
     this.indoors = this.holds(player.x, player.y);
     this.isOpen = this.indoors;
     // Whatever stands on its floor is drawn on top of the room.
-    scene.addSprite('home-room', x, y).setDepth(Math.min(...site.inside.map(([, top]) => top)));
-    scene.addSprite('cabin-front', x, y).setDepth(y - 0.05);
-    this.roof = scene.addSprite('cabin-open', x, y).setAlpha(this.indoors ? 0 : 1);
-    this.door = scene.addSprite('cabin-door', x, y).setDepth(y + 0.05);
-    if (this.isOpen) this.door.setFrame(`cabin-door-${scene.spriteInfo('cabin-door').frames.length - 1}`);
-    this.lid = scene.addSprite('chest-open', ...site.chest).setDepth(site.chest[1] + 0.05).setVisible(false);
+    this.room = scene.addSprite(`${look}-room`, x, y).setDepth(Math.min(...site.inside.map(([, top]) => top)));
+    scene.addSprite(`${look}-front`, x, y).setDepth(y - 0.05);
+    this.roof = scene.addSprite(`${look}-open`, x, y).setAlpha(this.indoors ? 0 : 1);
+    this.door = scene.addSprite(`${look}-door`, x, y).setDepth(y + 0.05);
+    this.fading = [this.roof, this.door, ...site.fading.map((thing) => scene.addSprite(...thing)), ...smoke];
+    if (this.isOpen) this.door.setFrame(`${look}-door-${scene.spriteInfo(`${look}-door`).frames.length - 1}`);
+    this.lids = site.lids.map(([name, left, foot]) => scene.addSprite(name, left, foot).setDepth(foot + 0.05).setVisible(false));
     this.rods = site.rack.map(([left, foot]) => scene.addSprite('rod-wood-standing', left, foot).setDepth(foot + 0.05).setVisible(false));
     this.fade(1);
   }
@@ -40,7 +45,7 @@ export class House {
   open(): void {
     if (this.isOpen) return;
     this.isOpen = true;
-    this.door.play({ key: 'cabin-door', repeat: 0 });
+    this.door.play({ key: `${this.site.look}-door`, repeat: 0 });
   }
 
   /** Whether the closed door is in the way of the player at this spot. */
@@ -57,8 +62,9 @@ export class House {
     });
   }
 
-  setChest(open: boolean): void {
-    this.lid.setVisible(open);
+  /** Opens this chest, counted from 0, and closes every other one. */
+  setChest(open: number | null): void {
+    this.lids.forEach((lid, index) => lid.setVisible(index === open));
   }
 
   update(seconds: number, { x, y }: { x: number; y: number }): void {
@@ -66,7 +72,7 @@ export class House {
     const [left, top, width, height] = this.site.door;
     if (this.isOpen && !this.indoors && Math.hypot(x - left - width / 2, y - top - height) > LEAVES) {
       this.isOpen = false;
-      this.door.playReverse({ key: 'cabin-door', repeat: 0 });
+      this.door.playReverse({ key: `${this.site.look}-door`, repeat: 0 });
     }
     this.fade(Math.min(1, seconds * 9));
   }
@@ -78,6 +84,7 @@ export class House {
   private fade(part: number): void {
     const goal = this.indoors ? 0 : 1;
     const alpha = Math.abs(goal - this.roof.alpha) < 0.02 ? goal : this.roof.alpha + (goal - this.roof.alpha) * part;
-    for (const image of [this.roof, this.door, ...this.smoke]) image.setAlpha(alpha);
+    for (const image of this.fading) image.setAlpha(alpha);
+    this.room.setVisible(alpha < 1).setAlpha(Math.min(1, (1 - alpha) * 2));
   }
 }

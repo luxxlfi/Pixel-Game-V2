@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { accepts, CARRIED, isSameSlot, SLOT_COUNT, TOOLS_FIRST, type Place, type SlotRef, type Stack } from '../data/inventory';
+import { accepts, CARRIED, isSameSlot, SLOT_COUNT, TOOLS_FIRST, type Chest, type Place, type SlotRef, type Stack } from '../data/inventory';
 import type { ItemId } from '../data/items';
 import type { Progress } from '../storage/progressStorage';
 import type { ProgressActions } from './useProgress';
@@ -17,7 +17,7 @@ export interface Sorting {
   ghost: { id: ItemId; x: number; y: number } | null;
   press: (slot: SlotRef) => void;
   grab: (slot: SlotRef, event: PointerEvent) => void;
-  /** Where the things in a slot go without choosing a place: from the bag to the bar and back, or in and out of the chest or the rack. */
+  /** Where the things in a slot go without choosing a place: from the bag to the bar and back, or in and out of a chest or the rack. */
   shortcut: (slot: SlotRef) => Place[];
   /** Whether that place does not take what lies in the slot. */
   unfit: (slot: SlotRef) => boolean;
@@ -30,7 +30,7 @@ const slotAt = (x: number, y: number): SlotRef | null => {
 };
 
 /** Moving things between slots: press one and then the other, press the same one twice, or drag. store: what is open in the house. */
-export function useSorting(progress: Progress, actions: ProgressActions, store: 'chest' | 'rack' | null): Sorting {
+export function useSorting(progress: Progress, actions: ProgressActions, store: Chest | 'rack' | null): Sorting {
   const [choice, setChoice] = useState<SlotRef | null>(null);
   const [drag, setDrag] = useState<{ from: SlotRef; x: number; y: number } | null>(null);
   /** The browser reports a click right after a drag as well, which does not count. */
@@ -42,7 +42,7 @@ export function useSorting(progress: Progress, actions: ProgressActions, store: 
   const chosen = choice && stackIn(choice) ? choice : null;
   const shortcut = ({ place }: SlotRef): Place[] => {
     if (place === 'rack') return TOOLS_FIRST;
-    if (place === 'chest') return CARRIED;
+    if (place === 'chest' || place === 'chest2') return CARRIED;
     return store ? [store] : place === 'bag' ? ['bar'] : ['bag'];
   };
   const unfit = (slot: SlotRef) => {

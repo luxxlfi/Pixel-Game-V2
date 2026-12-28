@@ -1,6 +1,8 @@
 // The inside of the player's house. Positions are in pixels of the picture of the cabin, as in cabin.mjs, so that everything
 // fits below its roof. y is the line on which a thing stands.
 
+/** The name in front of the sprites of this house, and the sprite that says how much of the ground it covers. */
+export const [look, building] = ['cabin', 'cabin'];
 /** The spot of the picture that stands on the map. */
 export const FOOT = [236, 590];
 /** The room behind the door: its floor, from the wall at the back to the wall in front, and the top of the wall at the back. */
@@ -16,6 +18,10 @@ export const furniture = [
   ['stove', 112, 286], ['stove-fire', 90, 287], ['steam', 88, 286.5], ['wardrobe', 226, 266], ['rod-rack', 354, 270],
   ['bed', 490, 456], ['nightstand', 411, 358], ['chest', 494, 508], ['house-plant', 80, 538],
 ];
+/** What shows while the chest is open. */
+export const lids = [['chest-open', 494, 508]];
+/** What fades away together with the roof. */
+export const fading = [];
 /** The three places on the rack, from the left. */
 export const rack = [[326, 270], [354, 270], [382, 270]];
 

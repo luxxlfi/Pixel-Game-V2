@@ -8,8 +8,9 @@ import type { FishingStage } from '../game/Fishing';
 import type { FieldDeed } from '../game/FarmField';
 import { cropOfSeed, getCrop, getLand, grown, isSeed, isWork, secondsLeft, type Tier, type Work } from '../data/farm';
 import { FIRST_AXE, FISH, getFish, isAxe, isRod, itemPictureUrl, labelOf, type AxeId, type FishId, type ItemId } from '../data/items';
-import { ALL_PLACES, axesIn, countItem, hasRoom, rodsIn } from '../data/inventory';
-import { type MapName, type WorldAction } from '../data/world';
+import { ALL_PLACES, axesIn, CHESTS, countItem, hasRoom, rodsIn, type Chest } from '../data/inventory';
+import { STONE_HOUSE } from '../data/house';
+import type { MapName, WorldAction, WorldMap } from '../data/world';
 import { canCarryAnyFish, canCarryWood, canHarvest, woodFor, heldItem, heldRod, type ProgressActions } from '../hooks/useProgress';
 import { useSorting } from '../hooks/useSorting';
 import type { EffectName } from '../audio/effects';
@@ -22,6 +23,7 @@ import { ChestPanel } from './ChestPanel';
 import { FishingGame } from './FishingGame';
 import { GuidePanel } from './GuidePanel';
 import { HotBar } from './HotBar';
+import { HousePanel } from './HousePanel';
 import { LandPanel } from './LandPanel';
 import { MiniMap, moveMiniMap } from './MiniMap';
 import { PixelIcon } from './PixelIcon';
@@ -76,20 +78,21 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<WorldScene | null>(null);
   // The world is built once, with what it is given at that moment.
-  const entry = useRef({ appearance, spot, plotLevel: progress.level, onSpotChange });
+  const entry = useRef({ appearance, spot, plotLevel: progress.level, houseLevel: progress.house, onSpotChange });
   const [ready, setReady] = useState(false);
   // Whoever comes back knows how to walk.
   const [walked, setWalked] = useState(spot !== null);
   const [notice, setNotice] = useState<string | null>(null);
   const [action, setAction] = useState<WorldAction | FarmAction | null>(null);
-  const [panel, setPanel] = useState<'bag' | 'wolf' | 'rack' | 'chest' | 'land' | 'shop' | 'smith' | 'menu' | 'guide' | 'settings' | 'test' | null>(null);
+  const [panel, setPanel] = useState<'bag' | 'wolf' | 'rack' | 'chest' | 'land' | 'house' | 'shop' | 'smith' | 'menu' | 'guide' | 'settings' | 'test' | null>(null);
   const [fishing, setFishing] = useState<{ stage: FishingStage; fish: FishId | null }>({ stage: 'ready', fish: null });
   const [message, setMessage] = useState<Message | null>(null);
   /** The garden that the open sign sells. */
   const [landTier, setLandTier] = useState<Tier>(1);
+  const [chosenChest, setChosenChest] = useState<Chest>('chest');
   /** The bed whose plant goes out with the next press. */
   const [pulling, setPulling] = useState<string | null>(null);
-  const [miniature, setMiniature] = useState<{ map: MapName; picture: string } | null>(null);
+  const [miniature, setMiniature] = useState<{ name: MapName; map: WorldMap; picture: string } | null>(null);
   const [zoom, setZoom] = useState(loadZoom);
   /** For the world, which is only built once. */
   const zoomRef = useRef(zoom);
@@ -99,11 +102,12 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
   /** Where the player is right now. */
   const placeRef = useRef({ x: 0, y: 0 });
   useLayoutEffect(() => moveMiniMap(miniMapRef.current, placeRef.current), [miniature, ready]);
-  const { bar, hand, rack, farm, level } = progress;
+  const { bar, hand, rack, farm, level, house } = progress;
   const [rods, holding, rod] = [rodsIn(progress), heldItem(progress), heldRod(progress)];
   /** The first axe: with the player, or not taken yet. Else it lies in the chest. */
   const [axeCarried, axeAtHome] = [countItem(progress, FIRST_AXE) > 0, countItem(progress, FIRST_AXE, ALL_PLACES) === 0];
-  const store = panel === 'chest' || panel === 'rack' ? panel : null;
+  const chest = house > 1 ? chosenChest : 'chest';
+  const store = panel === 'chest' ? chest : panel === 'rack' ? panel : null;
   /** Something with slots is open, and things can be moved, also in the bar. */
   const sortingOpen = panel === 'bag' || store !== null;
   const sorting = useSorting(progress, actions, store);
@@ -188,7 +192,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
       onWardrobe();
     } else if (action?.kind === 'axe') {
       if (axeCarried || axeAtHome) useAxeBlock();
-    } else if (action?.kind === 'rack' || action?.kind === 'chest' || action?.kind === 'wolf' || action?.kind === 'land' || action?.kind === 'shop' || action?.kind === 'smith') {
+    } else if (action?.kind === 'rack' || action?.kind === 'chest' || action?.kind === 'wolf' || action?.kind === 'land' || action?.kind === 'house' || action?.kind === 'shop' || action?.kind === 'smith') {
       playSound(action.kind === 'chest' ? 'door' : 'open');
       if (action.kind === 'land') setLandTier(action.tier ?? 1);
       setPanel(action.kind);
@@ -223,6 +227,12 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
     actions.openLand();
     closePanel();
     setMessage({ text: `${label} kebuka! Kamu dapat ${gift.count} ${labelOf(gift.id)}.`, picture: gift.id });
+  };
+  const upgradeHouse = () => {
+    playSound('catch');
+    actions.upgradeHouse();
+    closePanel();
+    setMessage({ text: `Rumah kamu naik ke level ${STONE_HOUSE.level}! Masuk aja, sekarang ada 2 kotak penyimpanan.` });
   };
   const removal = action?.kind === 'farm' && fishing.stage === 'ready' ? action.removal : null;
   /** Takes a plant away. The axe has to hit a tree several times. Else the first press asks, and the second pulls the plant out. */
@@ -276,6 +286,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
       appearance: entry.current.appearance,
       spot: entry.current.spot,
       plotLevel: entry.current.plotLevel,
+      houseLevel: entry.current.houseLevel,
       onNotice: setNotice,
       onAction: setAction,
       onField: (deed) => workRef.current(deed),
@@ -290,7 +301,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
       },
       onNoCast: (reason) => noCast.current(reason),
       onReady: () => setReady(true),
-      onMap: (map, picture) => setMiniature({ map, picture }),
+      onMap: (name, map, picture) => setMiniature({ name, map, picture }),
       onMove: (place, walking) => {
         Object.assign(host.dataset, { map: place.map, x: String(Math.round(place.x)), y: String(Math.round(place.y)), facing: place.facing, walking: String(walking) });
         placeRef.current = place;
@@ -334,7 +345,8 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
   const full = !canCarryAnyFish(progress);
   useEffect(() => sceneRef.current?.setGear({ holding, onRack: rack.map((stack) => (stack && isRod(stack.id) ? stack.id : null)), axeAtHome, full, farm, hasRoom: canHarvest(progress) }), [holding, rack, axeAtHome, full, farm, progress]);
   useEffect(() => sceneRef.current?.setLevel(level), [level]);
-  useEffect(() => sceneRef.current?.setChest(panel === 'chest'), [panel]);
+  useEffect(() => sceneRef.current?.setHouse(house), [house]);
+  useEffect(() => sceneRef.current?.setChest(panel === 'chest' ? CHESTS.indexOf(chest) : null), [panel, chest]);
 
   useEffect(() => {
     const held = new Set<string>();
@@ -433,13 +445,14 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
       {fishing.stage === 'bite' && fishing.fish && rod && <FishingGame fish={fishing.fish} rod={rod} onEnd={endCatch} />}
       {panel === 'bag' && <BagPanel progress={progress} actions={actions} sorting={sorting} onClose={closePanel} />}
       {panel === 'rack' && <RackPanel progress={progress} actions={actions} sorting={sorting} onClose={closePanel} />}
-      {panel === 'chest' && <ChestPanel progress={progress} actions={actions} sorting={sorting} onClose={closePanel} />}
+      {panel === 'chest' && <ChestPanel progress={progress} actions={actions} sorting={sorting} chest={chest} onChest={setChosenChest} onClose={closePanel} />}
       {panel === 'menu' && <WorldMenu onClose={closePanel} onGuide={() => setPanel('guide')} onSettings={() => setPanel('settings')} onTest={TestPanel ? () => setPanel('test') : undefined} onTitle={onTitle} />}
       {panel === 'guide' && <GuidePanel onClose={closePanel} />}
       {panel === 'settings' && <SettingsPanel onClose={closePanel} />}
       {TestPanel && panel === 'test' && <Suspense><TestPanel progress={progress} actions={actions} onClose={closePanel} /></Suspense>}
       {panel === 'wolf' && <WolfPanel progress={progress} actions={actions} onFed={() => { fed.current = true; }} onClose={closePanel} />}
       {panel === 'land' && <LandPanel land={getLand(landTier)} level={level} coins={progress.coins} onOpen={openLand} onClose={closePanel} />}
+      {panel === 'house' && <HousePanel coins={progress.coins} onUpgrade={upgradeHouse} onClose={closePanel} />}
       {panel === 'shop' && <ShopPanel progress={progress} actions={actions} onClose={closePanel} />}
       {panel === 'smith' && <SmithPanel progress={progress} actions={actions} onClose={closePanel} />}
       {sorting.ghost && <img className="slot-ghost" src={itemPictureUrl(sorting.ghost.id)} alt="" style={{ left: sorting.ghost.x, top: sorting.ghost.y }} />}

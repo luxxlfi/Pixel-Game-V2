@@ -1,26 +1,26 @@
 // Builds the maps: the ground as pictures, and a list of everything that stands on it. Run it after the scripts that draw
-// the sprites: node scripts/world/map.mjs, or with the name of one map: node scripts/world/map.mjs plot
+// the sprites: node scripts/world/map.mjs, or with the name of one map: node scripts/world/map.mjs plot-2
 import fs from 'node:fs';
 import { savePng } from '../png.mjs';
 import { saveGroup } from './atlas.mjs';
 import { paintGround } from './ground.mjs';
 import { random, smooth } from './kit.mjs';
 import * as plot from './plot.mjs';
+import * as widePlot from './plot-2.mjs';
 import * as village from './village.mjs';
 import { drawWaves } from './waves.mjs';
 
 const FOLDER = 'assets/world';
 /** Size of the squares in which the map remembers where nobody can walk. */
 const STEP = 8;
-const sprites = Object.assign({}, ...['trees', 'plants', 'cabin', 'cottage', 'farm', 'garden', 'river', 'house', 'fishing', 'wolf', 'shop', 'smithy', 'crops', 'chopping', 'people'].map((group) => JSON.parse(fs.readFileSync(`${FOLDER}/${group}.json`, 'utf8'))));
+const sprites = Object.assign({}, ...['trees', 'plants', 'cabin', 'cottage', 'farm', 'garden', 'river', 'house', 'fishing', 'wolf', 'shop', 'smithy', 'crops', 'chopping', 'people', 'stone'].map((group) => JSON.parse(fs.readFileSync(`${FOLDER}/${group}.json`, 'utf8'))));
 
-function buildMap(mapName, layout) {
+/** Everything that stands on the map: what the layout names, and the forest and the plants that grow where there is room. wild: what grows. */
+function stock(layout, next) {
   const { CELL, COLUMNS, ROWS } = layout;
-  const [WIDTH, HEIGHT] = [COLUMNS * CELL, ROWS * CELL];
-  const [CHUNK_WIDTH, CHUNK_HEIGHT] = [WIDTH / 3, HEIGHT / 3];
-  const next = random(2024);
   const pixels = (values) => values.map((value) => Math.round(value * CELL));
 
+  const within = ([left, top, width, height], x, y) => x > left && x < left + width && y > top && y < top + height;
   let things = [];
   const place = (name, x, y) => {
     const sprite = sprites[name] ?? layout.formerSprites[name];
@@ -43,8 +43,17 @@ function buildMap(mapName, layout) {
     });
   }
 
+  const planted = things.length;
+  // On a plot that got larger, the forest is still the same.
+  if (layout.grown) {
+    const { from, move } = layout.grown;
+    for (const { name, x, y } of stock(from, random(2024)).wild) {
+      const spot = move([x / CELL, y / CELL]);
+      if (!layout.treeless.some((box) => within(box, ...spot)) && free(...spot, 0.3)) place(name, ...spot);
+    }
+  }
+
   const kinds = ['oak', 'oak', 'oak-2', 'oak-2', 'elm', 'elm', 'elm-2', 'fir', 'fir', 'fir-2', 'maple', 'blue', 'old', 'blossom'];
-  const within = ([left, top, width, height], x, y) => x > left && x < left + width && y > top && y < top + height;
   let last = '';
   for (const [left, top, width, height, distance] of layout.woods) {
     for (let y = top; y < top + height; y += distance * 0.72) {
@@ -65,6 +74,7 @@ function buildMap(mapName, layout) {
   for (let attempt = 0; attempt < layout.scatter; attempt += 1) {
     const [x, y] = [0.6 + next() * (COLUMNS - 1.2), 2 + next() * (ROWS - 2.4)];
     const wooded = trees.some((tree) => Math.hypot(tree.x / CELL - x, tree.y / CELL - y) < 2.2);
+    if (layout.fresh && !layout.fresh.some((box) => within(box, x, y))) continue;
     if (attempt % 3 && !wooded) continue;
     // Not where a building hides it, and not in the way of the animals.
     if (things.some((thing) => thing.frames[0][2] > 240 && y < thing.y / CELL && y > (thing.y - thing.frames[0][3]) / CELL && Math.abs(x - thing.x / CELL) < thing.frames[0][2] / CELL / 2)) continue;
@@ -74,6 +84,7 @@ function buildMap(mapName, layout) {
     const choice = wooded ? shade : open;
     place(choice[Math.floor(next() * choice.length)], x, y);
   }
+  const wild = things.slice(planted);
 
   // Roads that were added later: what stands in their way is taken away, and everything else stays where it was.
   const later = layout.laterPaths.map(({ points, width }) => ({ points: smooth(points).filter((_, index) => index % 2 === 0), width }));
@@ -87,13 +98,25 @@ function buildMap(mapName, layout) {
   const added = layout.laterThings.map(([name, x, y]) => ({ x: x * CELL, y: y * CELL, solid: sprites[name].solid }));
   things = things.filter((thing) => thing.solid.length || !added.some(({ x, y, solid }) => solid.some(([left, top, width, height]) => within([x + left - 14, y + top, width + 28, height + 18], thing.x, thing.y))));
   for (const [name, x, y] of layout.laterThings) place(name, x, y);
+  return { things, wild };
+}
+
+function buildMap(mapName, layout) {
+  const { CELL, COLUMNS, ROWS } = layout;
+  const [WIDTH, HEIGHT] = [COLUMNS * CELL, ROWS * CELL];
+  const [CHUNK_WIDTH, CHUNK_HEIGHT] = [WIDTH / 3, HEIGHT / 3];
+  const next = random(2024);
+  const pixels = (values) => values.map((value) => Math.round(value * CELL));
+  const { things } = stock(layout, next);
+  const place = (name, x, y) => things.push({ name, x: Math.round(x * CELL), y: Math.round(y * CELL), ...sprites[name] });
 
   // The house of the player: its picture is taken apart by the game, and its furniture stands on the floor inside.
-  const cabin = layout.house && things.find(({ name }) => name === 'cabin');
-  const [toX, toY] = cabin ? [cabin.x - layout.house.FOOT[0], cabin.y - layout.house.FOOT[1]] : [0, 0];
+  const home = layout.house && things.find(({ name }) => name === layout.house.building);
+  const [toX, toY] = home ? [home.x - layout.house.FOOT[0], home.y - layout.house.FOOT[1]] : [0, 0];
   const moved = ([left, top, ...size]) => [left + toX, top + toY, ...size];
-  const indoors = cabin ? layout.house.furniture.map(([name, x, y]) => ({ name, x: x + toX, y: y + toY, ...sprites[name] })) : [];
-  const house = cabin && { x: cabin.x, y: cabin.y, inside: layout.house.inside.map(moved), door: moved(layout.house.door), rack: layout.house.rack.map(moved), chest: indoors.filter(({ name }) => name === 'chest').map(({ x, y }) => [x, y])[0] };
+  const movedThing = ([name, ...spot]) => [name, ...moved(spot)];
+  const indoors = home ? layout.house.furniture.map(([name, x, y]) => ({ name, x: x + toX, y: y + toY, ...sprites[name] })) : [];
+  const house = home && { look: layout.house.look, x: home.x, y: home.y, inside: layout.house.inside.map(moved), door: moved(layout.house.door), rack: layout.house.rack.map(moved), lids: layout.house.lids.map(movedThing), fading: layout.house.fading.map(movedThing) };
 
   // The bridge: its back edge is where it is sorted, the railing in front has its own place.
   const { length, depth, rise } = sprites.bridge;
@@ -139,8 +162,8 @@ function buildMap(mapName, layout) {
 
   // Where nobody can walk: water, the edge of the map, and the foot of everything solid.
   const walls = [
-    ...[...things.filter((thing) => thing !== cabin), ...indoors].flatMap((thing) => thing.solid.map(([x, y, width, height]) => [thing.x + x, thing.y + y, width, height])),
-    ...(cabin ? layout.house.walls.map(moved) : []),
+    ...[...things.filter((thing) => thing !== home), ...indoors].flatMap((thing) => thing.solid.map(([x, y, width, height]) => [thing.x + x, thing.y + y, width, height])),
+    ...(home ? layout.house.walls.map(moved) : []),
     ...(bridge ? [[bridge.x - length / 2, bridge.top - 4, length, 12], [bridge.x - length / 2, bridge.top + depth - 6, length, 12]] : []),
     ...layout.walls.map(pixels),
   ];
@@ -166,7 +189,7 @@ function buildMap(mapName, layout) {
   }
 
   const lists = {
-    things: [...things.filter((thing) => thing !== cabin), ...indoors].sort((a, b) => a.y - b.y).map(({ name, x, y }) => [name, x, y]),
+    things: [...things.filter((thing) => thing !== home), ...indoors].sort((a, b) => a.y - b.y).map(({ name, x, y }) => [name, x, y]),
     floating: [...(waves ? [waves] : []), ...layout.lilies.map(([name, x, y]) => [name, ...pixels([x, y])]), ...glints, ...jetties.map((spot) => ['jetty', ...spot])],
     fish: layout.fish.map(pixels),
     animals: layout.animals.map(([kind, ...area]) => [kind, ...pixels(area)]),
@@ -175,10 +198,11 @@ function buildMap(mapName, layout) {
     water: wet.some((row) => /[^0]/.test(row)) ? wet : [],
   };
   const lead = {
-    width: WIDTH, height: HEIGHT, start: pixels([layout.start.x, layout.start.y]), bridge, step: STEP,
-    exits: layout.exits.map(({ box, arrive, ...rest }) => ({ box: pixels(box), arrive: pixels(arrive), ...rest })),
+    ground: mapName, width: WIDTH, height: HEIGHT, start: pixels([layout.start.x, layout.start.y]), bridge, step: STEP,
+    exits: layout.exits.map(({ box, ...rest }) => ({ box: pixels(box), ...rest })),
+    arrivals: Object.fromEntries(Object.entries(layout.arrivals).map(([from, spot]) => [from, pixels(spot)])),
     house, axe: layout.axe && pixels(layout.axe),
-    actions: [...layout.actions.map(({ box, ...rest }) => ({ box: pixels(box), ...rest })), ...(cabin ? layout.house.actions.map(({ box, ...rest }) => ({ box: moved(box), ...rest })) : [])],
+    actions: [...layout.actions.map(({ box, ...rest }) => ({ box: pixels(box), ...rest })), ...(home ? layout.house.actions.map(({ box, ...rest }) => ({ box: moved(box), ...rest })) : [])],
     notices: layout.notices.map(({ box, text }) => ({ box: pixels(box), text })),
     gardens: layout.gardens.map(pixels),
     areas: layout.areas.map(({ box, level, text, cover }) => ({ box: pixels(box), level, text, cover: cover.map(([name, x, y]) => [name, ...pixels([x, y])]).sort((a, b) => a[2] - b[2]) })),
@@ -189,5 +213,5 @@ function buildMap(mapName, layout) {
   ].join(',\n')}\n}\n`);
 }
 
-const layouts = { village, plot };
+const layouts = { village, plot, 'plot-2': widePlot };
 for (const name of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(layouts)) buildMap(name, layouts[name]);

@@ -118,4 +118,4 @@ for (const [name, x, y] of furniture) {
   }
 }
 
-saveGroup('home', [{ name: 'home-room', sprite, foot: FOOT }]);
+saveGroup('home', [{ name: 'cabin-room', sprite, foot: FOOT }]);

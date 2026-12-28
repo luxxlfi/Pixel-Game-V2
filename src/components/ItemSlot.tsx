@@ -3,7 +3,7 @@ import { isSameSlot, type Slots, type Place, type SlotRef, type Stack } from '..
 import { itemPictureUrl, labelOf } from '../data/items';
 import type { Sorting } from '../hooks/useSorting';
 
-export const PLACE_NAMES: Record<Place, string> = { bag: 'Tas', bar: 'Bar bawah', chest: 'Kotak', rack: 'Rak' };
+export const PLACE_NAMES: Record<Place, string> = { bag: 'Tas', bar: 'Bar bawah', chest: 'Kotak', chest2: 'Kotak kedua', rack: 'Rak' };
 
 interface ItemSlotProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   at: SlotRef;

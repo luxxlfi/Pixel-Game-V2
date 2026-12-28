@@ -38,11 +38,13 @@ export const meadows = [
 /** The first axe of the player is stuck in the block in front of the house. */
 export const axe = [46.2, 16.4];
 
+const SIGN = [44.2, 18.4];
+
 /** [name, x, y] */
 export const things = [
   // The house.
   ['cabin', 40.2, 13.5], ['pot-pink', 39.3, 14], ['pot-yellow', 42.6, 14], ['barrel-water', 44.1, 14.1], ['firewood-pile', 46, 14.2], ['lantern-post', 43, 16.6], ['mailbox', 39.4, 16.4],
-  ['chopping-block', ...axe], ['bench', 37, 15.6], ['flower-box', 36.6, 14.1],
+  ['chopping-block', ...axe], ['bench', 37, 15.6], ['flower-box', 36.6, 14.1], ['house-sign', ...SIGN],
   // The pond.
   ['bucket', 48.7, 21.9], ['crate', 52, 21.7], ['willow', 59.6, 22.4], ['reeds-1', 45.7, 24.4], ['reeds-2', 46.4, 29], ['reeds-1', 59.6, 25], ['reeds-2', 55.4, 30.2], ['reeds-1', 50.4, 30.2], ['rock-2', 48, 30.3], ['rock-1', 60.1, 28.4], ['bench', 54.8, 21.7],
   // The gate and the roads.
@@ -50,18 +52,14 @@ export const things = [
   ['lamp-post', 42.7, 38.8], ['bush-4', 38.9, 33.4],
 ];
 
-function fence() {
-  const pieces = [];
-  const run = (from, to, y) => {
-    for (let x = from; x <= to; x += 1) pieces.push([x === from ? 'fence-end-left' : x === to ? 'fence-end-right' : 'fence', x, y]);
-  };
-  run(LEFT, RIGHT, TOP);
-  run(LEFT, GATE - 2, BOTTOM);
-  run(GATE + 2, RIGHT, BOTTOM);
-  for (let y = TOP + 1; y <= BOTTOM; y += 1) pieces.push(['fence-side', LEFT, y], ['fence-side', RIGHT, y]);
-  return pieces;
+/** A fence from the left to the right, about one piece for every cell. */
+export function fenceRow(from, to, y) {
+  const count = Math.round(to - from);
+  return Array.from({ length: count + 1 }, (_, index) => [index === 0 ? 'fence-end-left' : index === count ? 'fence-end-right' : 'fence', from + ((to - from) * index) / count, y]);
 }
-export const fences = fence();
+/** The fences at both sides. */
+export const fenceSides = (left, right, from, to) => Array.from({ length: to - from + 1 }, (_, index) => [['fence-side', left, from + index], ['fence-side', right, from + index]]).flat();
+export const fences = [...fenceRow(LEFT, RIGHT, TOP), ...fenceRow(LEFT, GATE - 2, BOTTOM), ...fenceRow(GATE + 2, RIGHT, BOTTOM), ...fenceSides(LEFT, RIGHT, TOP + 1, BOTTOM)];
 
 /** What grows wild on a part of the land that is still closed: rows of bushes, stones and wood, close together. */
 function wilderness([left, top, width, height], seed) {
@@ -116,18 +114,20 @@ export const woods = [[-0.4, 1.8, 69, 3.6, 2.4], [-0.6, 5, 6, 36, 2.5], [63, 5, 
 export const treeless = [[34.6, 2.6, 13.4, 9]];
 export const [scatter, glints] = [1130, 34];
 
-/** Walking into the box of an exit leads to a spot on another map. */
-export const exits = [{ box: [39.6, 44.1, 2.8, 1], to: 'village', arrive: [36.4, 3.9], facing: 'front' }];
+/** Walking into the box of an exit leads to another map. */
+export const exits = [{ box: [39.6, 44.1, 2.8, 1], to: 'village', facing: 'front' }];
+/** Where the player stands who comes from that map. */
+export const arrivals = { village: [41, 42.9] };
 /** A message that shows while the player is in the box. */
 export const notices = [{ box: [54.6, 33.4, 4.8, 3.4], text: 'Jalan ke kota belum dibuka.' }];
 /** Closed for the player, besides everything that is solid itself. */
 export const walls = [[58.3, 31, 1.2, 14], [61, 29.6, 7, 1]];
 /** The cabin above is the house of the player: it opens up when somebody goes in. */
 export const house = home;
+export const axeActions = ([x, y]) => [{ kind: 'axe', box: [x - 1.6, y - 1.9, 3.2, 3.1], label: 'Ambil kapak' }];
 /** until: only below this level of the plot. */
-export const actions = [
-  { kind: 'axe', box: [axe[0] - 1.6, axe[1] - 1.9, 3.2, 3.1], label: 'Ambil kapak' },
-  ...forSale.map(({ tier, level, reach }) => ({ kind: 'land', tier, box: reach, label: 'Baca papan', until: level })),
-];
+export const landActions = forSale.map(({ tier, level, reach }) => ({ kind: 'land', tier, box: reach, label: 'Baca papan', until: level }));
+/** The sign in front of the house, which sells the next one. plot-2.mjs is the plot after that. */
+export const actions = [...axeActions(axe), { kind: 'house', box: [SIGN[0] - 1.5, SIGN[1] - 0.6, 3, 2.4], label: 'Baca papan' }, ...landActions];
 export const [laterThings, removed] = [[], []];
 export const formerSprites = {};

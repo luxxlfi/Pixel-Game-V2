@@ -23,7 +23,7 @@ test.beforeEach(({ page }) => {
 
 test('the smith can be reached on foot', () => {
   const [left, top, width, height] = village.actions.find(({ kind }) => kind === 'smith')!.box;
-  const seen = reach(village, undefined, village.exits[0].arrive);
+  const seen = reach(village, undefined, village.arrivals.plot);
   let near = false;
   for (let x = left + 6; x < left + width; x += 6) for (let y = top + 6; y < top + height; y += 6) near ||= seen(x / CELL, y / CELL);
   expect(near).toBe(true);

@@ -264,7 +264,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .panel-close:hover { filter: brightness(1.15); }
 .slot-grid { --slot: 60px; display: grid; grid-template-columns: repeat(var(--columns), var(--slot)); justify-content: center; gap: 6px; }
 .slot-grid.bag { --columns: 6; }
-.slot-grid.chest { --columns: 5; }
+.slot-grid.chest, .slot-grid.chest2 { --columns: 5; }
 .slot-grid.rack { --slot: 68px; --columns: 3; gap: 12px; margin-bottom: 12px; }
 .slot-box.unfit img, .slot-box.unfit .count { opacity: .4; }
 .slot-count { display: flex; align-items: center; justify-content: space-between; margin-top: 10px !important; padding: 6px 4px 0; border-top: 2px solid #dfc08d; font-size: 18px; font-weight: 700; }
@@ -294,6 +294,10 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .chest-side h3 small { margin-left: 3px; color: var(--ink-soft); font-size: 14px; }
 .world .chest-side .button { min-height: 36px; padding: 0 6px 2px; font-size: 14px; white-space: nowrap; }
 .chest-sides .slot-grid.bag { --columns: 3; }
+.chest-tabs { display: flex; gap: 4px; margin: -8px 0; }
+.chest-tabs button { min-height: 48px; padding: 0 8px; border: 6px solid transparent; border-image: url("../assets/ui/panels/slot.png") 2 fill / 4px; background: none; font-weight: 700; line-height: 1.1; image-rendering: pixelated; }
+.chest-tabs button[aria-pressed="true"] { border-image: url("../assets/ui/panels/slot-chosen.png") 3 fill; }
+.chest-tabs small { display: block; color: var(--ink-soft); font-size: 13px; }
 .shop-talk { color: var(--ink-soft); font-style: italic; }
 /* The wolf, the fish on its way to its mouth, and the coins that come back */
 .wolf-top { display: flex; align-items: center; gap: 14px; }
@@ -310,6 +314,11 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .world .packs .button { flex-direction: column; min-width: 62px; min-height: 48px; padding: 0 4px 2px; font-size: 14px; line-height: 1.25; gap: 0; }
 .land { display: grid; gap: 12px; }
 .land .shop-all { margin-top: 0; }
+.house-offer { display: flex; align-items: center; gap: 14px; }
+.world .house-offer img { flex: none; width: 168px; image-rendering: auto; }
+.house-offer ul { display: grid; gap: 8px; margin-top: 10px; }
+.house-offer li { display: flex; gap: 8px; font-size: 14px; }
+.house-offer .pixel-icon { flex: none; }
 .land-coins { color: var(--ink-soft); font-size: 14px; text-align: center; }
 .shop-tabs { display: flex; align-items: center; gap: 8px; margin: 12px 0 10px; }
 .shop-tabs button { min-height: 42px; padding: 0 10px; border: 6px solid transparent; border-image: url("../assets/ui/panels/slot.png") 2 fill / 4px; background: none; font-weight: 700; image-rendering: pixelated; }
@@ -477,7 +486,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .mini-map::after { background-image: url("../assets/ui/panels/ring-small.png"); }
   .world .world-message, .world .world-note { top: 246px; bottom: auto; }
   .hot-bar { --slot: 64px; }
-  .slot-grid, .slot-grid.chest { --slot: clamp(40px, calc((100vw - 100px) / 5), 60px); }
+  .slot-grid { --slot: clamp(40px, calc((100vw - 100px) / 5), 60px); }
   .slot-grid.bag, .chest-sides .slot-grid.bag { --slot: clamp(36px, calc((100vw - 106px) / 6), 60px); --columns: 6; }
   .chest-sides { flex-direction: column; gap: 12px; }
   .item-card { gap: 8px; padding: 2px 4px; }

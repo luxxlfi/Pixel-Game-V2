@@ -7,10 +7,13 @@ export interface Stack {
 /** A row of slots of a fixed length. null: nothing in it. */
 export type Slots = (Stack | null)[];
 
-/** The bag, the bar at the bottom of the screen, and the chest and the rack for rods in the house. Only what lies in the bar can be held. */
-export type Place = 'bag' | 'bar' | 'chest' | 'rack';
+/** The larger house has the second chest. */
+export type Chest = 'chest' | 'chest2';
+export const CHESTS: Chest[] = ['chest', 'chest2'];
+/** The bag, the bar at the bottom of the screen, and the chests and the rack for rods in the house. Only what lies in the bar can be held. */
+export type Place = 'bag' | 'bar' | Chest | 'rack';
 export type Places = Record<Place, Slots>;
-export const SLOT_COUNT: Record<Place, number> = { bag: 12, bar: 5, chest: 20, rack: 3 };
+export const SLOT_COUNT: Record<Place, number> = { bag: 12, bar: 5, chest: 20, chest2: 20, rack: 3 };
 export const ALL_PLACES = Object.keys(SLOT_COUNT) as Place[];
 /** Only rods stand on the rack. */
 export const accepts = (place: Place, id: ItemId) => place !== 'rack' || isRod(id);

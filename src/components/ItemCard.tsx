@@ -1,4 +1,4 @@
-import { hasRoom, type Place } from '../data/inventory';
+import { CARRIED, hasRoom, type Place } from '../data/inventory';
 import { cropOfSeed, getCrop, getLand, isCrop, isSeed } from '../data/farm';
 import { getAxe, getFish, getMaterial, getRod, isAxe, isMaterial, isRod, itemPictureUrl, labelOf, stackLimit, type ItemId } from '../data/items';
 import type { ProgressActions } from '../hooks/useProgress';
@@ -13,7 +13,7 @@ interface ItemCardProps {
 }
 
 /** What the button for the shortcut says, by where the things go, and what it says when there is no room. */
-const SHORTCUTS: Record<Place, [string, string]> = { bar: ['Taruh di bar', 'Bar penuh'], bag: ['Masukin tas', 'Tas penuh'], chest: ['Simpan', 'Kotak penuh'], rack: ['Taruh di rak', 'Rak penuh'] };
+const SHORTCUTS: Record<Place, [string, string]> = { bar: ['Taruh di bar', 'Bar penuh'], bag: ['Masukin tas', 'Tas penuh'], chest: ['Simpan', 'Kotak penuh'], chest2: ['Simpan', 'Kotak penuh'], rack: ['Taruh di rak', 'Rak penuh'] };
 
 /** The kind of an item, and what it is good for. */
 function describe(id: ItemId) {
@@ -35,7 +35,7 @@ export function ItemCard({ progress, actions, sorting }: ItemCardProps) {
   const { id, count } = chosenStack;
   const { kind, about } = describe(id);
   const to = shortcut(chosen);
-  const [verb, full] = chosen.place === 'chest' || chosen.place === 'rack' ? ['Ambil', 'Tas penuh'] : unfit(chosen) ? ['', 'Khusus pancing'] : SHORTCUTS[to[0]];
+  const [verb, full] = !CARRIED.includes(chosen.place) ? ['Ambil', 'Tas penuh'] : unfit(chosen) ? ['', 'Khusus pancing'] : SHORTCUTS[to[0]];
   const room = hasRoom(progress, id, to);
   const held = chosen.place === 'bar' && progress.hand === chosen.index;
   return (

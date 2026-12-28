@@ -48,6 +48,8 @@ export default function TestPanel({ progress, actions, onClose }: TestPanelProps
         </div>
         <h3>Kayu</h3>
         <div><button type="button" className="button green" onClick={() => actions.change((now) => addItem(now, { id: 'wood', count: 10 }).places)}>+10 Kayu</button></div>
+        <h3>Rumah <small>level {progress.house}</small></h3>
+        <div><button type="button" className="button green" onClick={() => actions.change((now) => ({ ...now, house: now.house > 1 ? 1 : 2 }))}>{progress.house > 1 ? 'Balik ke rumah kayu' : 'Jadi rumah batu'}</button></div>
         <h3>Mulai lagi <small>koin, barang, dan kebun hilang, karakter tetap</small></h3>
         <div><button type="button" className="button wood" onClick={restart}>{sure ? 'Yakin? Tekan sekali lagi' : 'Ulang dari pemain baru'}</button></div>
       </div>

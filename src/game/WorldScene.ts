@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { bedOf, cropOfSeed, getCrop, isSeed, LANDS, type CropId, type Deed, type Farm } from '../data/farm';
 import { FISH, getAxe, isAxe, itemPictureUrl, type AxeId, type FishId, type ItemId, type RodId } from '../data/items';
-import { spriteGroups, worldMaps, worldPictureUrl, type LandArea, type MapName, type Passage, type WorldAction, type WorldMap, type WorldSprite } from '../data/world';
+import { mapOf, ONLY_ON, spriteGroups, worldPictureUrl, type LandArea, type MapName, type WorldAction, type WorldMap, type WorldSprite } from '../data/world';
 import type { CharacterAppearance, Direction } from '../types/character';
 import { CharacterPreviewScene } from './CharacterPreviewScene';
 import { drawPose, handAt, shrink, WALK_FRAMES } from './walkFrames';
@@ -37,9 +37,11 @@ interface WorldSceneOptions {
   spot: WorldSpot | null;
   /** The level of the player's plot, which decides how much of its land is open. */
   plotLevel: number;
+  /** The level of the player's house, which decides how wide the plot is. */
+  houseLevel: number;
   onReady: () => void;
   /** Called with a small picture of every map that the player comes to. */
-  onMap: (map: MapName, picture: string) => void;
+  onMap: (name: MapName, map: WorldMap, picture: string) => void;
   /** Called while the player walks, and once when it stops. */
   onMove: (spot: WorldSpot, walking: boolean) => void;
   /** Called with what there is to say about the place where the player is, or null. */
@@ -118,6 +120,7 @@ export class WorldScene extends Phaser.Scene {
   private walking = false;
   private map: WorldMap;
   private level: number;
+  private houseLevel: number;
   private closed: LandArea[] = [];
   /** What grows on the closed parts of the land. */
   private covers: { area: LandArea; things: Thing[]; shadows: Phaser.GameObjects.Image[] }[] = [];
@@ -141,10 +144,11 @@ export class WorldScene extends Phaser.Scene {
 
   constructor(private readonly options: WorldSceneOptions) {
     super({ key: 'WorldScene' });
-    const [x, y] = worldMaps.plot.start;
     this.level = options.plotLevel;
+    this.houseLevel = options.houseLevel;
+    const [x, y] = mapOf('plot', this.houseLevel).start;
     this.spot = { ...(options.spot ?? { map: 'plot', x, y, facing: 'front' }) };
-    this.map = worldMaps[this.spot.map];
+    this.map = mapOf(this.spot.map, this.houseLevel);
     for (const [group, sprites] of Object.entries(spriteGroups)) {
       for (const [name, sprite] of Object.entries(sprites)) this.sprites.set(name, { group, sprite });
     }
@@ -153,7 +157,8 @@ export class WorldScene extends Phaser.Scene {
   preload(): void {
     // Phaser skips the pictures that it already has from an earlier map.
     const pieces = Array.from({ length: GROUND_PIECES }, (_, piece) => this.groundPiece(piece));
-    for (const name of [...Object.keys(spriteGroups), ...pieces]) if (!this.textures.exists(name)) this.load.image(name, worldPictureUrl(name));
+    const groups = Object.keys(spriteGroups).filter((group) => (ONLY_ON[group] ?? this.map.ground) === this.map.ground);
+    for (const name of [...groups, ...pieces]) if (!this.textures.exists(name)) this.load.image(name, worldPictureUrl(name));
     for (const { id } of FISH) if (!this.textures.exists(`item-${id}`)) this.load.image(`item-${id}`, itemPictureUrl(id));
   }
 
@@ -188,11 +193,11 @@ export class WorldScene extends Phaser.Scene {
     this.things.push(...this.covers.flatMap(({ things }) => things));
     this.gardens = [];
     this.layGardens();
-    this.house = worldMap.house && new House(this, worldMap.house, this.addSmoke('cabin-open', worldMap.house.x, worldMap.house.y), this.spot);
+    this.house = worldMap.house && new House(this, worldMap.house, this.addSmoke(`${worldMap.house.look}-open`, worldMap.house.x, worldMap.house.y), this.spot);
     this.house?.setRods(this.gear.onRack);
     this.axeInBlock = worldMap.axe && this.addSprite('axe-in-block', ...worldMap.axe).setDepth(worldMap.axe[1] + 0.05).setVisible(this.gear.axeAtHome);
     const growing = new Set(this.gardens.flatMap(({ images }) => images));
-    this.still = this.children.list.filter((object) => !growing.has(object));
+    this.still = this.children.list.filter((object) => !growing.has(object) && object !== this.house?.room);
     this.drawMap();
     this.animals = worldMap.animals.map(([kind, ...area], index) => new Animal(this, kind, area, index));
     this.butterflies = worldMap.butterflies.map(([color, x, y], index) => ({ image: this.addSprite(`butterfly-${color}`, x, y).play({ key: `butterfly-${color}`, startFrame: index % 4 }), x, y, phase: index * 1.7 }));
@@ -256,6 +261,13 @@ export class WorldScene extends Phaser.Scene {
     } });
   }
 
+  /** The house has this level now. On the plot, the player comes to stand in front of the new one. */
+  setHouse(level: number): void {
+    if (level === this.houseLevel) return;
+    this.houseLevel = level;
+    if (this.spot.map === 'plot' && !this.travelling) this.goTo('plot', () => this.map.start, 'back');
+  }
+
   /** The player has done something on a bed of a garden. crop: what was harvested. */
   showWork(deed: Deed | 'pull', cell: string, crop: CropId | null): void {
     this.gardenOf(cell)?.show(deed, cell, this.spot, crop);
@@ -282,7 +294,8 @@ export class WorldScene extends Phaser.Scene {
     this.house?.open();
   }
 
-  setChest(open: boolean): void {
+  /** Opens this chest, counted from 0, or closes them all. */
+  setChest(open: number | null): void {
     this.house?.setChest(open);
   }
 
@@ -378,11 +391,11 @@ export class WorldScene extends Phaser.Scene {
     const { width, height } = this.map;
     // What is out of view is hidden, see fadeAndCull, but belongs on the map.
     for (const { image } of [...this.things, ...this.gardens.flatMap(({ things }) => things)]) image.visible = true;
-    this.options.onMap(this.spot.map, drawMiniature([...this.still.filter((object) => object.active), ...this.gardens.flatMap(({ images }) => images)], width, height));
+    this.options.onMap(this.spot.map, this.map, drawMiniature([...this.still.filter((object) => object.active), ...this.gardens.flatMap(({ images }) => images)], width, height));
   }
 
   private groundPiece(piece: number): string {
-    return `${this.spot.map}-ground-${piece}`;
+    return `${this.map.ground}-ground-${piece}`;
   }
 
   /** Where the player's hand is in this picture of the walk. */
@@ -392,10 +405,10 @@ export class WorldScene extends Phaser.Scene {
     return { x: hero.x + x, y: hero.y + y };
   }
 
-  /** Tells Phaser where every sprite is in its picture file, and makes the animations. Once is enough for all maps. */
+  /** Tells Phaser where every sprite is in its picture file, and makes the animations. Once is enough for each file. */
   private cutFrames(): void {
-    if (this.anims.exists('smoke')) return;
     for (const [name, { group, sprite }] of this.sprites) {
+      if (!this.textures.exists(group) || this.textures.get(group).has(`${name}-0`)) continue;
       sprite.frames.forEach(([x, y, width, height], index) => this.textures.get(group).add(`${name}-${index}`, 0, x, y, width, height));
       if (sprite.frames.length === 1) continue;
       this.anims.create({ key: name, frames: sprite.frames.map((_, index) => ({ key: group, frame: `${name}-${index}` })), frameRate: sprite.rate ?? 6, repeat: -1 });
@@ -508,7 +521,9 @@ export class WorldScene extends Phaser.Scene {
     const { x, y } = this.spot;
     const exit = this.map.exits.find(({ box }) => isInside(box, x, y));
     if (exit) {
-      this.travel(exit);
+      const { to, facing } = exit;
+      const from = this.spot.map;
+      this.goTo(to, () => this.map.arrivals[from] ?? this.map.start, facing);
       return;
     }
     const closed = this.closed.find(({ box: [left, top, width, height] }) => isInside([left - NEAR, top - NEAR, width + NEAR * 2, height + NEAR * 2], x, y));
@@ -540,14 +555,16 @@ export class WorldScene extends Phaser.Scene {
     this.action = action;
   }
 
-  private travel({ to, arrive: [x, y], facing }: Passage): void {
+  /** Gets dark, and comes back on this map. spot: where the player stands there. */
+  private goTo(name: MapName, spot: () => [number, number], facing: Direction): void {
     this.travelling = true;
     this.setAction(null);
     this.fishing?.reelIn();
     this.cameras.main.fadeOut(FADE, ...DARK);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      Object.assign(this.spot, { map: to, x, y, facing });
-      this.map = worldMaps[to];
+      this.map = mapOf(name, this.houseLevel);
+      const [x, y] = spot();
+      Object.assign(this.spot, { map: name, x, y, facing });
       this.scene.restart();
     });
   }

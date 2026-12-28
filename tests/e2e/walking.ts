@@ -40,8 +40,8 @@ export async function belongings(page: Page) {
   return { coins, hand, rack: list(rack), bag: list(bag), bar: list(bar), chest: list(chest) };
 }
 
-/** A slot of the bag, the bar, the chest, or the rack, counted from 0. */
-export const slot = (page: Page, place: 'bag' | 'bar' | 'chest' | 'rack', index: number) => page.locator(`[data-slot="${place}:${index}"]`);
+/** A slot of the bag, the bar, a chest, or the rack, counted from 0. */
+export const slot = (page: Page, place: 'bag' | 'bar' | 'chest' | 'chest2' | 'rack', index: number) => page.locator(`[data-slot="${place}:${index}"]`);
 
 /** Starts the game with these things and goes into the world. */
 export async function enterWith(page: Page, progress: object) {

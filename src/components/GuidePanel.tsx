@@ -1,4 +1,5 @@
 import { version } from '../../package.json';
+import { STONE_HOUSE } from '../data/house';
 import { WorldPanel } from './WorldPanel';
 
 /** How to play. about: start with what the game is. */
@@ -31,6 +32,7 @@ export function GuidePanel({ about = false, onClose }: { about?: boolean; onClos
           <li>Jual kayunya ke <b>Pandai Besi</b> di kampung. Dia juga jual kapak yang lebih bagus.</li>
         </ol>
         <p>Mau ganti baju, topi, atau aksesori? Buka <b>lemari</b> di dalam rumah.</p>
+        <p>Udah punya {STONE_HOUSE.price.toLocaleString('id-ID')} koin? Baca papan di depan rumah buat <b>upgrade rumah</b>. Rumahnya jadi lebih luas, kotaknya jadi 2, dan halamannya ikut melebar.</p>
         <dl className="with-keys">
           <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Jalan, bisa juga pakai tombol panah</dd></div>
           <div><dt><kbd>E</kbd></dt><dd>Buka pintu, ambil, ngobrol, kerja di kebun</dd></div>

@@ -47,6 +47,25 @@ function landSign(...plants) {
   return sprite;
 }
 
+/** The sign in front of the player's house, with the next house on it. */
+function houseSign() {
+  const sprite = new Sprite(96, 104);
+  for (const x of [20, 69]) sprite.rect(x, 40, 7, 62, (px, y, u) => tone(ramps.beam, 0.62 - u * 0.36));
+  board(sprite, 6, 8, 84, 54, { seed: 6, base: 0.62, nails: true });
+  sprite.rect(14, 16, 68, 38, (x, y, u, v) => tone(ramps.cream, 0.74 - v * 0.14 - (Math.min(x - 14, y - 16, 81 - x, 53 - y) < 2 ? 0.24 : 0)));
+  const [slate, stone] = [ramps.blue, ramps.stone];
+  sprite.rect(32, 19, 5, 9, stone[2]);
+  sprite.rect(30, 34, 36, 16, (x, y) => ((x + (y % 6 < 3 ? 0 : 3)) % 7 === 0 || y % 3 === 0 ? stone[2] : stone[3]));
+  sprite.polygon([[33, 22], [63, 22], [69, 36], [27, 36]], (x, y) => ((x + (y % 4 < 2 ? 0 : 2)) % 5 === 0 || y % 2 === 0 ? slate[1] : slate[2]));
+  sprite.polygon([[48, 25], [58, 38], [38, 38]], ramps.beam[3]);
+  sprite.polygon([[48, 29], [54, 38], [42, 38]], stone[3]);
+  sprite.rect(44, 39, 8, 11, ramps.beam[1]);
+  sprite.rect(45, 40, 6, 10, ramps.beam[3]);
+  for (const x of [33, 57]) sprite.rect(x, 40, 6, 6, ramps.yellow[4]);
+  sprite.outline(THING_LINE);
+  return sprite;
+}
+
 /** The ground of the farm, which the game puts together while the player works on it. */
 const soil = [['farm-soil', 'soil'], ['farm-soil-hole', 'soil-hole']].map(([name, art]) => ({ name, sprite: piece(art, 3), foot: [0, 0] }));
 
@@ -125,6 +144,7 @@ saveGroup('crops', [
     [['food-broccoli', 3], ['food-pineapple', 2]],
     [['food-banana', 3], ['food-coconut', 3]],
   ].map((plants, index) => standing(`land-sign-${index + 1}`, landSign(...plants), { shadow: [[4, -3, 44, 7]] })),
+  standing('house-sign', houseSign(), { shadow: [[4, -3, 44, 7]] }),
   ...soil,
   ...held,
   { name: 'hoe', sprite: hoe(), foot: [10, 55] },

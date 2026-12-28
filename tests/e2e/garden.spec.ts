@@ -120,7 +120,7 @@ test('every sign, every bed and the shop can be reached on foot', () => {
     }
   });
   const shop = village.actions.find(({ kind }) => kind === 'shop')!;
-  expect(nearBox(shop.box, reach(village, undefined, plot.exits[0].arrive))).toBe(true);
+  expect(nearBox(shop.box, reach(village, undefined, village.arrivals.plot))).toBe(true);
 });
 
 test('the sign tells what is missing, and opens the garden for a thousand coins', async ({ page }) => {

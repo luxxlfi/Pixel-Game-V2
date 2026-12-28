@@ -1,9 +1,10 @@
 import { type CSSProperties, type Ref } from 'react';
-import { worldMaps, type MapName } from '../data/world';
+import type { MapName, WorldMap } from '../data/world';
 import { PixelIcon, type PixelIconName } from './PixelIcon';
 
 interface MiniMapProps {
-  map: MapName;
+  name: MapName;
+  map: WorldMap;
   /** Address of the small picture of the map. */
   picture: string;
   ref: Ref<HTMLElement>;
@@ -31,8 +32,8 @@ export function moveMiniMap(element: HTMLElement | null, { x, y }: { x: number; 
 }
 
 /** The round map in the corner of the screen. */
-export function MiniMap({ map, picture, ref }: MiniMapProps) {
-  const { width, height, house, exits, things } = worldMaps[map];
+export function MiniMap({ name, map, picture, ref }: MiniMapProps) {
+  const { width, height, house, exits, things } = map;
   const wolf = things.find(([name]) => name === 'wolf');
   const seller = things.find(([name]) => name === 'seller-front');
   const smith = things.find(([name]) => name === 'smith-front');
@@ -45,11 +46,11 @@ export function MiniMap({ map, picture, ref }: MiniMapProps) {
   ];
   const size: CSSProperties = { width: width / SCALE, height: height / SCALE };
   return (
-    <figure className="mini-map" aria-label={`Peta kecil: ${NAMES[map]}`} ref={ref}>
+    <figure className="mini-map" aria-label={`Peta kecil: ${NAMES[name]}`} ref={ref}>
       <div className="mini-map-view"><img src={picture} alt="" style={size} /></div>
       {marks.map(([icon, x, y]) => <span key={icon} className={`mini-map-mark ${icon}`} data-x={x} data-y={y}><PixelIcon name={icon} /></span>)}
       <i className="mini-map-player" />
-      <figcaption>{NAMES[map]}</figcaption>
+      <figcaption>{NAMES[name]}</figcaption>
     </figure>
   );
 }

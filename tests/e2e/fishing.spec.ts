@@ -55,7 +55,7 @@ test('everything that the player can use can be reached on foot', () => {
   const closed = (x: number, y: number) => closedAreas(plot, 1).some(({ box }) => isInside(box, x, y));
   const seen = reach(plot, closed);
   for (const kind of ['door', 'wardrobe', 'rack', 'chest']) expect(near(plot, kind, seen), kind).toBe(true);
-  expect(near(village, 'wolf', reach(village, undefined, plot.exits[0].arrive)), 'the wolf').toBe(true);
+  expect(near(village, 'wolf', reach(village, undefined, village.arrivals.plot)), 'the wolf').toBe(true);
   expect(isWater(plot, 52.6 * CELL, 27 * CELL)).toBe(true);
   expect(isWater(plot, 41 * CELL, 20 * CELL), 'the road').toBe(false);
 });

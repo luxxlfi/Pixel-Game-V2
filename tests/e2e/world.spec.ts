@@ -38,7 +38,7 @@ test('every place of the village can be reached on foot from the road, and the o
   const places: Record<string, [number, number]> = {
     smithy: [24.3, 15.2], shop: [43.4, 15.4], well: [37.5, 26.2], barn: [54, 32], windmill: [57.4, 14.6], field: [24.5, 38], pen: [54.5, 37], orchard: [36.8, 40], 'other bank': [4, 29.6],
   };
-  const [{ arrive }] = plot.exits;
+  const arrive = village.arrivals.plot!;
   const everywhere = reach(village, undefined, arrive);
   expect(isSolid(village, ...arrive, PLAYER_FOOT)).toBe(false);
   expect(village.exits.some(({ box }) => isInside(box, ...arrive)), 'arrives beside the exit').toBe(false);
@@ -60,7 +60,7 @@ test('on the plot the house, the pond and the gate are open, and the rest waits 
   expect(first(28, 13), 'the field at level 1').toBe(false);
   expect(second(28, 13), 'the field at level 2').toBe(true);
   for (const [x, y] of [[14, 13], [20, 26], [54, 13]]) expect(second(x, y), `the land at ${x}, ${y} at level 2`).toBe(false);
-  const [{ arrive }] = village.exits;
+  const arrive = plot.arrivals.village!;
   expect(isSolid(plot, ...arrive, PLAYER_FOOT) || plot.exits.some(({ box }) => isInside(box, ...arrive))).toBe(false);
 });
 

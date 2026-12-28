@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { addItem, ALL_PLACES, axesIn, countItem, moveStack, removeItem, rodsIn, sendAll, sendStack, settle, TOOLS_FIRST, type Place, type Places, type SlotRef } from '../data/inventory';
 import { bedOf, clearBed, CROPS, cropOfSeed, deedFor, getCrop, getLand, isSeed, isWork, LANDS, newBeds, removalOf, seedOf, woodOn, workOn, type CropId, type Farm } from '../data/farm';
+import { STONE_HOUSE } from '../data/house';
 import { FIRST_AXE, FISH, getAxe, getRod, isAxe, isRod, MATERIALS, priceOf, stackLimit, type AxeId, type FishId, type GoodsId, type ItemId, type RodId } from '../data/items';
 import { readProgress, writeProgress, type Progress } from '../storage/progressStorage';
 
@@ -21,6 +22,8 @@ export interface ProgressActions {
   buySeeds: (crop: CropId, count: number) => void;
   /** Buys the next land. */
   openLand: () => void;
+  /** Buys the larger house. */
+  upgradeHouse: () => void;
   /** Does what can be done on one cell of the garden: till, plant, water or harvest. */
   work: (cell: string) => void;
   /** Pulls out a plant that would stay for ever. */
@@ -106,6 +109,7 @@ export function useProgress(): [Progress, ProgressActions] {
         // Seeds that do not fit are paid out.
         return { ...places, level: land.level, farm: { ...now.farm, ...newBeds(land.tier) }, coins: now.coins - land.price + left * cropOfSeed(land.gift.id).seedPrice };
       }),
+      upgradeHouse: () => change((now) => (now.house >= STONE_HOUSE.level || now.coins < STONE_HOUSE.price ? now : { ...now, house: STONE_HOUSE.level, coins: now.coins - STONE_HOUSE.price })),
       pull: (cell) => change((now) => (removalOf(now.farm, cell, Date.now()) === 'pull' ? { ...now, farm: clearBed(now.farm, cell) } : now)),
       fell: (cell, axe) => {
         const time = Date.now();

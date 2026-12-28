@@ -1,5 +1,6 @@
-import { accepts, addItem, ALL_PLACES, CARRIED, emptySlots, rodsIn, settle, type Inventory, type Place, type Slots } from '../data/inventory';
+import { accepts, addItem, ALL_PLACES, CARRIED, CHESTS, emptySlots, rodsIn, settle, type Inventory, type Place, type Slots } from '../data/inventory';
 import { cropOfSeed, MAX_LEVEL, normalizeFarm, type Farm } from '../data/farm';
+import { STONE_HOUSE } from '../data/house';
 import { AXES, FISH, FIRST_ROD, isAxe, isItem, isRod, RODS, stackLimit, type ItemId } from '../data/items';
 
 /** What the player owns. Everything that reads or writes it goes through this file, so that it can move to a server later. */
@@ -7,14 +8,16 @@ export interface Progress extends Inventory {
   coins: number;
   /** The level of the plot, which decides how much of its land is open. */
   level: number;
+  /** The level of the house. */
+  house: number;
   /** The beds of all gardens, and what grows there. */
   farm: Farm;
 }
 
 export const PROGRESS_KEY = 'pixel-world:progress';
-const SCHEMA_VERSION = 6;
+const SCHEMA_VERSION = 7;
 
-const nothing = (): Progress => ({ coins: 0, level: 1, farm: {}, bag: emptySlots('bag'), bar: emptySlots('bar'), chest: emptySlots('chest'), rack: emptySlots('rack'), hand: null });
+const nothing = (): Progress => ({ coins: 0, level: 1, house: 1, farm: {}, bag: emptySlots('bag'), bar: emptySlots('bar'), chest: emptySlots('chest'), chest2: emptySlots('chest2'), rack: emptySlots('rack'), hand: null });
 const withFirstRod = (progress: Progress) => addItem(progress, { id: FIRST_ROD, count: 1 }, ['rack']).places;
 export const newProgress = (): Progress => withFirstRod(nothing());
 
@@ -55,7 +58,8 @@ function normalizeProgress(value: unknown): Progress {
   let progress: Progress;
   if (Array.isArray(saved.bag)) {
     const hand = typeof saved.hand === 'number' ? saved.hand : null;
-    progress = settle({ ...nothing(), coins: wholeNumber(saved.coins), bar: readSlots('bar'), bag: readSlots('bag'), chest: readSlots('chest'), hand });
+    progress = settle({ ...nothing(), coins: wholeNumber(saved.coins), bar: readSlots('bar'), bag: readSlots('bag'), hand });
+    for (const chest of CHESTS) progress = { ...progress, [chest]: readSlots(chest) };
   } else {
     progress = fromCounts(saved);
     for (const id of rodsIn(progress, ALL_PLACES)) left.delete(id);
@@ -73,7 +77,9 @@ function normalizeProgress(value: unknown): Progress {
     const { places, left } = addItem(progress, { id, count: 1 });
     progress = { ...places, coins: places.coins + left * cropOfSeed(id).seedPrice };
   }
-  return { ...progress, level, farm };
+  // Until version 6, there was only the first house.
+  const house = Math.max(1, Math.min(STONE_HOUSE.level, wholeNumber(saved.house)));
+  return { ...progress, level, house, farm };
 }
 
 export function readProgress(): Progress {
