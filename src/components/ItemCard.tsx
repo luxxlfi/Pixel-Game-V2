@@ -1,5 +1,6 @@
 import { hasRoom, type Place } from '../data/inventory';
-import { getFish, getRod, isRod, itemPictureUrl, labelOf } from '../data/items';
+import { cropOfSeed, getCrop, isCrop, isSeed } from '../data/farm';
+import { getFish, getRod, isRod, itemPictureUrl, labelOf, type ItemId } from '../data/items';
 import type { ProgressActions } from '../hooks/useProgress';
 import type { Sorting } from '../hooks/useSorting';
 import type { Progress } from '../storage/progressStorage';
@@ -14,6 +15,15 @@ interface ItemCardProps {
 /** What the button for the shortcut says, by where the things go, and what it says when there is no room. */
 const SHORTCUTS: Record<Place, [string, string]> = { bar: ['Taruh di bar', 'Bar penuh'], bag: ['Masukin tas', 'Tas penuh'], chest: ['Simpan', 'Kotak penuh'], rack: ['Taruh di rak', 'Rak penuh'] };
 
+/** The kind of an item, and what it is good for. */
+function describe(id: ItemId) {
+  const worth = (price: number) => <><PixelIcon name="coin" />{price}</>;
+  if (isRod(id)) return { kind: 'Pancing', about: getRod(id).about };
+  if (isSeed(id)) return { kind: 'Bibit', about: cropOfSeed(id).tree ? 'Tanam di kebun, jauh dari pohon lain.' : 'Pegang, terus tanam di kebun.' };
+  if (isCrop(id)) return { kind: 'Panen', about: <>Laku {worth(getCrop(id).price)} di Toko Sanverse.</> };
+  return { kind: 'Ikan', about: <>Laku {worth(getFish(id).price)} per ekor.</> };
+}
+
 /** Tells about the chosen item, and what can be done with it. */
 export function ItemCard({ progress, actions, sorting }: ItemCardProps) {
   const { chosen, chosenStack, shortcut, unfit, clear } = sorting;
@@ -21,6 +31,7 @@ export function ItemCard({ progress, actions, sorting }: ItemCardProps) {
     return <div className="item-card"><p className="item-help">Tekan barang, terus tekan kotak tujuannya. Bisa juga digeser.</p></div>;
   }
   const { id, count } = chosenStack;
+  const { kind, about } = describe(id);
   const to = shortcut(chosen);
   const [verb, full] = chosen.place === 'chest' || chosen.place === 'rack' ? ['Ambil', 'Tas penuh'] : unfit(chosen) ? ['', 'Khusus pancing'] : SHORTCUTS[to[0]];
   const room = hasRoom(progress, id, to);
@@ -29,8 +40,8 @@ export function ItemCard({ progress, actions, sorting }: ItemCardProps) {
     <div className="item-card">
       <img src={itemPictureUrl(id)} alt="" />
       <div className="item-about">
-        <p><b>{labelOf(id)}</b><span>{isRod(id) ? 'Pancing' : `Ikan ×${count}`}</span></p>
-        <p>{isRod(id) ? getRod(id).about : <>Laku <PixelIcon name="coin" />{getFish(id).price} per ekor.</>}</p>
+        <p><b>{labelOf(id)}</b><span>{isRod(id) ? kind : `${kind} ×${count}`}</span></p>
+        <p>{about}</p>
       </div>
       <div className="item-actions">
         {chosen.place === 'bar' && <button type="button" className="button wood" onClick={() => { actions.hold(held ? null : chosen.index); clear(); }}>{held ? 'Lepas' : 'Pegang'}</button>}

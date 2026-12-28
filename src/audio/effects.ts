@@ -1,6 +1,6 @@
 /** Short sounds, made on the spot. */
 
-export type EffectName = 'click' | 'open' | 'cast' | 'splash' | 'bite' | 'hit' | 'miss' | 'catch' | 'lost' | 'coin' | 'door' | 'eat';
+export type EffectName = 'click' | 'open' | 'cast' | 'splash' | 'bite' | 'hit' | 'miss' | 'catch' | 'lost' | 'coin' | 'door' | 'eat' | 'dig' | 'plant' | 'water';
 
 interface Tone {
   /** Seconds after the start. */
@@ -35,6 +35,9 @@ const EFFECTS: Record<EffectName, { tones?: Tone[]; noise?: Noise[] }> = {
   lost: { tones: [392, 330, 262].map((from, index) => ({ at: index * 0.13, from, length: 0.24, volume: 0.17, type: 'triangle' as const })) },
   coin: { tones: [{ from: 988, length: 0.08, volume: 0.09, type: 'square' }, { at: 0.07, from: 1319, length: 0.3, volume: 0.09, type: 'square' }] },
   door: { noise: [{ from: 500, to: 160, length: 0.16, volume: 0.35, filter: 'lowpass' }], tones: [{ from: 150, to: 92, length: 0.2, volume: 0.26, type: 'triangle' }] },
+  dig: { noise: [{ at: 0.12, from: 900, to: 240, length: 0.16, volume: 0.42, filter: 'lowpass' }], tones: [{ at: 0.12, from: 140, to: 70, length: 0.12, volume: 0.28, type: 'triangle' }] },
+  plant: { noise: [0, 0.07].map((at) => ({ at, from: 700, to: 380, length: 0.07, volume: 0.2, filter: 'lowpass' as const })), tones: [{ from: 392, to: 523, length: 0.12, volume: 0.13, type: 'triangle' }] },
+  water: { noise: [0.05, 0.16, 0.27].map((at) => ({ at, from: 3200, to: 1500, length: 0.17, volume: 0.13, filter: 'bandpass' as const })) },
   eat: { noise: [0.3, 0.46, 0.62].map((at) => ({ at, from: 1500, to: 520, length: 0.08, volume: 0.3, filter: 'bandpass' as const })) },
 };
 

@@ -8,7 +8,7 @@ export function GuidePanel({ about = false, onClose }: { about?: boolean; onClos
       <div className="guide">
         {about && (
           <>
-            <p><b>Sanverse</b> itu game santai. Kamu punya rumah kayu sama kolam sendiri: mancing, kasih ikannya ke serigala, terus kumpulin koin buat beli pancing yang lebih bagus.</p>
+            <p><b>Sanverse</b> itu game santai. Kamu punya rumah kayu sama kolam sendiri: mancing, kasih ikannya ke serigala, terus kumpulin koin buat beli pancing yang lebih bagus dan buka kebun sendiri.</p>
             <h3>Cara main</h3>
           </>
         )}
@@ -19,15 +19,23 @@ export function GuidePanel({ about = false, onClose }: { about?: boolean; onClos
           <li>Pas ikannya nyambar, tekan waktu garisnya di hijau.</li>
           <li>Kasih makan <b>Serigala Putih</b> di pasar kampung. Tiap dikasih ikan, dia ngasih kamu koin.</li>
         </ol>
+        <h3>Berkebun</h3>
+        <ol>
+          <li>Kumpulin 1.000 koin, terus baca papan di halaman rumah buat buka <b>kebun</b>.</li>
+          <li>Beli bibit di <b>Toko Sanverse</b> di kampung.</li>
+          <li>Cangkul tanahnya, pegang bibitnya, terus tanam.</li>
+          <li>Siram tiap tanahnya kering. Tanaman cuma tumbuh kalau tanahnya basah.</li>
+          <li>Udah berbuah? Panen, terus jual ke Toko Sanverse.</li>
+        </ol>
         <p>Mau ganti baju, topi, atau aksesori? Buka <b>lemari</b> di dalam rumah.</p>
         <dl className="with-keys">
           <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Jalan, bisa juga pakai tombol panah</dd></div>
-          <div><dt><kbd>E</kbd></dt><dd>Buka pintu, ambil, ngobrol</dd></div>
+          <div><dt><kbd>E</kbd></dt><dd>Buka pintu, ambil, ngobrol, kerja di kebun</dd></div>
           <div><dt><kbd>I</kbd></dt><dd>Buka tas</dd></div>
           <div><dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Pegang barang di bar bawah</dd></div>
           <div><dt><kbd>Esc</kbd></dt><dd>Buka menu, atau tutup jendela</dd></div>
         </dl>
-        <p className="with-touch">Jalan pakai tombol panah di kiri bawah. Tombol lain muncul sendiri kalau kamu dekat pintu, rak, atau serigala.</p>
+        <p className="with-touch">Jalan pakai tombol panah di kiri bawah. Tombol lain muncul sendiri kalau kamu dekat pintu, rak, serigala, toko, atau di kebun.</p>
         {about && <p className="guide-version">Versi {version}</p>}
       </div>
     </WorldPanel>

@@ -175,6 +175,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .mini-map-view { position: absolute; inset: 6px; overflow: hidden; border-radius: 50%; background: #23401f; }
 .world .mini-map-view img { position: absolute; top: 50%; left: 50%; max-width: none; image-rendering: auto; translate: var(--map-x, 0) var(--map-y, 0); }
 .mini-map-mark { --step: min(var(--far, 0px), var(--rim)); position: absolute; z-index: 1; top: 50%; left: 50%; display: grid; width: 20px; height: 20px; border: 2px solid #2c1c14; border-radius: 4px; background: #f6e4c1; color: #7a3b1e; font-size: 11px; place-items: center; translate: calc(var(--way-x, 0) * var(--step) - 50%) calc(var(--way-y, 0) * var(--step) - 50%); }
+.mini-map-mark.basket { background: #e4f3cf; color: #3f6a24; }
 .mini-map-mark.paw { background: #dff1fb; color: #2b5f94; }
 .mini-map-player { position: absolute; z-index: 2; top: 50%; left: 50%; width: 12px; height: 12px; border: 2px solid #2c1c14; border-radius: 50%; background: #ffd84a; box-shadow: 0 0 0 2px #fff8e0; translate: -50% -50%; animation: mini-map-player 1.4s infinite; }
 .mini-map figcaption { position: absolute; z-index: 3; bottom: -26px; left: 50%; width: max-content; padding: 0 4px; border: 8px solid transparent; border-image: url("../assets/ui/panels/dark.png") 4 fill; color: var(--cream); font-size: 13px; font-weight: 700; line-height: 1.1; translate: -50%; }
@@ -294,6 +295,14 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .wolf-reward { position: absolute; left: 50%; top: 0; display: flex; align-items: center; gap: 4px; font-size: 18px; white-space: nowrap; opacity: 0; transform: translateX(-50%); animation: wolf-reward 1.5s 0.35s ease-out; }
 @keyframes wolf-snack { from { opacity: 1; transform: translate(74px, 44px) rotate(-30deg); } 80% { opacity: 1; } to { opacity: 1; transform: scale(0.35); } }
 @keyframes wolf-reward { from { opacity: 0; transform: translate(-50%, 26px); } 20%, 70% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -8px); } }
+.seller-portrait { flex: none; image-rendering: pixelated; }
+.item-list em { margin-left: 4px; color: var(--ink-soft); font-size: 13px; font-weight: 400; font-style: normal; }
+.item-list small .price { gap: 3px; }
+.packs { display: flex; gap: 6px; }
+.world .packs .button { flex-direction: column; min-width: 62px; min-height: 48px; padding: 0 4px 2px; font-size: 14px; line-height: 1.25; gap: 0; }
+.land { display: grid; gap: 12px; }
+.land .shop-all { margin-top: 0; }
+.land-coins { color: var(--ink-soft); font-size: 14px; text-align: center; }
 .shop-tabs { display: flex; align-items: center; gap: 8px; margin: 12px 0 10px; }
 .shop-tabs button { min-height: 42px; padding: 0 10px; border: 6px solid transparent; border-image: url("../assets/ui/panels/slot.png") 2 fill / 4px; background: none; font-weight: 700; image-rendering: pixelated; }
 .shop-tabs button[aria-pressed="true"] { border-image: url("../assets/ui/panels/slot-chosen.png") 3 fill; }
@@ -445,6 +454,10 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .walk-pad { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 92px); }
 }
 @media (max-width: 620px) {
+  .item-list.seeds li { gap: 8px; padding: 2px 4px; }
+  .item-list.seeds img { width: 42px; height: 42px; }
+  .packs { gap: 4px; }
+  .world .packs .button { min-width: 56px; padding: 0 1px 2px; }
   .world-corner { flex-direction: column; align-items: flex-end; }
   .mini-map { --size: 128px; --rim: 51px; }
   .mini-map::after { background-image: url("../assets/ui/panels/ring-small.png"); }

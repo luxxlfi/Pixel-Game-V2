@@ -79,11 +79,19 @@ function wilderness([left, top, width, height], seed) {
 
 /** The parts of the land that open with the level of the plot. Until then nobody can walk there, and cover lies on them. */
 const parts = [
-  { box: [8.2, 7.6, 11.4, 10.6], level: 2, text: 'Lahan ini masih penuh semak. Terbuka di level 2.' },
+  { box: [8.2, 7.6, 11.4, 10.6], level: 2, text: 'Lahan ini masih penuh semak. Baca papannya buat buka kebun.' },
   { box: [34.6, 7.6, 11.4, 10.6], level: 3, text: 'Lahan ini belum terbuka.' },
   { box: [8.2, 21.8, 13.8, 8.2], level: 4, text: 'Lahan ini belum terbuka.' },
 ];
-export const areas = parts.map((part, index) => ({ ...part, cover: wilderness(part.box, 60 + index) }));
+/** The sign that sells the garden. It goes together with the bushes. */
+const SIGN = [17.4, 18.1];
+export const areas = parts.map((part, index) => {
+  const cover = wilderness(part.box, 60 + index);
+  if (part.level !== 2) return { ...part, cover };
+  return { ...part, cover: [...cover.filter(([, x, y]) => Math.abs(x - SIGN[0]) > 1.7 || y < SIGN[1] - 1.4), ['land-sign', ...SIGN]] };
+});
+/** The upper left corner of the garden. FIELD in src/data/farm.ts says how many cells it has. */
+export const field = [9, 9];
 
 export const lilies = [['lily-1', 33.2, 25.4], ['lily-2', 33.9, 26.1], ['lily-2', 33.4, 28.2], ['lily-1', 43.6, 28.2], ['lily-2', 44.4, 27.4], ['lily-1', 42.9, 24], ['lily-2', 38.2, 29.1]];
 /** [kind, x, y, width, height]: animals walk around in a part of the map. */
@@ -106,5 +114,7 @@ export const notices = [{ box: [40.6, 33.4, 4.8, 3.4], text: 'Jalan ke kota belu
 export const walls = [[44.3, 31, 1.2, 14], [47, 29.6, 7, 1]];
 /** The cabin above is the house of the player: it opens up when somebody goes in. */
 export const house = home;
-export const [actions, laterThings, removed] = [[], [], []];
+/** until: only below this level of the plot. */
+export const actions = [{ kind: 'land', box: [15.6, 18.2, 3.6, 2.7], label: 'Baca papan', until: 2 }];
+export const [laterThings, removed] = [[], []];
 export const formerSprites = {};

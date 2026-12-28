@@ -792,7 +792,6 @@ const items = [
   standing('firewood-split', firewoodSplit(), 0),
   standing('firewood-pile', firewoodPile(), 24),
   standing('stakes-1', stakes(48, [[10, 48, 12, 42, 1], [25, 49, 11, 33, 0], [39, 48, 12, 38, -1]], 101), 10),
-  standing('stakes-2', stakes(56, [[36, 46, 11, 40, 9], [12, 48, 12, 44, 1], [24, 49, 10, 30, -4]], 111), 10),
   standing('stakes-3', stakes(70, [[23, 45, 12, 38, -2], [43, 45, 12, 42, 2], [10, 48, 11, 30, -3], [33, 49, 12, 34, 0], [58, 48, 11, 34, 5]], 121), 12),
   standing('crate', crate(58, 36, 28, { seed: 5 }), 30),
   standing('crate-large', crate(78, 50, 38, { seed: 6, count: 7 }), 40),

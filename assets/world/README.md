@@ -2,7 +2,7 @@
 
 There are two maps: `plot`, the land of the player with the house and the pond, and `village`. The road out of the gate leads to the village.
 
-Everything in this folder is drawn by the scripts in `scripts/world/`, in the style of the reference pictures. Do not edit the PNG or JSON files by hand: change a script and run it again from the project folder.
+Everything in this folder is made by the scripts in `scripts/world/`. Most of it is drawn there, in the style of the reference pictures. The ground, the plants of the garden, the harvest, and the woman of the shop are cut out of the owner's asset pictures: the clean pieces are in `scripts/world/art/`, and `art.mjs` hands them out. Do not edit the PNG or JSON files by hand: change a script and run it again from the project folder.
 
 | Script | Draws |
 | --- | --- |
@@ -15,11 +15,13 @@ Everything in this folder is drawn by the scripts in `scripts/world/`, in the st
 | `smithy.mjs` | the smith's house, on the left in the village |
 | `shop.mjs` | the shop "Toko Sanverse", on the right in the village, and its wagon |
 | `farm.mjs` | the barn, the silo, the windmill, hay, and farm tools |
-| `garden.mjs` | crops, fences, scarecrows, market stalls, and baskets |
+| `crops.mjs` | the plants of the garden in every step, tilled earth, crates of vegetables, the sign at the closed land, the hoe, the woman of the shop, and the pictures of seeds and harvest in `assets/items/` |
+| `garden.mjs` | fences, scarecrows, market stalls, and baskets |
 | `river.mjs` | the bridge, sparkles and ripples on the water, and fish, splashes and butterflies |
 | `animals.mjs` | the animals |
 | `room.mjs` | the floor and the walls inside the house (`home.png`) |
 | `wood.mjs` | nothing by itself: logs, boards and stone walls for the buildings |
+| `ground.mjs`, `tiles.mjs` | nothing by itself: grass, earth, and paving for the maps |
 | `map.mjs` | for each map the ground (`plot-ground-0` to `plot-ground-8`) and a list of what stands where (`plot.json`), and with `waves.mjs` the moving water of the pond (`plot-water`) |
 
 `wolf.png` is the exception: the wolf was cut out of a picture and its poses were made from that, so no script here draws it.
@@ -29,19 +31,27 @@ Everything in this folder is drawn by the scripts in `scripts/world/`, in the st
 
 ## Levels of the plot
 
-`areas` in `plot.mjs` are the parts of the land that open with a level. Until then they are covered with bushes and nobody can walk there. The current level is `START_LEVEL` in `src/App.tsx`: every player is at level 1 until upgrades are built.
+`areas` in `plot.mjs` are the parts of the land that open with a level. Until then they are covered with bushes and nobody can walk there. A new player is at level 1. The sign at the land on the left sells level 2, the garden.
+
+## The garden
+
+`src/data/farm.ts` holds the rules: the price of the land, how long every plant takes, what its seeds cost, and what the harvest gives. A plant needs water for every step, and goes on growing while the game is closed. `field` in `plot.mjs` says where the garden lies, 10 by 8 cells.
+
+`src/game/FarmField.ts` shows the garden, `src/components/LandPanel.tsx` is the sign, and `src/components/ShopPanel.tsx` the shop in the village, where `src/game/Seller.ts` moves the woman. She buys only the harvest, and the wolf takes only fish.
+
+A plant starts as `<name>-0` in `crops.mjs`. `steps` in `farm.ts` says which picture belongs to which step, and `back` to which step it returns after a harvest.
 
 ## The house, fishing, and the wolf
 
 The inside of the house lies on the plot, below the roof. `src/game/House.ts` lets the roof and the front fade away while the player is inside. `scripts/world/home.mjs` says where the furniture stands, in pixels of the picture of the cabin. After a change there, run `cabin.mjs`, `room.mjs`, and `map.mjs`.
 
-`actions` in `home.mjs` and `village.mjs` are the places where the player can do something: open the door, use the wardrobe, the rack, or the chest, or feed the wolf. The button only shows while the player stands in the box.
+`actions` in `home.mjs` and `village.mjs` are the places where the player can do something: open the door, use the wardrobe, the rack, or the chest, read the sign, go shopping, or feed the wolf. With `until`, a place is only there below that level. The button only shows while the player stands in the box.
 
 Prices, chances, and how hard each fish is to land are in `src/data/items.ts`. How the line is thrown and pulled in is in `src/game/Fishing.ts`, and the game with the bar in `src/components/FishingGame.tsx`.
 
 The wolf gives coins for fish and sells rods: `src/game/Wolf.ts` moves it on the map, `src/components/WolfPanel.tsx` is what opens.
 
-The bag has 12 slots, the bar at the bottom of the screen 5, the chest 20, and the rack 3, only for rods (`SLOT_COUNT` in `src/data/inventory.ts`). Ten fish of a kind fit into one slot (`stackLimit` in `src/data/items.ts`). Only what lies in the bar can be held. Coins and things are only saved in the browser, by `src/storage/progressStorage.ts`, which also reads the saves from before there were slots.
+The bag has 12 slots, the bar at the bottom of the screen 5, the chest 20, and the rack 3, only for rods (`SLOT_COUNT` in `src/data/inventory.ts`). Ten fish of a kind fit into one slot, and twenty seeds or pieces of the harvest (`stackLimit` in `src/data/items.ts`). Only what lies in the bar can be held. Coins and things are only saved in the browser, by `src/storage/progressStorage.ts`, which also reads the saves from before there were slots.
 
 The small round map in the corner is drawn once for each map from everything that stands on it (`src/game/miniature.ts`). `src/components/MiniMap.tsx` moves it so that the player stays in the middle.
 

@@ -70,7 +70,7 @@ test('the road leads to the village and back, and the land that is still closed 
   await hold(page, 'ArrowDown', ({ y }) => y > 19.6 * CELL);
   await hold(page, 'ArrowLeft', ({ x }) => x < 18 * CELL);
   await page.keyboard.down('ArrowUp');
-  await expect(page.getByText('Lahan ini masih penuh semak. Terbuka di level 2.')).toBeVisible();
+  await expect(page.getByText('Lahan ini masih penuh semak. Baca papannya buat buka kebun.')).toBeVisible();
   await expect.poll(async () => (await player(page)).walking).toBe(false);
   expect((await player(page)).y).toBeGreaterThan(18 * CELL);
   await page.keyboard.up('ArrowUp');

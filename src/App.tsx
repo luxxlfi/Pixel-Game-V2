@@ -7,9 +7,6 @@ import { useCharacterCreator } from './hooks/useCharacterCreator';
 import { useProgress } from './hooks/useProgress';
 import type { WorldSpot } from './game/WorldScene';
 
-/** Every plot starts with the house and the pond. Upgrades will raise its level. */
-const START_LEVEL = 1;
-
 // The world is only loaded when the player goes there.
 const WorldScreen = lazy(() => import('./components/WorldScreen'));
 
@@ -36,7 +33,6 @@ export default function App() {
           <WorldScreen
             appearance={creator.appearance}
             spot={spot.current}
-            plotLevel={START_LEVEL}
             progress={progress}
             actions={progressActions}
             onSpotChange={(place) => { spot.current = place; }}

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { fishFor, getRod, isRod, type FishId, type ItemId, type RodId } from '../data/items';
+import { fishFor, getRod, isFish, isRod, type FishId, type ItemId, type RodId } from '../data/items';
 import type { WorldSpot, WorldScene } from './WorldScene';
 import type { Direction } from '../types/character';
 
@@ -27,8 +27,8 @@ const LINE = 0xf1e6c8;
 /** What the player holds, and what happens at the other end of the line. */
 export class Fishing {
   private rod: RodId | null = null;
-  /** A fish from the bar, held up for everyone to see. */
-  private shown: FishId | null = null;
+  /** Something else from the bar, held up for everyone to see. */
+  private shown: Exclude<ItemId, RodId> | null = null;
   private stage: FishingStage = 'ready';
   private clock = 0;
   private wait = 0;
@@ -42,7 +42,7 @@ export class Fishing {
   private readonly mark: Phaser.GameObjects.Sprite;
   private readonly shadow: Phaser.GameObjects.Sprite;
   private readonly prize: Phaser.GameObjects.Image;
-  private readonly heldFish: Phaser.GameObjects.Image;
+  private readonly heldThing: Phaser.GameObjects.Image;
   private readonly line: Phaser.GameObjects.Graphics;
 
   constructor(private readonly scene: WorldScene, private readonly options: FishingOptions) {
@@ -52,7 +52,7 @@ export class Fishing {
     this.mark = scene.addSprite('bite-mark', 0, 0).play('bite-mark').setVisible(false);
     this.shadow = scene.addSprite('fish-0', 0, 0).setDepth(-1.4).setVisible(false);
     this.prize = scene.add.image(0, 0, 'item-mujair').setVisible(false);
-    this.heldFish = scene.add.image(0, 0, 'item-mujair').setVisible(false);
+    this.heldThing = scene.add.image(0, 0, 'item-mujair').setVisible(false);
     this.line = scene.add.graphics();
   }
 
@@ -74,7 +74,9 @@ export class Fishing {
     if (rod !== this.rod && !this.busy) this.reelIn();
     this.rod = rod;
     this.shown = item !== null && !isRod(item) ? item : null;
-    if (this.shown) this.heldFish.setTexture(`item-${this.shown}`);
+    if (!this.shown) return;
+    if (isFish(this.shown)) this.heldThing.setTexture(`item-${this.shown}`).setOrigin(0.5);
+    else this.heldThing.setTexture('crops', `held-${this.shown}-0`).setOrigin(0.5);
   }
 
   /** Throws the line towards a spot. Returns where the player looks then, or null if there is no water within reach. */
@@ -118,7 +120,7 @@ export class Fishing {
     this.play(hero);
     this.line.clear();
     this.rodImage.setVisible(this.rod !== null);
-    this.heldFish.setVisible(this.shown !== null).setPosition(hand.x, hand.y).setDepth(hero.depth + 0.02);
+    this.heldThing.setVisible(this.shown !== null).setPosition(hand.x, hand.y).setDepth(hero.depth + 0.02);
     // A few pixels of the hand lie over the thing, so that the player really holds it.
     const [left, top] = [hand.x - hero.x + hero.displayOriginX - 3, hand.y - hero.y + hero.displayOriginY - 2];
     this.fingers.setTexture('player', hero.frame.name).setDisplayOrigin(hero.displayOriginX, hero.displayOriginY).setPosition(hero.x, hero.y).setDepth(hero.depth + 0.03).setCrop(left, top, 7, 5).setVisible(this.rod !== null || this.shown !== null);

@@ -34,9 +34,11 @@ export function moveMiniMap(element: HTMLElement | null, { x, y }: { x: number; 
 export function MiniMap({ map, picture, ref }: MiniMapProps) {
   const { width, height, house, exits, things } = worldMaps[map];
   const wolf = things.find(([name]) => name === 'wolf');
+  const seller = things.find(([name]) => name === 'seller-front');
   const marks: [PixelIconName, number, number][] = [
     ...(house ? [['home', house.x, house.y - 200] as [PixelIconName, number, number]] : []),
     ...(wolf ? [['paw', wolf[1], wolf[2] - 40] as [PixelIconName, number, number]] : []),
+    ...(seller ? [['basket', seller[1], seller[2] - 40] as [PixelIconName, number, number]] : []),
     ...exits.map(({ to, box: [left, top, wide, high] }): [PixelIconName, number, number] => [to === 'plot' ? 'home' : 'down', left + wide / 2, Math.min(Math.max(top + high / 2, 0), height)]),
   ];
   const size: CSSProperties = { width: width / SCALE, height: height / SCALE };

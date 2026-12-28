@@ -1,15 +1,22 @@
 import { accepts, addItem, ALL_PLACES, CARRIED, emptySlots, rodsIn, settle, type Inventory, type Place, type Slots } from '../data/inventory';
+import { GARDEN_LEVEL, newFarm, normalizeFarm, type Farm } from '../data/farm';
 import { FISH, FIRST_ROD, isItem, isRod, RODS, stackLimit } from '../data/items';
 
 /** What the player owns. Everything that reads or writes it goes through this file, so that it can move to a server later. */
 export interface Progress extends Inventory {
   coins: number;
+  /** The level of the plot, which decides how much of its land is open. */
+  level: number;
+  /** The cells of the garden that are tilled, and what grows there. */
+  farm: Farm;
 }
 
 export const PROGRESS_KEY = 'pixel-world:progress';
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 5;
+/** The highest level that a plot can have. */
+const MAX_LEVEL = GARDEN_LEVEL;
 
-const nothing = (): Progress => ({ coins: 0, bag: emptySlots('bag'), bar: emptySlots('bar'), chest: emptySlots('chest'), rack: emptySlots('rack'), hand: null });
+const nothing = (): Progress => ({ coins: 0, level: 1, farm: {}, bag: emptySlots('bag'), bar: emptySlots('bar'), chest: emptySlots('chest'), rack: emptySlots('rack'), hand: null });
 const withFirstRod = (progress: Progress) => addItem(progress, { id: FIRST_ROD, count: 1 }, ['rack']).places;
 export const newProgress = (): Progress => withFirstRod(nothing());
 
@@ -60,7 +67,9 @@ function normalizeProgress(value: unknown): Progress {
   const listed = Array.isArray(rack) && rack.some((id) => typeof id === 'string');
   progress = { ...progress, rack: readSlots('rack', listed ? RODS.map(({ id }) => (rack.includes(id) ? { id, count: 1 } : null)) : rack) };
   // The first rod is on the rack if it is nowhere else, as for a new player.
-  return left.has(FIRST_ROD) ? withFirstRod(progress) : progress;
+  if (left.has(FIRST_ROD)) progress = withFirstRod(progress);
+  const level = Math.max(1, Math.min(MAX_LEVEL, wholeNumber(saved.level)));
+  return { ...progress, level, farm: level < GARDEN_LEVEL ? {} : saved.farm ? normalizeFarm(saved.farm) : newFarm() };
 }
 
 export function readProgress(): Progress {

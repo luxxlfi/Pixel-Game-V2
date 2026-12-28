@@ -1,3 +1,5 @@
+import { cropOfSeed, getCrop, isCrop, isSeed, type CropId, type SeedId } from './farm';
+
 const pictureUrls = import.meta.glob('../../assets/items/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
 export type RodId = 'rod-wood' | 'rod-bamboo' | 'rod-steel';
@@ -49,14 +51,18 @@ export const FISH: Fish[] = [
   { id: 'koi', label: 'Koi Emas', price: 150, chance: 2, rare: true, hits: 4, width: 0.16, speed: 1.15 },
 ];
 
-export type ItemId = RodId | FishId;
+/** What was harvested has the name of its plant. */
+export type ItemId = RodId | FishId | SeedId | CropId;
 export const isRod = (id: ItemId): id is RodId => RODS.some((rod) => rod.id === id);
+export const isFish = (id: ItemId): id is FishId => FISH.some((fish) => fish.id === id);
 export const getRod = (id: RodId) => RODS.find((rod) => rod.id === id)!;
 export const getFish = (id: FishId) => FISH.find((fish) => fish.id === id)!;
-export const labelOf = (id: ItemId) => (isRod(id) ? getRod(id) : getFish(id)).label;
-export const isItem = (id: unknown): id is ItemId => [...RODS, ...FISH].some((item) => item.id === id);
+export const labelOf = (id: ItemId) => (isSeed(id) ? `Bibit ${cropOfSeed(id).label}` : isCrop(id) ? getCrop(id).produce : (isRod(id) ? getRod(id) : getFish(id)).label);
+export const isItem = (id: unknown): id is ItemId => [...RODS, ...FISH].some((item) => item.id === id) || isCrop(id) || isSeed(id);
+/** Coins for one piece, from the wolf or in the shop. */
+export const priceOf = (id: FishId | CropId) => (isCrop(id) ? getCrop(id) : getFish(id)).price;
 /** How many of an item fit into one slot. */
-export const stackLimit = (id: ItemId) => (isRod(id) ? 1 : 10);
+export const stackLimit = (id: ItemId) => (isRod(id) ? 1 : isFish(id) ? 10 : 20);
 
 /** Which fish bites. roll: a number from 0 to 1. */
 export function fishFor(rod: RodId, roll = Math.random()): FishId {

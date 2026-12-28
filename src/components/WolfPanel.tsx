@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { playSound } from '../audio/sound';
 import { countItem, hasRoom, RODS_FIRST } from '../data/inventory';
 import { FISH, itemPictureUrl, RODS, type FishId } from '../data/items';
-import { ownedRods, worthOfFish, type ProgressActions } from '../hooks/useProgress';
+import { ownedRods, worthOf, type ProgressActions } from '../hooks/useProgress';
 import type { Progress } from '../storage/progressStorage';
 import { PixelIcon } from './PixelIcon';
 import { WolfPortrait, type Meal } from './WolfPortrait';
@@ -54,7 +54,7 @@ export function WolfPanel({ progress, actions, onFed, onClose }: WolfPanelProps)
               </li>
             ))}
           </ul>
-          {fish.length > 0 && <button type="button" className="button green shop-all" onClick={() => { actions.sellAll(); eat(fish[0].id, worthOfFish(progress)); }}>Kasih semua<Price coins={worthOfFish(progress)} /></button>}
+          {fish.length > 0 && <button type="button" className="button green shop-all" onClick={() => { actions.sellAll('fish'); eat(fish[0].id, worthOf(progress, FISH)); }}>Kasih semua<Price coins={worthOf(progress, FISH)} /></button>}
         </>
       ) : (
         <ul className="item-list">

@@ -12,7 +12,7 @@ import { drawWaves } from './waves.mjs';
 const FOLDER = 'assets/world';
 /** Size of the squares in which the map remembers where nobody can walk. */
 const STEP = 8;
-const sprites = Object.assign({}, ...['trees', 'plants', 'cabin', 'cottage', 'farm', 'garden', 'river', 'house', 'fishing', 'wolf', 'shop', 'smithy'].map((group) => JSON.parse(fs.readFileSync(`${FOLDER}/${group}.json`, 'utf8'))));
+const sprites = Object.assign({}, ...['trees', 'plants', 'cabin', 'cottage', 'farm', 'garden', 'river', 'house', 'fishing', 'wolf', 'shop', 'smithy', 'crops'].map((group) => JSON.parse(fs.readFileSync(`${FOLDER}/${group}.json`, 'utf8'))));
 
 function buildMap(mapName, layout) {
   const { CELL, COLUMNS, ROWS } = layout;
@@ -180,6 +180,7 @@ function buildMap(mapName, layout) {
     house,
     actions: [...layout.actions.map(({ box, ...rest }) => ({ box: pixels(box), ...rest })), ...(cabin ? layout.house.actions.map(({ box, ...rest }) => ({ box: moved(box), ...rest })) : [])],
     notices: layout.notices.map(({ box, text }) => ({ box: pixels(box), text })),
+    field: layout.field && pixels(layout.field),
     areas: layout.areas.map(({ box, level, text, cover }) => ({ box: pixels(box), level, text, cover: cover.map(([name, x, y]) => [name, ...pixels([x, y])]).sort((a, b) => a[2] - b[2]) })),
   };
   fs.writeFileSync(`${FOLDER}/${mapName}.json`, `{\n${[

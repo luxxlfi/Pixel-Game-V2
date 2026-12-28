@@ -2,6 +2,7 @@ import animals from '../../assets/world/animals.json';
 import cabin from '../../assets/world/cabin.json';
 import cottage from '../../assets/world/cottage.json';
 import farm from '../../assets/world/farm.json';
+import crops from '../../assets/world/crops.json';
 import fishing from '../../assets/world/fishing.json';
 import garden from '../../assets/world/garden.json';
 import home from '../../assets/world/home.json';
@@ -52,9 +53,11 @@ export interface Passage {
 
 /** Something the player can do in a part of the map. */
 export interface WorldAction {
-  kind: 'door' | 'wardrobe' | 'rack' | 'chest' | 'wolf';
+  kind: 'door' | 'wardrobe' | 'rack' | 'chest' | 'wolf' | 'land' | 'shop';
   box: Box;
   label: string;
+  /** Only there while the plot is below this level. */
+  until?: number;
 }
 
 /** The house of the player, which is drawn by House.ts. Its furniture is among the things of the map. */
@@ -94,6 +97,8 @@ export interface WorldMap {
   /** Messages that show while the player is in a box. */
   notices: { box: Box; text: string }[];
   areas: LandArea[];
+  /** The upper left corner of the garden, or null on a map without one. */
+  field: Point | null;
   /** Width of the squares in solid. */
   step: number;
   /** Name of a sprite and the spot where it stands, from the top of the map to the bottom. */
@@ -113,7 +118,7 @@ export interface WorldMap {
 
 export const worldMaps = { plot, village } as unknown as Record<MapName, WorldMap>;
 /** The sprites in every picture file of assets/world. */
-export const spriteGroups = { trees, plants, cabin, cottage, farm, garden, river, 'plot-water': plotWater, house, home, fishing, animals, wolf, shop, smithy } as unknown as Record<string, Record<string, WorldSprite>>;
+export const spriteGroups = { trees, plants, cabin, cottage, farm, garden, river, 'plot-water': plotWater, house, home, fishing, animals, wolf, shop, smithy, crops } as unknown as Record<string, Record<string, WorldSprite>>;
 
 export function worldPictureUrl(name: string): string {
   const url = pictureUrls[`../../assets/world/${name}.png`];

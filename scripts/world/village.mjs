@@ -23,10 +23,11 @@ export const paths = [
 
 /** Tilled earth: x, y, width, height. */
 export const fields = [[18.2, 33.5, 5, 8.2], [25.8, 33.5, 5, 8.2], [48.6, 9.7, 4.6, 5.4]];
+/** Rows of plants on them: x, y, how many next to each other, and what grows in every row. */
 const rows = [
-  [18.7, 34.4, 5, ['corn', 'corn', 'tomato', 'tomato', 'cabbage', 'carrot', 'lettuce', 'beet']],
-  [26.3, 34.4, 5, ['sunflower', 'wheat', 'wheat', 'wheat', 'pumpkin', 'cabbage', 'carrot', 'pumpkin']],
-  [49.1, 10.8, 4, ['wheat', 'wheat', 'wheat', 'wheat', 'wheat']],
+  [18.7, 34.35, 5, ['corn', 'corn', 'zucchini', 'zucchini', 'broccoli', 'carrot', 'radish', 'radish']],
+  [26.3, 34.35, 5, ['sunflower', 'sunflower', 'corn', 'pineapple', 'pineapple', 'melon', 'melon', 'broccoli']],
+  [49.2, 10.8, 4, ['corn', 'corn', 'corn', 'corn', 'corn']],
 ];
 
 /** Small flowers in the grass: x, y, radius x, radius y, colours. */
@@ -86,8 +87,8 @@ export const butterflies = [
 /** In front of the door of the cabin. Players start on their plot, this is only used without a known spot. */
 export const start = { x: 24.3, y: 15.9 };
 
-/** Rows of a crop with a plant in every cell. */
-export const crops = rows.flatMap(([left, top, count, kinds]) => kinds.flatMap((kind, row) => Array.from({ length: count }, (_, column) => [`${kind}-${1 + ((row + column) % 2)}`, left + column, top + row])));
+/** A plant in every cell. Most of them are ripe, and every fifth is still growing. */
+export const crops = rows.flatMap(([left, top, count, kinds]) => kinds.flatMap((kind, row) => Array.from({ length: count }, (_, column) => [`${kind}-${(row * 3 + column) % 5 === 2 ? 1 : 2}`, left + column, top + row])));
 
 /** A fence around a rectangle of cells, with an opening of one cell in its upper side. */
 export function fenceAround(left, top, columns, rows, opening) {
@@ -115,17 +116,19 @@ export const laterPaths = [{ points: [[36.4, -1], [36.5, 6], [36.6, 13], [36.9, 
 /** Walking into the box of an exit leads to a spot on another map. */
 export const exits = [{ box: [34.8, 0, 3.2, 2.7], to: 'plot', arrive: [27, 42.9], facing: 'back' }];
 export const [jetties, walls, notices, areas] = [[], [], [], []];
-export const waves = null;
+export const [waves, field] = [null, null];
 export const fish = [];
 /**
  * The houses of the smith and the grocer took the place of two older ones. Plants and trees are still placed around the
  * older ones and what stood in front of them, so that they stay where they always were. After that these go.
  */
 export const formerSprites = { cottage: {frames: [[0, 0, 472, 472]], solid: [[-217, -164, 300, 150], [83, -164, 136, 136]], shadow: []} };
-export const removed = [['cabin', 23.5, 14.5], ['cottage', 42.5, 14.5], ['bush-3', 36.8, 14.6], ['flower-box', 38.9, 14.9], ['pot-blue', 40.4, 14.95], ['pot-pink', 43.4, 14.95], ['flower-box', 45.1, 14.7], ['bench', 44.4, 17.3]];
+export const removed = [['cabin', 23.5, 14.5], ['cottage', 42.5, 14.5], ['bush-3', 36.8, 14.6], ['flower-box', 38.9, 14.9], ['pot-blue', 40.4, 14.95], ['pot-pink', 43.4, 14.95], ['flower-box', 45.1, 14.7], ['bench', 44.4, 17.3], ['mailbox', 40.1, 17], ['watering-can', 38.1, 15.9]];
 const newHouses = [['smithy', 24.3, 14.5], ['shop', 41.3, 14.5], ['wagon', 45.7, 18.4]];
+/** The woman who trades for the shop, and what she sells. */
+const market = [['seller-front', 41.1, 16.5], ['crate-pineapple', 39.75, 15.95], ['crate-melon', 38.7, 16], ['crate-zucchini', 38.5, 16.75], ['crate-broccoli', 39.45, 16.7], ['crate-champignon', 47.1, 19.15], ['crate-shiitake', 48, 18.95]];
 /** The wolf that gives coins for fish. Like the houses it is placed after everything else. */
-export const laterThings = [...newHouses, ['wolf', 43.2, 25.3], ['coin-crate', 44.75, 25.35], ['fish-sign', 46.35, 25.2]];
+export const laterThings = [...newHouses, ...market, ['wolf', 43.2, 25.3], ['coin-crate', 44.75, 25.35], ['fish-sign', 46.35, 25.2]];
 /** What the player can do in the box: kind, and what the button says. */
-export const actions = [{ kind: 'wolf', box: [42.1, 24.6, 3.8, 2.4], label: 'Kasih makan serigala' }];
+export const actions = [{ kind: 'wolf', box: [42.1, 24.6, 3.8, 2.4], label: 'Kasih makan serigala' }, { kind: 'shop', box: [39.4, 16, 3.4, 2.3], label: 'Belanja di toko' }];
 export const house = null;

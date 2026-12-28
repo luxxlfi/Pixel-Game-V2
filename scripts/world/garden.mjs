@@ -1,5 +1,5 @@
-/** Crops, fences, scarecrows and the market. Draws assets/world/garden.png and garden.json. */
-import { NATURE_LINE, Sprite, THING_LINE, bark, leafBunch, noise, ramps, random, tone, tuft } from './kit.mjs';
+/** Fences, scarecrows and the market. Draws assets/world/garden.png and garden.json. */
+import { Sprite, THING_LINE, bark, noise, ramps, random, tone, tuft } from './kit.mjs';
 import { saveGroup } from './atlas.mjs';
 
 const cabbageLeaf = ['#1d4238', '#34694c', '#54905a', '#83b56f', '#b4d68f', '#e2f0bd'];
@@ -8,7 +8,6 @@ const straw = ['#68421a', '#946321', '#bf8b30', '#dfb14a', '#f3d26e', '#fceba2']
 const wicker = ['#4a2a1a', '#744822', '#9c6a30', '#bf8b45', '#dbb063', '#f0d18c'];
 const burlap = ['#5b3f28', '#86643f', '#b08c5b', '#cfad77', '#e6cb98', '#f4e2ba'];
 const crust = ['#582c16', '#874c20', '#b57434', '#d89a50', '#edc17b', '#fae3b2'];
-const beetRoot = ['#380f2a', '#621b43', '#902c5f', '#b9487b', '#da7c9f', '#f2b4c8'];
 const denim = ['#1d2b45', '#2c4468', '#41618a', '#5d80a6', '#86a5c1', '#b4cbdb'];
 const eggplant = ['#1f1430', '#352049', '#4f3168', '#6e4a88', '#9673aa', '#c4a8cd'];
 const { PI, sin, cos, abs, min, max, floor, round, hypot, sqrt } = Math;
@@ -290,209 +289,7 @@ export function sack(sprite, x, y, width, height, things) {
   });
 }
 
-// ---------------------------------------------------------------- crops
-
-const crop = (name, sprite, radius) => ({ name, sprite, foot: [sprite.width / 2, sprite.height - 1], shadow: [[3, -2, radius, max(4, radius * 0.36)]] });
-
-function carrotPlant(seed) {
-  const sprite = new Sprite(50, 46);
-  const next = random(seed);
-  const lean = seed % 2 ? 0.1 : -0.12;
-  for (const [turn, length, main] of [[-0.75, 22, 1], [0.8, 21, 1], [0.08, 28, 1], [-1.2, 16, 2], [1.22, 15, 2], [-0.34, 25, 3], [0.48, 23, 3]]) {
-    frond(sprite, 24, 36, -PI / 2 + turn + lean + (next() - 0.5) * 0.22, length + next() * 3, main, { bend: turn * 0.28 });
-  }
-  piece(sprite, ramps.orange[0], (part) => {
-    part.ellipse(24, 40, 8, 6.5, (x, y, u, v) => {
-      if (y > 43) return null;
-      if ((y === 40 && u > -0.1) || (y === 42 && u < 0.2 && u > -0.5)) return ramps.orange[1];
-      return u + v < -0.75 ? ramps.orange[5] : tone(ramps.orange, 0.62 - 0.3 * u - 0.14 * v);
-    });
-  });
-  for (const [dx, shade] of [[-3, 4], [-1, 5], [0, 3], [1, 5], [3, 2]]) sprite.stroke([[24 + dx * 0.6, 36], [24 + dx, 31]], 1.4, ramps.leaf[shade]);
-  return sprite;
-}
-
-function cabbagePlant(seed) {
-  const sprite = new Sprite(48, 40);
-  const next = random(seed);
-  const turn = seed % 2 ? 0.16 : -0.2;
-  const outer = (angle, length, width, main) => leaf(sprite, 24 + cos(angle) * 4, 22 + sin(angle) * 3, angle + turn, length + next() * 2 - 1, width, { ramp: cabbageLeaf, main });
-  for (const [angle, length, width, main] of [[-2.2, 16, 15, 1], [-0.95, 16, 15, 1], [-1.57, 15, 16, 2], [-2.75, 17, 15, 2], [-0.38, 17, 15, 1], [2.8, 17, 14, 2], [0.36, 17, 14, 1]]) outer(angle, length, width, main);
-  for (const [angle, length, width, main] of [[2.2, 13, 14, 2], [0.95, 13, 14, 2], [1.57, 13, 15, 2]]) outer(angle, length, width, main);
-  cabbage(sprite, 24, 20, 11.5);
-  return sprite;
-}
-
-function lettucePlant(seed) {
-  const sprite = new Sprite(42, 34);
-  const next = random(seed);
-  // Curly leaves: a fan of short strokes with a light, wavy edge. The outer ones lie at the back.
-  const curly = (angle, reach, main) => {
-    piece(sprite, lettuceLeaf[0], (part) => {
-      const [x, y] = [21 + cos(angle) * reach, 19 + sin(angle) * reach * 0.72];
-      part.stroke([[21, 21], [x, y]], (t) => 3 + t * 7, (px, py, along, across) => lettuceLeaf[abs(across) < 0.2 ? main + 2 : main]);
-      for (let lobe = -2; lobe <= 2; lobe += 1) {
-        const turn = angle + lobe * 0.62;
-        part.ellipse(x + cos(turn) * 4.6, y + sin(turn) * 3.8, 3, 2.7, (px, py, u, v) => lettuceLeaf[min(5, main + (u + v < 0 ? 2 : u + v < 0.7 ? 1 : 0))]);
-      }
-    });
-  };
-  const start = seed * 0.45;
-  for (let index = 0; index < 8; index += 1) curly(start + PI + (index * PI * 2) / 8, 12.5 + next() * 1.5, sin(start + PI + (index * PI * 2) / 8) > 0.2 ? 2 : 1);
-  for (let index = 0; index < 5; index += 1) curly(start + PI * 0.8 + (index * PI * 2) / 5, 6.5, 2);
-  curly(-2.2, 2.4, 3);
-  curly(0.6, 1.8, 3);
-  return sprite;
-}
-
-function tomatoPlant(seed) {
-  const sprite = new Sprite(46, 62);
-  const next = random(seed);
-  bark(sprite, [[23, 60], [23.5, 3]], 4, { ramp: ramps.plank, seed });
-  const bunches = Array.from({ length: 30 }, (_, index) => {
-    const v = (index + 0.5) / 30;
-    const spread = 7 + sin(PI * min(1, v * 0.9 + 0.12)) * 7.4;
-    return { x: 23 + (next() * 2 - 1) * spread, y: 9 + v * 42 };
-  }).map((bunch) => ({ ...bunch, light: 0.7 - (bunch.x - 23) * 0.02 - (bunch.y - 28) * 0.013 + (next() - 0.5) * 0.25 }));
-  sprite.stroke([[22, 60], [21, 44], [25, 26], [23, 10]], 3, ramps.leaf[2]);
-  bunches.sort((a, b) => a.light - b.light);
-  for (const { x, y, light } of bunches) {
-    const main = 2 + floor(max(0, min(0.99, light)) * 4);
-    leafBunch(sprite, x, y, 6.2 + next() * 1.4, next() * 6, [ramps.leaf[max(0, main - 2)], ramps.leaf[main - 1], ramps.leaf[main], ramps.leaf[min(6, main + 1)]], 5);
-  }
-  const fruit = seed % 2 ? [[14, 21, 4.6], [31, 27, 5], [19, 35, 5.4], [32, 43, 5], [14, 48, 4.8]] : [[30, 18, 4.6], [15, 28, 5], [28, 34, 5.4], [16, 44, 5.2], [33, 48, 4.6]];
-  for (const [x, y, radius] of fruit) tomato(sprite, x, y, radius);
-  sprite.rect(22, 3, 3, 5, (x) => ramps.plank[x === 22 ? 5 : x === 23 ? 4 : 2]);
-  sprite.outline(NATURE_LINE);
-  return sprite;
-}
-
-/** A long leaf of corn: up and out, then hanging down to its tip. */
-function blade(sprite, x, y, side, reach, rise, main, width = 8) {
-  piece(sprite, ramps.leaf[0], (part) => {
-    part.stroke([[x, y], [x + side * reach * 0.4, y - rise * 0.85], [x + side * reach * 0.78, y - rise * 0.8], [x + side * reach, y - rise * 0.2]], (t) => 1 + (width - 1) * sin(PI * min(1, 0.22 + t * 0.78)), (px, py, along, across) => ramps.leaf[min(6, main + (abs(across) < 0.2 ? 2 : across * side < 0 ? 1 : 0))]);
-  });
-}
-
-function cornPlant(seed) {
-  const sprite = new Sprite(46, 94);
-  const side = seed % 2 ? 1 : -1;
-  for (const [lean, height] of [[-10, 12], [10, 11], [-5, 17], [5, 16], [0, 19]]) {
-    sprite.stroke([[23, 24], [23 + lean * 0.5, 24 - height * 0.7], [23 + lean, 24 - height + 2]], 2.6, (x, y, along) => straw[(floor(along * height) % 3 ? 3 : 2) + (lean < 0 ? 1 : 0)]);
-  }
-  blade(sprite, 23, 50, side, 21, 17, 1);
-  blade(sprite, 23, 74, -side, 21, 16, 1);
-  piece(sprite, ramps.leaf[0], (part) => {
-    part.stroke([[23, 91], [22.5, 60], [23, 22]], (t) => 6.5 - t * 2.4, (x, y, along, across) => ramps.leaf[y % 14 === 0 ? 2 : across < -0.2 ? 5 : across < 0.5 ? 4 : 3]);
-  });
-  blade(sprite, 23, 40, -side, 21, 15, 3);
-  blade(sprite, 23, 86, side, 21, 17, 3);
-  blade(sprite, 23, 91, -side, 19, 12, 3);
-  cob(sprite, 23 + side * 3, 64, -PI / 2 + side * 0.34, 25, 11);
-  cob(sprite, 23 - side * 3, 72, -PI / 2 - side * 0.42, 21, 10);
-  sprite.outline(NATURE_LINE);
-  return sprite;
-}
-
-function wheatPlant(seed) {
-  const sprite = new Sprite(50, 68);
-  const next = random(seed);
-  // An ear: pairs of plump grains, each with a dark lower edge, and a few long hairs at the top.
-  const ear = (x, y, lean, shade) => piece(sprite, straw[1], (part) => {
-    for (const turn of [-0.3, 0, 0.3]) part.stroke([[x + lean * 3, y - 6], [x + lean * 5 + turn * 12, y - 12]], 1, straw[shade + 1]);
-    for (let row = 0; row < 5; row += 1) {
-      const [cx, cy] = [x + lean * (4 - row), y + row * 4.4 - 7];
-      const width = row === 0 ? 1.6 : 3.2;
-      for (const side of [-1, 1]) {
-        part.stroke([[cx + side * 0.6, cy + 4.4], [cx + side * width, cy]], 4.2, straw[max(0, shade - 2)]);
-        part.stroke([[cx + side * 0.8, cy + 3], [cx + side * width, cy]], 2.6, straw[min(5, shade + (side < 0 ? 1 : 0))]);
-      }
-    }
-  });
-  const row = (places, top, shade) => {
-    const stems = places.map((x) => ({ x: x + next() * 2 - 1, y: top + next() * 9, lean: next() - 0.5 }));
-    for (const { x, y, lean } of stems) sprite.stroke([[x - lean * 3, 66], [x - lean, 48], [x, y + 8]], 2.2, (px, py, along, across) => straw[max(1, shade - (across > 0 ? 1 : 0) - (py > 58 ? 1 : 0))]);
-    for (const { x, y, lean } of stems) ear(x, y, lean, shade);
-  };
-  row([7, 15, 24, 33, 42], 16, 3);
-  for (let index = 0; index < 11; index += 1) sprite.stroke([[4 + index * 4.2, 66], [5 + index * 4, 34]], 2, straw[1 + (index % 2)]);
-  row([11, 20, 29, 38], 24, 3);
-  row([5, 15, 25, 35, 45], 31, 4);
-  // Long leaves between the stems.
-  for (const [x, dx] of [[8, -5], [19, 6], [30, -6], [41, 5]]) sprite.stroke([[x, 66], [x + dx * 0.3, 55], [x + dx, 49]], (t) => 3 - t * 2, (px, py, along) => straw[along < 0.4 ? 2 : 4]);
-  sprite.outline(straw[0]);
-  return sprite;
-}
-
-/** A broad leaf with five round corners and light veins. */
-function broadLeaf(sprite, x, y, size, main) {
-  const corners = [-2.9, -2.25, -1.57, -0.9, -0.25].map((turn) => [x + cos(turn) * size * 0.62, y + sin(turn) * size * 0.62]);
-  piece(sprite, ramps.leaf[max(0, main - 2)], (part) => {
-    for (const [cx, cy] of [[x, y], ...corners]) part.ellipse(cx, cy, size * 0.42, size * 0.4, (px, py, u, v) => ramps.leaf[main + (u + v < 0.2 ? 1 : 0)]);
-    for (const [cx, cy] of corners) part.stroke([[x, y + size * 0.3], [cx, cy]], 1.2, ramps.leaf[min(6, main + 2)]);
-  });
-}
-
-function pumpkinPlant(seed) {
-  const sprite = new Sprite(56, 46);
-  const flip = seed % 2 ? 1 : -1;
-  const at = (x) => 28 + flip * x;
-  for (const [x, y, size, main] of [[1, 14, 12, 1], [-12, 19, 13, 2], [12, 20, 12, 2]]) broadLeaf(sprite, at(x), y, size, main);
-  pumpkin(sprite, at(1), 29, 17, 13.5);
-  sprite.stroke([[at(1), 14], [at(-7), 9], [at(-14), 15], [at(-18), 30]], 1.6, ramps.leaf[5]);
-  broadLeaf(sprite, at(-16), 41, 8, 3);
-  broadLeaf(sprite, at(18), 41, 6.5, 3);
-  sprite.outline(NATURE_LINE);
-  return sprite;
-}
-
-function beetPlant(seed) {
-  const sprite = new Sprite(46, 42);
-  const next = random(seed);
-  const lean = seed % 2 ? 0.08 : -0.1;
-  for (const [turn, length, width, main] of [[-0.42, 23, 10, 2], [0.5, 22, 10, 2], [-1.15, 17, 9, 3], [1.15, 16, 9, 2], [-0.72, 19, 9, 4], [0.78, 17, 9, 3], [0.04, 23, 11, 4]]) {
-    leaf(sprite, 23, 32, -PI / 2 + turn + lean + (next() - 0.5) * 0.16, length + next() * 2, width, { main, bend: turn * 0.3, vein: beetRoot[3], line: ramps.leaf[1] });
-  }
-  piece(sprite, beetRoot[0], (part) => {
-    part.ellipse(23, 35, 9.5, 7.5, (x, y, u, v) => {
-      if (y > 39) return null;
-      return u + v < -0.78 ? beetRoot[5] : tone(beetRoot, 0.6 - 0.28 * u - 0.22 * v);
-    });
-  });
-  for (const dx of [-3, 0, 3]) sprite.stroke([[23 + dx * 0.6, 31], [23 + dx, 25]], 1.8, beetRoot[4]);
-  sprite.outline(NATURE_LINE);
-  return sprite;
-}
-
-function sunflower(seed) {
-  const sprite = new Sprite(46, 102);
-  const flip = seed % 2 ? 1 : -1;
-  piece(sprite, ramps.leaf[0], (part) => {
-    part.stroke([[23, 99], [23 - flip, 70], [23 + flip * 1.5, 45], [23, 26]], 4.6, (x, y, along, across) => ramps.leaf[across < -0.2 ? 5 : across < 0.4 ? 4 : 3]);
-  });
-  for (const [side, y, length, width, main] of [[-1, 56, 19, 12, 2], [1, 63, 20, 13, 3], [-1, 78, 21, 14, 3], [1, 86, 19, 12, 3]]) leaf(sprite, 23 + side * flip, y, -PI / 2 + side * flip * 0.95, length, width, { main, bend: side * flip * 0.55 });
-  const [cx, cy] = [23, 22];
-  const petals = (count, reach, shade, shift) => {
-    for (let index = 0; index < count; index += 1) {
-      const turn = shift + (index * 2 * PI) / count;
-      const bright = cos(turn - PI * 1.25) > 0.1 ? 1 : 0;
-      leaf(sprite, cx + cos(turn) * 6, cy + sin(turn) * 6, turn, reach - 6, 7, { ramp: ramps.yellow, main: shade + bright, line: ramps.yellow[1], vein: ramps.yellow[shade + bright] });
-    }
-  };
-  petals(13, 20.5, 2, 0.2);
-  petals(11, 17.5, 3, 0.45);
-  piece(sprite, ramps.bark[0], (part) => {
-    part.ellipse(cx, cy, 8, 7.6, (x, y, u, v) => {
-      const reach = hypot(u, v);
-      if (reach < 0.42) return (x + y) % 2 ? ramps.bark[1] : ramps.bark[2];
-      return tone(ramps.beam, 0.5 - 0.3 * (u + v) * 0.7 - ((x + y) % 2 ? 0.22 : 0));
-    });
-  });
-  sprite.outline(NATURE_LINE);
-  return sprite;
-}
-
-// ---------------------------------------------------------------- fences, walls and hedges
+// ---------------------------------------------------------------- fences
 
 const CELL = 48;
 
@@ -570,119 +367,6 @@ function fenceSide() {
   tuft(sprite, 5, foot + 1, { seed: 3, blades: 5, height: 8, spread: 8 });
   tuft(sprite, 14, foot + 1, { seed: 8, blades: 4, height: 6, spread: 6 });
   return { sprite, foot: [9, foot] };
-}
-
-function fenceGate() {
-  const sprite = new Sprite(96, 60);
-  for (const y of [20, 40]) board(sprite, 14, y, 68, 6, { seed: y, base: 0.44 });
-  for (let step = 0; step < 34; step += 1) board(sprite, 15 + step * 2, 41 - round(step * 0.56), 2, 5, { base: 0.36, seed: 3, line: ramps.beam[1] });
-  for (let index = 0; index < 6; index += 1) {
-    const [x, top] = [15 + index * 11.4, 13 - round(sin((index / 5) * PI) * 5)];
-    board(sprite, round(x), top, 9, 53 - top, { seed: index + 20, base: 0.6 });
-    // Rounded tops.
-    for (const dx of [0, 8]) sprite.set(round(x) + dx, top, ramps.beam[0]);
-    sprite.rect(round(x), top - 1, 2, 1, () => null);
-    for (const y of [23, 43]) sprite.set(round(x) + 4, y, ramps.beam[0]);
-  }
-  for (const [x, seed] of [[7, 7], [89, 12]]) post(sprite, x, 2, 56, 12, seed);
-  for (const y of [22, 42]) piece(sprite, ramps.metal[0], (part) => part.rect(8, y, 14, 3, (x, py) => ramps.metal[py === y ? 4 : 2]));
-  piece(sprite, ramps.metal[0], (part) => part.rect(75, 29, 11, 4, (x, py) => ramps.metal[py < 31 ? 4 : 2]));
-  for (const [x, seed] of [[3, 2], [13, 5], [85, 7], [93, 9]]) tuft(sprite, x, 58, { seed, blades: 4, height: 7, spread: 7 });
-  return sprite;
-}
-
-/** One stone of a wall. */
-function stone(sprite, x, y, width, height, seed, base = 0.52) {
-  const grain = noise(seed);
-  piece(sprite, ramps.rock[0], (part) => {
-    part.rect(x, y, width, height, (px, py, u, v) => {
-      const [a, b] = [abs(u * 2 - 1), abs(v * 2 - 1)];
-      if (a ** 5 + b ** 5 > 1.02) return null;
-      const edge = v < 0.24 ? 0.2 : v > 0.82 ? -0.2 : 0;
-      return tone(ramps.rock, base + 0.06 - (u - 0.5) * 0.2 + edge + (grain(px / 5, py / 4) - 0.5) * 0.3);
-    });
-  });
-}
-
-/** A cushion of moss, lighter at the top. */
-function moss(sprite, x, y, size) {
-  piece(sprite, ramps.leaf[1], (part) => {
-    for (const [dx, dy, radius] of [[-0.6, 0, 0.3], [0.62, -0.05, 0.26], [-0.1, 0.05, 0.36], [0.28, 0.12, 0.28]]) part.ellipse(x + dx * size, y + dy * size, max(1.6, radius * size), max(1.4, radius * size * 0.8), (px, py, u, v) => ramps.leaf[u + v < -0.2 ? 5 : v < 0.3 ? 4 : 3]);
-  });
-}
-
-/** x, y, width and height of the stones in one cell, the lower rows first. */
-const WALL = [[-6, 33, 17, 11], [12, 34, 13, 10], [26, 33, 15, 11], [2, 22, 15, 11], [18, 23, 18, 11], [37, 22, 12, 11], [-4, 12, 14, 11], [11, 12, 17, 11], [29, 13, 14, 10]];
-const CAPS = [[0, 2, 18, 11], [19, 3, 13, 10], [33, 2, 14, 11]];
-
-function stoneWall(end) {
-  return cell(48, end, (wide, from, to) => {
-    const middle = CELL * 1.5;
-    const inside = (x, width) => (end === 'left' ? x + width > middle : end === 'right' ? x < middle : true);
-    const span = [max(0, end === 'left' ? middle : from), min(wide.width, end === 'right' ? middle : to)];
-    wide.rect(span[0], 8, span[1] - span[0], 36, ramps.rock[0]);
-    for (const [stones, base] of [[WALL, 0.46], [CAPS, 0.68]]) {
-      for (const shift of [-CELL, 0, CELL, CELL * 2]) {
-        stones.forEach(([x, y, width, height], index) => {
-          if (inside(x + shift, width)) stone(wide, x + shift, y, width, height, index + 30, base + (index % 3) * 0.04);
-        });
-        if (base < 0.6) continue;
-        // Moss hangs over the edge of the top stones and sits in a joint lower down.
-        for (const [x, y, size] of [[18, 12, 9], [7, 34, 7]]) if (inside(x + shift - 4, 8)) moss(wide, x + shift, y, size);
-      }
-    }
-    if (end) {
-      // A thicker pillar closes the wall.
-      const left = middle - 11;
-      [[34, 11, 0.44], [23, 11, 0.48], [12, 11, 0.5]].forEach(([y, height, base], index) => {
-        const cut = [9, 13, 8][index];
-        stone(wide, left, y, cut, height, 40 + index, base);
-        stone(wide, left + cut + 1, y, 21 - cut, height, 50 + index, base - 0.04);
-      });
-      stone(wide, left - 2, 1, 26, 11, 60, 0.72);
-    }
-    wide.outline(NATURE_LINE);
-    for (const shift of [0, CELL, CELL * 2]) if (inside(shift + 14, 12)) tuft(wide, shift + 24, 47, { seed: 6, blades: 9, height: 7, spread: 22 });
-  });
-}
-
-const HEDGE_FLOWERS = [[8, 21], [21, 13], [28, 30], [40, 20], [14, 37], [41, 40]];
-
-/** A small white flower with a yellow middle. */
-function blossom(sprite, x, y) {
-  piece(sprite, ramps.leaf[1], (part) => {
-    for (const [dx, dy, shade] of [[-1, -1, 5], [0, -1, 5], [1, -1, 5], [-1, 0, 5], [1, 0, 4], [-1, 1, 4], [0, 1, 4], [1, 1, 3]]) part.set(x + dx, y + dy, ramps.cream[shade]);
-    part.set(x, y, ramps.yellow[3]);
-  });
-}
-
-function hedge(end) {
-  const next = random(21);
-  const bunches = Array.from({ length: 74 }, () => {
-    const [x, v] = [next() * CELL, next()];
-    // The flat top catches the light, the front gets darker towards the ground.
-    return { x, y: 8 + v * 36, turn: next() * 6, size: 6 + next() * 1.6, light: (v < 0.3 ? 0.84 : 0.62 - v * 0.44) + (next() - 0.5) * 0.24 };
-  }).sort((a, b) => a.light - b.light);
-  return cell(54, end, (wide) => {
-    const [first, last] = [end === 'left' ? CELL + 10 : -99, end === 'right' ? CELL * 2 - 10 : 999];
-    // The end of a hedge is rounded.
-    const inside = (x, y) => {
-      const past = max(first - x, x - last) + 9;
-      return past <= 0 || hypot(past, max(0, 18 - y) * 1.1) < 12;
-    };
-    const wave = (x) => sin((x / CELL) * 2 * PI) * 1.2;
-    wide.rect(0, 8, wide.width, 42, (x, y) => (inside(x, y) ? ramps.leaf[y > 34 ? 0 : 1] : null));
-    for (const shift of [-CELL, 0, CELL, CELL * 2]) {
-      for (const { x, y, turn, size, light } of bunches) {
-        if (!inside(x + shift, y)) continue;
-        const main = 1 + floor(max(0, min(0.99, light)) * 5);
-        leafBunch(wide, x + shift, y + wave(x), size, turn, [ramps.leaf[max(0, main - 2)], ramps.leaf[main - 1], ramps.leaf[main], ramps.leaf[min(6, main + 1)]], 5);
-      }
-    }
-    for (const shift of [-CELL, 0, CELL, CELL * 2]) for (const [x, y] of HEDGE_FLOWERS) if (inside(x + shift, y)) blossom(wide, x + shift, y);
-    wide.outline(NATURE_LINE);
-    for (const shift of [0, CELL, CELL * 2]) for (const [x, seed] of [[10, 4], [34, 9]]) if (inside(x + shift, 40)) tuft(wide, shift + x, 53, { seed, blades: 8, height: 8, spread: 20 });
-  });
 }
 
 // ---------------------------------------------------------------- scarecrows
@@ -1112,7 +796,6 @@ function roadBarrier() {
 
 /** Something that stands on the ground with its foot at the bottom of its picture. */
 const thing = (name, sprite, solid, shadow) => ({ name, sprite, foot: [sprite.width / 2, sprite.height - 2], solid, shadow });
-const pair = (name, draw, radius) => [1, 2].map((number) => crop(`${name}-${number}`, draw(number), radius));
 
 // A run of copies throws one long shadow; a fence only throws one below its posts.
 const run = (name, draw, depth, shadow = null) => [null, 'left', 'right'].map((end) => {
@@ -1127,20 +810,8 @@ const scarecrows = [
 ];
 
 saveGroup('garden', [
-  ...pair('carrot', carrotPlant, 14),
-  ...pair('cabbage', cabbagePlant, 19),
-  ...pair('lettuce', lettucePlant, 17),
-  ...pair('tomato', tomatoPlant, 16),
-  ...pair('corn', cornPlant, 15),
-  ...pair('wheat', wheatPlant, 21),
-  ...pair('pumpkin', pumpkinPlant, 21),
-  ...pair('beet', beetPlant, 14),
-  ...pair('sunflower', sunflower, 14),
   ...run('fence', fence, 10, [[4, -1, 12, 4]]),
   { name: 'fence-side', ...side, solid: [[-5, -48, 10, 48]], shadow: [[4, -24, 7, 26]] },
-  thing('fence-gate', fenceGate(), [[-48, -10, 96, 10]], [[2, -1, 48, 5]]),
-  ...run('stone-wall', stoneWall, 14),
-  ...run('hedge', hedge, 16),
   ...scarecrows.map((clothes, index) => thing(`scarecrow-${index + 1}`, scarecrow(clothes), [[-7, -8, 14, 9]], [[5, -2, 26, 8]])),
   thing('stall-green', greenStall(), [[-98, -44, 196, 45]], [[6, -8, 108, 22]]),
   thing('stall-red', redStall(), [[-98, -44, 196, 45]], [[6, -8, 108, 22]]),

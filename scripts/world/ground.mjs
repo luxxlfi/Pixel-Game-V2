@@ -1,26 +1,18 @@
-import { noise, ramps, random, smooth } from './kit.mjs';
+import { piece } from './art.mjs';
+import { noise, random, smooth } from './kit.mjs';
+import { EDGE_IN, EDGE_OUT, HALF, ON_STONES, TILE, lightGrass, roadEdge, roadStones, tilledEarth } from './tiles.mjs';
 
-const GRASS = ['#6f9745', '#799f4a', '#82a84f', '#8bb156', '#9cbd60'];
-const BLADES = { d: '#4f7a3b', m: '#63893f', l: '#a6c569', y: '#c3d47a' };
+/** One painted pixel of the ground pictures is this many pixels wide in the world. */
+const DOT = 3;
+const GRASS = '#6ea34d';
+const LEAF = { d: '#4c6b3f', m: '#5e834c' };
 export const RIVER = ['#1b5474', '#22668a', '#2b799c', '#3a8dac', '#5fabc0', '#94cfd6', '#d2efec'];
-const BANK = ['#2f2220', '#4a342a', '#6a4a36', '#86633f', '#a07c4e'];
-const STONES = ['#c2a164', '#cfb074', '#d9bd80', '#e3ca90'];
-const [STONE_LIGHT, STONE_DARK] = ['#f0dca8', '#a58450'];
-const [GAP, SAND] = ['#8c7042', '#b8985c'];
+const BANK = ['#512720', '#6f2f25', '#864531', '#a06a44', '#b98852'];
 const PETALS = { white: ['#fffaf0', '#dcd3c0', '#eab83c'], yellow: ['#f8d662', '#d09428', '#a94b16'], pink: ['#f4a9bd', '#cc6f8f', '#f8d662'], blue: ['#9ab8ec', '#5b7fcb', '#f8d662'], red: ['#e8604c', '#a8322c', '#f8d662'] };
-
-/** Small tufts of grass. d, m, l and y are colours of BLADES. */
-const TUFTS = [
-  ['....l......', 'l...ll..l..', '.l..lm.ll.l', '.ml.mm.lm.l', '..mlmd.mdmm', '..dmddmddm.', '...ddddd...'],
-  ['..l....l.', '..ll..ll.', 'l..m.lm.l', '.l.mlmd.l', '.mldmddm.', '..ddddd..'],
-  ['.l...l.', '.ll.ll.', 'l.mlm.l', '.mdmdm.', '..ddd..'],
-  ['l..l.', '.l.ml', '.mdm.', '.dd..'],
-  ['......y....', '..y..l...l.', '..l..l.l.l.', 'l.ml.mlm.m.', '.lmm.mdmdm.', '..ddmddddd.'],
-  ['.......l...', '.l.....l.l.', '.ll.l..m.l.', '..m.ll.mlm.', '..dm.mdmd..', '...ddddd...'],
-  ['..l...', 'l.l.l.', 'm.m.ml', '.mdmd.', '..dd..'],
-];
-/** Low leaves between the grass. */
-const CLOVER = [['.mm..mm.', 'mllmmllm', 'mlmddmlm', '.d.mm.d.', '..mllm..', '...mm...'], ['.mm.mm', 'mllmlm', '.dmmd.', '..ml..']];
+/** Tufts of grass, from large to small, and which of them stand at the edge of the water and of a field. */
+const TUFTS = Array.from({ length: 9 }, (_, index) => piece(`tuft-${index + 1}`));
+const [LARGE, SMALL] = [[0, 1], [2, 3, 4, 5, 6, 7, 8]];
+const CLODS = [3, 4, 5].map((index) => piece(`clod-${index}`));
 
 /**
  * Paints the ground of the whole map. A ground is { width, height, pixels }, with a place in the palette for every pixel.
@@ -78,80 +70,79 @@ export function paintGround(width, height, layout, seed) {
     }));
   }
 
+  /** Draws one of the supplied pictures, with its lowest row at y, if every corner of it is on an allowed spot. */
+  function plant(sprite, x, y, allowed) {
+    const [left, top] = [Math.round(x / DOT - sprite.width / 2), Math.round(y / DOT) - sprite.height];
+    if (left < 1 || top < 1 || (left + sprite.width + 1) * DOT >= width || (top + sprite.height + 1) * DOT >= height) return;
+    if (!allowed(left * DOT, (top + sprite.height) * DOT, sprite.width * DOT) || !allowed(left * DOT, top * DOT, sprite.width * DOT)) return;
+    sprite.pixels.forEach((value, at) => {
+      if (value >= 0) dot(left + (at % sprite.width), top + Math.floor(at / sprite.width), value);
+    });
+  }
+  function dot(column, row, value) {
+    const place = color(`#${value.toString(16).padStart(6, '0')}`);
+    for (let y = row * DOT; y < Math.min(height, (row + 1) * DOT); y += 1) pixels.fill(place, y * width + column * DOT, y * width + Math.min(width, (column + 1) * DOT));
+  }
+
   const water = depthOf(layout.water, { rough: 13 });
-  const path = depthOf(layout.paths, { rough: 9 });
+  const path = depthOf(layout.paths, { rough: 5 });
+  const at = (x, y) => Math.max(0, Math.min(height - 1, Math.round(y))) * width + Math.max(0, Math.min(width - 1, Math.round(x)));
 
-  // Grass, in large soft patches.
-  for (let y = 0, pixel = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1, pixel += 1) {
-      const [u, v] = [x + (middle(x / 60, y / 60 + 70) - 0.5) * 110, y + (middle(x / 60 + 70, y / 60) - 0.5) * 80];
-      const light = broad(u / 170, v / 120) * 0.66 + middle(x / 34, y / 26) * 0.24 + fine(x / 5, y / 4) * 0.1;
-      pixels[pixel] = color(GRASS[light < 0.4 ? 1 : light < 0.62 ? 2 : 3]);
+  // Grass, with lighter patches in it. A patch is made of blocks of two by two squares, so that it is wide enough everywhere.
+  const [columns, rows] = [Math.ceil(width / DOT / TILE), Math.ceil(height / DOT / TILE)];
+  const lighter = new Uint8Array(columns * rows);
+  const sunny = (column, row) => broad(column / 4.2, row / 3.4) * 0.7 + middle(column / 1.7, row / 1.7) * 0.3 > 0.6;
+  for (let row = 0; row < rows - 1; row += 1) {
+    for (let column = 0; column < columns - 1; column += 1) {
+      if (sunny(column, row)) for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) lighter[(row + j) * columns + column + i] = 1;
     }
   }
-  const onGrass = (x, y, wide) => [x, x + wide - 1].every((px) => water[y * width + px] < -3 && path[y * width + px] < 1);
-  for (let y = 4; y < height; y += 15) {
-    for (let x = 4; x < width; x += 19) {
-      const thick = middle(x / 110 + 40, y / 90);
-      if (next() > 0.12 + thick * 0.66) continue;
-      const rows = next() < 0.12 ? CLOVER : TUFTS;
-      stamp(rows[Math.floor(next() * rows.length)], Math.floor(x + next() * 17), Math.floor(y + next() * 13), BLADES, onGrass);
+  const isLighter = (column, row) => column < 0 || row < 0 || column >= columns || row >= rows || lighter[row * columns + column] === 1;
+  // Tilled earth covers squares of 8 painted pixels, half a cell of the map.
+  const side = HALF * DOT;
+  const isTilled = (column, row) => layout.fields.some(([left, top, wide, tall]) => (column + 0.5) * side > left && (column + 0.5) * side < left + wide && (row + 0.5) * side > top && (row + 0.5) * side < top + tall);
+  // Roads. Lonely bumps and dents at their edge are smoothed away, so that the grass along them has something to follow.
+  const [across, down] = [Math.ceil(width / DOT), Math.ceil(height / DOT)];
+  const depthAt = (x, y) => path[at((x + 0.5) * DOT, (y + 0.5) * DOT)];
+  const isRoad = Uint8Array.from({ length: across * down }, (_, index) => {
+    const [x, y] = [index % across, Math.floor(index / across)];
+    if (Math.abs(depthAt(x, y)) > 12) return depthAt(x, y) > 0 ? 1 : 0;
+    let inside = 0;
+    for (let v = -2; v <= 2; v += 1) for (let u = -2; u <= 2; u += 1) if (depthAt(x + u, y + v) > 0) inside += 1;
+    return inside > 12 ? 1 : 0;
+  });
+  const onRoad = (x, y) => isRoad[Math.max(0, Math.min(down - 1, y)) * across + Math.max(0, Math.min(across - 1, x))] === 1;
+  /** Colour of a spot on a road or in the grass along it, or -1. */
+  function pavedRoad(x, y) {
+    const here = onRoad(x, y);
+    const stones = here ? roadStones(x, y) : -1;
+    if (Math.abs(depthAt(x, y)) > 30) return stones;
+    // The edge lies where the road gets less deep: above, below, or beside this spot.
+    const [right, below] = [depthAt(x + 4, y) - depthAt(x - 4, y), depthAt(x, y + 4) - depthAt(x, y - 4)];
+    const flat = Math.abs(below) >= Math.abs(right);
+    const [stepX, stepY] = flat ? [0, below > 0 ? 1 : -1] : [right > 0 ? 1 : -1, 0];
+    const way = here ? -1 : 1;
+    let far = 1;
+    const most = here ? EDGE_IN : EDGE_OUT;
+    while (far <= most && onRoad(x + stepX * way * far, y + stepY * way * far) === here) far += 1;
+    if (far > most) return stones;
+    const edge = roadEdge(flat ? (stepY > 0 ? 'top' : 'bottom') : stepX > 0 ? 'left' : 'right', flat ? x : y, here ? EDGE_OUT + far - 1 : EDGE_OUT - far);
+    return edge === ON_STONES ? roadStones(x, y) : edge < 0 ? stones : edge;
+  }
+  pixels.fill(color(GRASS));
+  for (let row = 0; row * DOT < height; row += 1) {
+    for (let column = 0; column * DOT < width; column += 1) {
+      const layers = [lightGrass(column, row, isLighter), tilledEarth(column, row, isTilled), pavedRoad(column, row)];
+      for (const value of layers) if (value >= 0) dot(column, row, value);
     }
   }
 
-  // Tilled earth: ridges from left to right, lighter on their upper side.
-  for (const [left, top, wide, tall] of layout.fields) {
-    for (let y = top - 6; y < top + tall + 6; y += 1) {
-      for (let x = left - 6; x < left + wide + 6; x += 1) {
-        const edge = Math.min(x - left, y - top, left + wide - x, top + tall - y) + (middle(x / 11, y / 11) - 0.5) * 11;
-        if (edge < 0) continue;
-        const wave = Math.cos((((y - top + (fine(x / 13, y / 40) - 0.5) * 6) % 48) / 48 - 0.32) * Math.PI * 2);
-        const light = 0.44 + wave * 0.27 + (fine(x / 4, y / 3) - 0.5) * 0.36;
-        pixels[y * width + x] = color(edge < 2 ? ramps.soil[0] : ramps.soil[Math.max(0, Math.min(5, Math.floor(light * 6)))]);
-      }
-    }
-  }
-
-  // Paths: flat stones that lie close together in the middle and loose at the edges.
-  const [cellX, cellY] = [31, 22];
-  const siteOf = (i, j) => {
-    const own = random(Math.imul(i + 911, 73856093) ^ Math.imul(j + 357, 19349663) ^ seed);
-    return [(i + 0.12 + own() * 0.76) * cellX, (j + 0.12 + own() * 0.76) * cellY, own()];
-  };
-  const sites = new Map();
-  const site = (i, j) => {
-    const key = j * 4096 + i;
-    if (!sites.has(key)) sites.set(key, siteOf(i, j));
-    return sites.get(key);
-  };
-  const stoneAt = (x, y) => {
-    const [i, j] = [Math.floor(x / cellX), Math.floor(y / cellY)];
-    let [first, second, own] = [1e9, 1e9, null];
-    for (let v = j - 1; v <= j + 1; v += 1) {
-      for (let u = i - 1; u <= i + 1; u += 1) {
-        const candidate = site(u, v);
-        const distance = Math.hypot(x - candidate[0], (y - candidate[1]) * 1.35);
-        if (distance < first) [first, second, own] = [distance, first, candidate];
-        else if (distance < second) second = distance;
-      }
-    }
-    return [second - first, own];
-  };
-  for (let y = 0, pixel = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1, pixel += 1) {
-      if (path[pixel] < -10) continue;
-      const [gap, [sx, sy, shade]] = stoneAt(x, y);
-      const [cx, cy] = [Math.max(0, Math.min(width - 1, Math.round(sx))), Math.max(0, Math.min(height - 1, Math.round(sy)))];
-      const loose = path[cy * width + cx];
-      if (loose > -2 + shade * 6 && gap > 3.4) {
-        const lit = gap < 6.4 ? stoneAt(x + 1.5, y + 1.5)[0] - gap : 0;
-        const speck = fine(x / 3, y / 2.4) > 0.8;
-        pixels[pixel] = color(lit > 0.6 ? STONE_LIGHT : lit < -0.6 ? STONE_DARK : STONES[Math.max(0, Math.floor(shade * 3.99) - (speck ? 1 : 0))]);
-      } else if (path[pixel] > 3 + (fine(x / 7, y / 7) - 0.5) * 18) {
-        pixels[pixel] = color(gap < 3.4 && loose > 2 ? GAP : fine(x / 4 + 9, y / 4) > 0.66 ? STONES[0] : SAND);
-      } else if (loose > -2 + shade * 6 && gap > 1.6) {
-        pixels[pixel] = color(BLADES.d);
-      }
+  const onGrass = (x, y, wide) => [x, x + wide / 2, x + wide - 1].every((px) => water[at(px, y)] < -3 && path[at(px, y)] < -20 && !isTilled(Math.floor(px / side), Math.floor(y / side)));
+  const pick = (list) => list[Math.floor(next() * list.length)];
+  for (let y = 40; y < height; y += 46) {
+    for (let x = 30; x < width; x += 58) {
+      const thick = middle(x / 210 + 40, y / 170);
+      if (next() < 0.1 + thick * 0.62) plant(TUFTS[pick(next() < 0.16 ? LARGE : SMALL)], x + (next() - 0.5) * 56, y + (next() - 0.5) * 44, onGrass);
     }
   }
 
@@ -186,20 +177,14 @@ export function paintGround(width, height, layout, seed) {
     stamp(ripples[Math.floor(next() * ripples.length)], Math.floor(next() * width), Math.floor(next() * height), { l: RIVER[4], w: RIVER[6] }, inWater);
   }
 
-  // Grass leans over the edges of the paths, the fields and the river.
-  const overhang = [['l.l..', 'mlm.l', 'dmdmd', '.d.d.'], ['.l.l.l', 'lmmlm.', '.dmdmd'], ['l..l', 'mlm.', 'dmdm', 'd..d']];
-  for (let y = 6; y < height - 8; y += 5) {
-    for (let x = 6; x < width - 8; x += 6) {
-      const pixel = y * width + x;
-      const beside = Math.abs(path[pixel]) < 4 ? 0.34 : water[pixel] > -5 && water[pixel] < 1 ? 0.6 : 0;
-      if (beside && next() < beside && water[pixel] < 2) stamp(overhang[Math.floor(next() * 3)], x + Math.floor(next() * 5), y + Math.floor(next() * 4), BLADES);
+  // Tufts along the water, and loose earth beside the fields.
+  for (let y = 60; y < height - 8; y += 16) {
+    for (let x = 30; x < width - 30; x += 22) {
+      if (water[at(x, y)] > -20 && water[at(x, y)] < -4 && next() < 0.4) plant(TUFTS[pick(next() < 0.3 ? LARGE : SMALL)], x, y, (px, py, wide) => [px + 6, px + wide - 6].every((spot) => water[at(spot, py)] < 2 && path[at(spot, py)] < -20));
     }
   }
   for (const [left, top, wide, tall] of layout.fields) {
-    for (let step = 0; step < 2 * (wide + tall); step += 7) {
-      const along = step < wide * 2 ? [left + (step % wide), step < wide ? top : top + tall] : [(step - wide * 2) < tall ? left : left + wide, top + ((step - wide * 2) % tall)];
-      if (next() < 0.7) stamp(overhang[Math.floor(next() * 3)], Math.floor(along[0] - 3 + next() * 4), Math.floor(along[1] - 3 + next() * 4), BLADES);
-    }
+    for (const [x, y] of [[left - 26, top + tall * 0.3], [left + wide + 30, top + tall * 0.72], [left + wide * 0.24, top + tall + 40]]) plant(pick(CLODS), x, y, onGrass);
   }
 
   // Small flowers: dense in the meadows, and here and there everywhere else.
@@ -209,7 +194,7 @@ export function paintGround(width, height, layout, seed) {
     ['.aa..', 'acca.', 'accb.', '.bb..', '..s.m', '..sm.'],
     ['.a.a.', 'aacab', '.cbc.', '.b.b.', '..s..', 'm.s..', '.ms..'],
   ];
-  const flower = (x, y, kind) => stamp(blooms[Math.floor(next() * blooms.length)], x, y, { a: PETALS[kind][0], b: PETALS[kind][1], c: PETALS[kind][2], s: BLADES.d, m: BLADES.m }, onGrass);
+  const flower = (x, y, kind) => stamp(blooms[Math.floor(next() * blooms.length)], x, y, { a: PETALS[kind][0], b: PETALS[kind][1], c: PETALS[kind][2], s: LEAF.d, m: LEAF.m }, onGrass);
   const kinds = Object.keys(PETALS);
   for (let count = 0; count < (width * height) / 30000; count += 1) {
     const [x, y, kind] = [next() * width, next() * height, kinds[Math.floor(next() * next() * kinds.length)]];
