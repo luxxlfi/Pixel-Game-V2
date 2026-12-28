@@ -14,7 +14,6 @@ export class House {
   private readonly roof: Phaser.GameObjects.Sprite;
   private readonly door: Phaser.GameObjects.Sprite;
   private readonly lid: Phaser.GameObjects.Sprite;
-  private readonly axe: Phaser.GameObjects.Sprite;
   /** One for each place of the rack. */
   private readonly rods: Phaser.GameObjects.Sprite[];
 
@@ -29,7 +28,6 @@ export class House {
     this.door = scene.addSprite('cabin-door', x, y).setDepth(y + 0.05);
     if (this.isOpen) this.door.setFrame(`cabin-door-${scene.spriteInfo('cabin-door').frames.length - 1}`);
     this.lid = scene.addSprite('chest-open', ...site.chest).setDepth(site.chest[1] + 0.05).setVisible(false);
-    this.axe = scene.addSprite('axe-in-block', ...site.axe).setDepth(site.axe[1] + 0.05).setVisible(false);
     this.rods = site.rack.map(([left, foot]) => scene.addSprite('rod-wood-standing', left, foot).setDepth(foot + 0.05).setVisible(false));
     this.fade(1);
   }
@@ -57,10 +55,6 @@ export class House {
       rod.setVisible(id !== null);
       if (id) rod.setTexture('fishing', `${id}-standing-0`).setDisplayOrigin(...this.scene.spriteInfo(`${id}-standing`).foot);
     });
-  }
-
-  setAxe(isHere: boolean): void {
-    this.axe.setVisible(isHere);
   }
 
   setChest(open: boolean): void {

@@ -77,8 +77,6 @@ export interface HouseSite {
   /** Where the rods stand, from the simplest to the best. */
   rack: Point[];
   chest: Point;
-  /** The block in which the first axe is stuck. */
-  axe: Point;
 }
 
 /** A part of the player's land that opens with the level of the plot. */
@@ -100,6 +98,8 @@ export interface WorldMap {
   /** Walking into a box leads to a spot on another map. */
   exits: ({ box: Box } & Passage)[];
   house: HouseSite | null;
+  /** The block in which the first axe is stuck. */
+  axe: Point | null;
   actions: WorldAction[];
   /** Messages that show while the player is in a box. */
   notices: { box: Box; text: string }[];

@@ -62,7 +62,7 @@ export interface Gear {
   holding: ItemId | null;
   /** What stands in each place of the rack. */
   onRack: (RodId | null)[];
-  /** The first axe is in its block in the house. */
+  /** The first axe is in its block in front of the house. */
   axeAtHome: boolean;
   /** There is no room for another fish. */
   full: boolean;
@@ -128,6 +128,7 @@ export class WorldScene extends Phaser.Scene {
   private clock = 0;
   private fishing: Fishing | null = null;
   private axe: Axe | null = null;
+  private axeInBlock: Phaser.GameObjects.Sprite | null = null;
   private gear: Gear = { holding: null, onRack: [], axeAtHome: false, full: false, farm: {}, hasRoom: () => true };
   private house: House | null = null;
   private wolf: Wolf | null = null;
@@ -185,7 +186,7 @@ export class WorldScene extends Phaser.Scene {
     this.layGardens();
     this.house = worldMap.house && new House(this, worldMap.house, this.addSmoke('cabin-open', worldMap.house.x, worldMap.house.y), this.spot);
     this.house?.setRods(this.gear.onRack);
-    this.house?.setAxe(this.gear.axeAtHome);
+    this.axeInBlock = worldMap.axe && this.addSprite('axe-in-block', ...worldMap.axe).setDepth(worldMap.axe[1] + 0.05).setVisible(this.gear.axeAtHome);
     const growing = new Set(this.gardens.flatMap(({ images }) => images));
     this.still = this.children.list.filter((object) => !growing.has(object));
     this.drawMap();
@@ -224,7 +225,7 @@ export class WorldScene extends Phaser.Scene {
     this.fishing?.setItem(gear.holding);
     this.axe?.setItem(gear.holding);
     this.house?.setRods(gear.onRack);
-    this.house?.setAxe(gear.axeAtHome);
+    this.axeInBlock?.setVisible(gear.axeAtHome);
     for (const garden of this.gardens) garden.set(gear.farm);
   }
 

@@ -45,7 +45,7 @@ Everything in this folder is made by the scripts in `scripts/world/`. Most of it
 | Tier 2 | 3 | 16 cells with two free ones between them | stay, 3 pieces per harvest |
 | Tier 3 | 4 | 12 places of 2 by 2 cells | trees, stay, 5 pieces per harvest |
 
-A bed only takes the plants of its own tier. Plants that stay can be pulled out. A young tree too, but a grown one has to be felled with an axe: `wood` in `farm.ts` says how much wood each step gives, and `hits` in `src/data/items.ts` how often an axe has to hit. After that the bed is free for another tree. `src/game/Axe.ts` swings the axe, and `FarmField.ts` lets the tree fall. The first axe is stuck in the block in the player's house. The smith in front of the forge in the village buys the wood and sells better axes, which need fewer blows and give extra wood: see `src/components/SmithPanel.tsx`. The trees of the forest cannot be felled.
+A bed only takes the plants of its own tier. Plants that stay can be pulled out. A young tree too, but a grown one has to be felled with an axe: `wood` in `farm.ts` says how much wood each step gives, and `hits` in `src/data/items.ts` how often an axe has to hit. After that the bed is free for another tree. `src/game/Axe.ts` swings the axe, and `FarmField.ts` lets the tree fall. The first axe is stuck in the block in front of the player's house (`axe` in `plot.mjs`). The smith in front of the forge in the village buys the wood and sells better axes, which need fewer blows and give extra wood: see `src/components/SmithPanel.tsx`. The trees of the forest cannot be felled.
 
 `src/game/FarmField.ts` shows one garden, `src/components/LandPanel.tsx` is the sign, and `src/components/ShopPanel.tsx` the shop in the village, where `src/game/Villager.ts` moves the woman. She buys only the harvest, the wolf takes only fish, and the smith only wood.
 
@@ -55,7 +55,7 @@ A plant starts as `<name>-0` in `crops.mjs`. `steps` in `farm.ts` says which pic
 
 The inside of the house lies on the plot, below the roof. `src/game/House.ts` lets the roof and the front fade away while the player is inside. `scripts/world/home.mjs` says where the furniture stands, in pixels of the picture of the cabin. After a change there, run `cabin.mjs`, `room.mjs`, and `map.mjs`.
 
-`actions` in `home.mjs` and `village.mjs` are the places where the player can do something: open the door, use the wardrobe, the rack, or the chest, take the axe, read the sign, go shopping, talk to the smith, or feed the wolf. With `until`, a place is only there below that level. The button only shows while the player stands in the box.
+`actions` in `home.mjs`, `plot.mjs`, and `village.mjs` are the places where the player can do something: open the door, use the wardrobe, the rack, or the chest, take the axe, read the sign, go shopping, talk to the smith, or feed the wolf. With `until`, a place is only there below that level. The button only shows while the player stands in the box.
 
 Prices, chances, and how hard each fish is to land are in `src/data/items.ts`. How the line is thrown and pulled in is in `src/game/Fishing.ts`, and the game with the bar in `src/components/FishingGame.tsx`.
 

@@ -27,7 +27,7 @@ export function GuidePanel({ about = false, onClose }: { about?: boolean; onClos
           <li>Siram tiap tanahnya kering. Tanaman cuma tumbuh kalau tanahnya basah.</li>
           <li>Udah berbuah? Panen, terus jual ke Toko Sanverse.</li>
           <li>Tanaman dibagi 3 tier, dan tiap tier punya kebun sendiri. Tier 2 dan 3 bisa dipanen terus. Mau ganti tanaman? <b>Cabut</b> aja.</li>
-          <li>Pohon pisang sama kelapa yang udah gede harus ditebang. Ambil <b>kapak</b> di dalam rumah, pegang, terus tebang. Kamu dapat kayu, dan petaknya bisa ditanami lagi.</li>
+          <li>Pohon pisang sama kelapa yang udah gede harus ditebang. Ambil <b>kapak</b> di tunggul depan rumah, pegang, terus tebang. Kamu dapat kayu, dan petaknya bisa ditanami lagi.</li>
           <li>Jual kayunya ke <b>Pandai Besi</b> di kampung. Dia juga jual kapak yang lebih bagus.</li>
         </ol>
         <p>Mau ganti baju, topi, atau aksesori? Buka <b>lemari</b> di dalam rumah.</p>

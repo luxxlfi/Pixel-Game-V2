@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { button } from './characters';
 import { belongings, enterWith, hold, player, slot } from './walking';
-import { goIn, house, LEFT, TOP } from './wardrobe';
+import { axe, goIn, house, LEFT, TOP } from './wardrobe';
 
 /** Pixels of the rug in the room, which the roof covers while the player is outside. */
 const rug = (page: Page) => page.locator('.world-host canvas').evaluate((element) => {
@@ -84,15 +84,14 @@ test('the rack changes rods, and takes nothing else', async ({ page }) => {
   expect(await belongings(page)).toEqual({ coins: 5, hand: null, bag: { 0: 'koi 2' }, bar: { 1: 'rod-bamboo 1' }, chest: {}, rack: { 0: 'rod-wood 1', 1: 'rod-steel 1' } });
 });
 
-test('the axe waits in its block, and there is never a second one', async ({ page }) => {
+test('the axe waits in the block in front of the house, and there is never a second one', async ({ page }) => {
   // A save that was changed by hand.
   await enterWith(page, { schemaVersion: 6, coins: 0, level: 1, farm: {}, bag: [{ id: 'axe-old', count: 3 }], bar: [], chest: [{ id: 'axe-old', count: 1 }], rack: [], hand: null });
   const all = async () => { const { bag, bar, chest } = await belongings(page); return [bag, bar, chest].flatMap((place) => Object.values(place)); };
   expect(await all()).toEqual(['axe-old 1']);
 
   await enterWith(page, {});
-  await goIn(page);
-  await hold(page, 'ArrowLeft', ({ x }) => x < LEFT + 150);
+  await hold(page, 'ArrowRight', ({ x }) => x > axe![0] - 60);
   await page.getByRole('button', { name: 'Ambil kapak' }).click();
   await expect(page.getByText(/^Dapat Kapak Tua!/)).toBeVisible();
   await expect(button(page, 'Lepas Kapak Tua'), 'in the hand right away').toBeVisible();

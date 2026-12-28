@@ -93,7 +93,7 @@ function buildMap(mapName, layout) {
   const [toX, toY] = cabin ? [cabin.x - layout.house.FOOT[0], cabin.y - layout.house.FOOT[1]] : [0, 0];
   const moved = ([left, top, ...size]) => [left + toX, top + toY, ...size];
   const indoors = cabin ? layout.house.furniture.map(([name, x, y]) => ({ name, x: x + toX, y: y + toY, ...sprites[name] })) : [];
-  const house = cabin && { x: cabin.x, y: cabin.y, inside: layout.house.inside.map(moved), door: moved(layout.house.door), rack: layout.house.rack.map(moved), chest: indoors.filter(({ name }) => name === 'chest').map(({ x, y }) => [x, y])[0], axe: moved(layout.house.axe) };
+  const house = cabin && { x: cabin.x, y: cabin.y, inside: layout.house.inside.map(moved), door: moved(layout.house.door), rack: layout.house.rack.map(moved), chest: indoors.filter(({ name }) => name === 'chest').map(({ x, y }) => [x, y])[0] };
 
   // The bridge: its back edge is where it is sorted, the railing in front has its own place.
   const { length, depth, rise } = sprites.bridge;
@@ -177,7 +177,7 @@ function buildMap(mapName, layout) {
   const lead = {
     width: WIDTH, height: HEIGHT, start: pixels([layout.start.x, layout.start.y]), bridge, step: STEP,
     exits: layout.exits.map(({ box, arrive, ...rest }) => ({ box: pixels(box), arrive: pixels(arrive), ...rest })),
-    house,
+    house, axe: layout.axe && pixels(layout.axe),
     actions: [...layout.actions.map(({ box, ...rest }) => ({ box: pixels(box), ...rest })), ...(cabin ? layout.house.actions.map(({ box, ...rest }) => ({ box: moved(box), ...rest })) : [])],
     notices: layout.notices.map(({ box, text }) => ({ box: pixels(box), text })),
     gardens: layout.gardens.map(pixels),

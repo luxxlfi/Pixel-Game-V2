@@ -142,7 +142,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
   const chop = (cell: string) => {
     if (holding === null || !isAxe(holding)) {
       const inBar = bar.findIndex((stack) => stack !== null && isAxe(stack.id));
-      setMessage({ text: inBar >= 0 ? `Pegang kapaknya dulu: tekan kotak ${inBar + 1} di bawah.` : axesIn(progress).length ? 'Kapaknya masih di tas. Pindahin dulu ke bar bawah.' : `Butuh kapak buat nebang. Ambil dulu di ${axeAtHome ? '' : 'kotak '}dalam rumah.`, picture: FIRST_AXE });
+      setMessage({ text: inBar >= 0 ? `Pegang kapaknya dulu: tekan kotak ${inBar + 1} di bawah.` : axesIn(progress).length ? 'Kapaknya masih di tas. Pindahin dulu ke bar bawah.' : `Butuh kapak buat nebang. Ambil dulu di ${axeAtHome ? 'tunggul depan rumah' : 'kotak dalam rumah'}.`, picture: FIRST_AXE });
     } else if (!canCarryWood(progress, woodFor(farm, cell, holding, Date.now()))) setMessage({ text: 'Tas sama bar kamu penuh. Jual kayunya ke Pandai Besi di kampung, atau simpan di kotak dalam rumah.' });
     else sceneRef.current?.chop(cell);
   };

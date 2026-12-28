@@ -245,7 +245,7 @@ test('without an axe the game tells where one is', async ({ page }) => {
   await enterWith(page, owner({ level: 4, farm: { '3:5,1': { crop: 'banana', step: 4, wet: null } } }));
   await walkToTheTree(page);
   await work(page, 'Tebang').click();
-  await expect(page.getByText('Butuh kapak buat nebang. Ambil dulu di dalam rumah.')).toBeVisible();
+  await expect(page.getByText('Butuh kapak buat nebang. Ambil dulu di tunggul depan rumah.')).toBeVisible();
   expect(await cell(page, '3:5,1')).toMatchObject({ crop: 'banana', step: 4 });
 });
 

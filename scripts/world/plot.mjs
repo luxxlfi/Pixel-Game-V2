@@ -35,11 +35,14 @@ export const meadows = [
   [29, 34.6, 5, 1.8, ['white', 'yellow', 'pink']], [13.6, 36, 4, 1.6, ['blue', 'yellow']], [52, 38.4, 6, 1.4, ['blue', 'white']],
 ];
 
+/** The first axe of the player is stuck in the block in front of the house. */
+export const axe = [46.2, 16.4];
+
 /** [name, x, y] */
 export const things = [
   // The house.
   ['cabin', 40.2, 13.5], ['pot-pink', 39.3, 14], ['pot-yellow', 42.6, 14], ['barrel-water', 44.1, 14.1], ['firewood-pile', 46, 14.2], ['lantern-post', 43, 16.6], ['mailbox', 39.4, 16.4],
-  ['chopping-block', 46.2, 16.4], ['bench', 37, 15.6], ['flower-box', 36.6, 14.1],
+  ['chopping-block', ...axe], ['bench', 37, 15.6], ['flower-box', 36.6, 14.1],
   // The pond.
   ['bucket', 48.7, 21.9], ['crate', 52, 21.7], ['willow', 59.6, 22.4], ['reeds-1', 45.7, 24.4], ['reeds-2', 46.4, 29], ['reeds-1', 59.6, 25], ['reeds-2', 55.4, 30.2], ['reeds-1', 50.4, 30.2], ['rock-2', 48, 30.3], ['rock-1', 60.1, 28.4], ['bench', 54.8, 21.7],
   // The gate and the roads.
@@ -122,6 +125,9 @@ export const walls = [[58.3, 31, 1.2, 14], [61, 29.6, 7, 1]];
 /** The cabin above is the house of the player: it opens up when somebody goes in. */
 export const house = home;
 /** until: only below this level of the plot. */
-export const actions = forSale.map(({ tier, level, reach }) => ({ kind: 'land', tier, box: reach, label: 'Baca papan', until: level }));
+export const actions = [
+  { kind: 'axe', box: [axe[0] - 1.6, axe[1] - 1.9, 3.2, 3.1], label: 'Ambil kapak' },
+  ...forSale.map(({ tier, level, reach }) => ({ kind: 'land', tier, box: reach, label: 'Baca papan', until: level })),
+];
 export const [laterThings, removed] = [[], []];
 export const formerSprites = {};
