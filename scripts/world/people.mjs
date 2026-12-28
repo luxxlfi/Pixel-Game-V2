@@ -1,0 +1,36 @@
+/** The people of the village, who are cut out of the owner's asset pictures. Run: node scripts/world/people.mjs */
+import { piece } from './art.mjs';
+import { saveGroup } from './atlas.mjs';
+import { Sprite } from './kit.mjs';
+
+const LINE = '#2b1a1f';
+/** eyes: boxes in the painted picture. hips: everything above this row moves with the breath. middle: between the feet. solid, shadow: at the feet. */
+const PEOPLE = {
+  seller: {
+    eyes: { front: [[18, 35, 27, 42], [37, 35, 46, 42]], right: [[44, 35, 51, 41]], left: [[13, 35, 20, 41]], back: [] },
+    middle: { front: 32, right: 32, left: 32, back: 32 },
+    hips: 88, solid: [[-20, -12, 40, 14]], shadow: [[4, -2, 24, 8]],
+  },
+  smith: {
+    eyes: { front: [[21, 23, 27, 26], [37, 23, 43, 26]], right: [[37, 22, 43, 26]], left: [[8, 22, 14, 26]], back: [] },
+    middle: { front: 32, right: 31, left: 21, back: 42 },
+    hips: 76, solid: [[-24, -12, 48, 14]], shadow: [[4, -2, 30, 9]],
+  },
+};
+
+function person(name, view) {
+  const { eyes, middle, hips, solid, shadow } = PEOPLE[name];
+  const [open, closed] = [piece(`${name}-${view}`), piece(`${name}-${view}`)];
+  // Closed eyes: the skin over them, and the line of the lashes.
+  for (const [left, top, right, bottom] of eyes[view]) {
+    const skin = open.get(Math.round((left + right) / 2), bottom + 2);
+    closed.rect(left, top, right - left + 1, bottom - top + 1, (x, y) => (closed.has(x, y) ? skin : null));
+    for (let x = left + 1; x < right; x += 1) closed.set(x, bottom - 2 - (x === left + 1 || x === right - 1 ? 1 : 0), LINE);
+  }
+  // Breathing out: everything above the hips sinks by one pixel.
+  const low = new Sprite(open.width, open.height);
+  for (let y = 0; y < open.height; y += 1) for (let x = 0; x < open.width; x += 1) low.set(x, y, open.get(x, y > hips ? y : y - 1));
+  return { name: `${name}-${view}`, frames: [open, low, closed], foot: [middle[view], open.height - 3], ...(view === 'front' && { solid, shadow }) };
+}
+
+saveGroup('people', Object.entries(PEOPLE).flatMap(([name, { eyes }]) => Object.keys(eyes).map((view) => person(name, view))));

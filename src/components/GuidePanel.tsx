@@ -28,6 +28,7 @@ export function GuidePanel({ about = false, onClose }: { about?: boolean; onClos
           <li>Udah berbuah? Panen, terus jual ke Toko Sanverse.</li>
           <li>Tanaman dibagi 3 tier, dan tiap tier punya kebun sendiri. Tier 2 dan 3 bisa dipanen terus. Mau ganti tanaman? <b>Cabut</b> aja.</li>
           <li>Pohon pisang sama kelapa yang udah gede harus ditebang. Ambil <b>kapak</b> di dalam rumah, pegang, terus tebang. Kamu dapat kayu, dan petaknya bisa ditanami lagi.</li>
+          <li>Jual kayunya ke <b>Pandai Besi</b> di kampung. Dia juga jual kapak yang lebih bagus.</li>
         </ol>
         <p>Mau ganti baju, topi, atau aksesori? Buka <b>lemari</b> di dalam rumah.</p>
         <dl className="with-keys">
@@ -38,7 +39,7 @@ export function GuidePanel({ about = false, onClose }: { about?: boolean; onClos
           <div><dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Pegang barang di bar bawah</dd></div>
           <div><dt><kbd>Esc</kbd></dt><dd>Buka menu, atau tutup jendela</dd></div>
         </dl>
-        <p className="with-touch">Jalan pakai tombol panah di kiri bawah. Tombol lain muncul sendiri kalau kamu dekat pintu, rak, serigala, toko, atau di kebun.</p>
+        <p className="with-touch">Jalan pakai tombol panah di kiri bawah. Tombol lain muncul sendiri kalau kamu dekat pintu, rak, serigala, toko, pandai besi, atau di kebun.</p>
         {about && <p className="guide-version">Versi {version}</p>}
       </div>
     </WorldPanel>

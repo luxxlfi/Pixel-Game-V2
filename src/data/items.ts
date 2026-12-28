@@ -3,7 +3,7 @@ import { cropOfSeed, getCrop, isCrop, isSeed, type CropId, type SeedId } from '.
 const pictureUrls = import.meta.glob('../../assets/items/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
 export type RodId = 'rod-wood' | 'rod-bamboo' | 'rod-steel';
-export type AxeId = 'axe-old';
+export type AxeId = 'axe-old' | 'axe-iron' | 'axe-steel';
 export type MaterialId = 'wood';
 export type FishId = 'mujair' | 'lele' | 'nila' | 'gurame' | 'koi';
 
@@ -25,8 +25,12 @@ export interface Axe {
   id: AxeId;
   label: string;
   about: string;
+  /** Coins. The first axe is not for sale. */
+  price: number;
   /** How often it has to hit until a tree falls. */
   hits: number;
+  /** Pieces of wood that every tree gives on top. */
+  extra: number;
 }
 
 export interface Fish {
@@ -53,14 +57,17 @@ export const RODS: Rod[] = [
 /** The rod that waits on the rack in the house of a new player. */
 export const FIRST_ROD: RodId = 'rod-wood';
 
-/** The first axe is stuck in the block in the house of a new player. */
+/** From the simplest to the best. The first is stuck in the block in the house of a new player, the smith sells the others. */
 export const AXES: Axe[] = [
-  { id: 'axe-old', label: 'Kapak Tua', about: 'Kapak pertama kamu, buat nebang pohon tier 3.', hits: 4 },
+  { id: 'axe-old', label: 'Kapak Tua', about: 'Pohon tier 3 tumbang dalam 4 tebasan.', price: 0, hits: 4, extra: 0 },
+  { id: 'axe-iron', label: 'Kapak Besi', about: '3 tebasan, tiap pohon dapat 1 kayu lebih.', price: 400, hits: 3, extra: 1 },
+  { id: 'axe-steel', label: 'Kapak Baja', about: '2 tebasan, tiap pohon dapat 2 kayu lebih.', price: 1500, hits: 2, extra: 2 },
 ];
 export const FIRST_AXE: AxeId = 'axe-old';
 
-export const MATERIALS: { id: MaterialId; label: string; about: string }[] = [
-  { id: 'wood', label: 'Kayu', about: 'Dari pohon tier 3 yang ditebang. Simpan dulu ya.' },
+/** price: coins that the smith gives for one piece. */
+export const MATERIALS: { id: MaterialId; label: string; price: number }[] = [
+  { id: 'wood', label: 'Kayu', price: 30 },
 ];
 
 export const FISH: Fish[] = [
@@ -84,8 +91,10 @@ export const getFish = (id: FishId) => FISH.find((fish) => fish.id === id)!;
 const THINGS = [...RODS, ...AXES, ...FISH, ...MATERIALS];
 export const labelOf = (id: ItemId) => (isSeed(id) ? `Bibit ${cropOfSeed(id).label}` : isCrop(id) ? getCrop(id).produce : THINGS.find((thing) => thing.id === id)!.label);
 export const isItem = (id: unknown): id is ItemId => THINGS.some((thing) => thing.id === id) || isCrop(id) || isSeed(id);
-/** Coins for one piece, from the wolf or in the shop. */
-export const priceOf = (id: FishId | CropId) => (isCrop(id) ? getCrop(id) : getFish(id)).price;
+/** What somebody buys from the player: fish, the harvest, and wood. */
+export type GoodsId = FishId | CropId | MaterialId;
+/** Coins for one piece, from the wolf, in the shop, or from the smith. */
+export const priceOf = (id: GoodsId) => (isCrop(id) ? getCrop(id) : isMaterial(id) ? getMaterial(id) : getFish(id)).price;
 /** How many of an item fit into one slot. */
 export const stackLimit = (id: ItemId) => (isRod(id) || isAxe(id) ? 1 : isFish(id) ? 10 : 20);
 

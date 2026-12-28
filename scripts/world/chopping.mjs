@@ -1,4 +1,4 @@
-/** The axe in the player's hand, and the wood of felled trees. Also draws the pictures of both in the bag. Run: node scripts/world/chopping.mjs */
+/** The axes in the player's hand, the smith's rack with axes, and the wood of felled trees. Also draws the pictures of axes and wood in the bag. Run: node scripts/world/chopping.mjs */
 import { savePng } from '../png.mjs';
 import { Sprite, THING_LINE, noise, ramps, tone } from './kit.mjs';
 import { saveGroup } from './atlas.mjs';
@@ -6,19 +6,30 @@ import { saveGroup } from './atlas.mjs';
 const ICONS = 'assets/items';
 const SPLIT = ['#4a3324', '#7a5f3c', '#a08552', '#c0a566', '#d9c27e', '#ecdba0'];
 
-/** Draws an axe. grip: where the hand is, angle: where the handle points (0 is right, 90 is up), blade: 1 when it is on the right of the handle that points up, -1 on the left. */
-function drawAxe(sprite, [gripX, gripY], angle, { blade = 1, length = 44, size = 1, below = 12 } = {}) {
+/** handle, metal: their colours. band: a ring below the head. grip: leather where the hand is. double: a blade on both sides. */
+const LOOKS = {
+  'axe-old': { handle: ramps.beam, metal: ramps.metal },
+  'axe-iron': { handle: ramps.log, metal: ['#191c24', '#2c313c', '#434a57', '#646c7a', '#a9b3bd', '#eef3f3'], grip: ramps.red },
+  'axe-steel': { handle: ramps.log, metal: ['#26344c', '#3c5272', '#5b7899', '#8ba7bf', '#c6d8e4', '#f6fcff'], grip: ramps.blue, band: ramps.yellow, double: true },
+};
+
+/** Draws an axe. look: one of LOOKS. grip: where the hand is, angle: where the handle points (0 is right, 90 is up), blade: 1 when it is on the right of the handle that points up, -1 on the left. */
+function drawAxe(sprite, look, [gripX, gripY], angle, { blade = 1, length = 44, size = 1, below = 12 } = {}) {
   const [cos, sin] = [Math.cos((angle * Math.PI) / 180), -Math.sin((angle * Math.PI) / 180)];
   /** A spot along the handle, and pixels to the side of the blade. */
   const at = (along, side = 0) => [gripX + cos * along - sin * side * blade, gripY + sin * along + cos * side * blade];
-  sprite.stroke([at(-below), at(length * 0.5, -1.4 * size), at(length)], 5 * size, (x, y, along, across) => tone(ramps.beam, 0.66 - across * 0.3 + (along < 0.1 ? 0.12 : 0)));
+  const { handle, metal, grip, band, double } = LOOKS[look];
+  sprite.stroke([at(-below), at(length * 0.5, -1.4 * size), at(length)], 5 * size, (x, y, along, across) => tone(grip && along < 0.42 && along > 0.08 ? grip : handle, 0.66 - across * 0.3 + (along < 0.1 ? 0.12 : 0)));
   const head = length - 7 * size;
-  const metal = [[head - 4.5 * size, -4 * size], [head + 5 * size, -4 * size], [head + 6 * size, 6 * size], [head + 11 * size, 16 * size], [head - 9 * size, 17 * size], [head - 5 * size, 6 * size]].map(([along, side]) => at(along, side));
-  sprite.polygon(metal, (x, y) => {
-    // How far this pixel lies towards the edge of the blade.
-    const side = (-(x + 0.5 - gripX) * sin + (y + 0.5 - gripY) * cos) * blade / size;
-    return side > 14.4 ? ramps.metal[5] : side > 11.6 ? ramps.metal[4] : tone(ramps.metal, 0.5 - side * 0.018 + (side < -1.5 ? 0.16 : 0));
-  });
+  for (const way of double ? [-1, 1] : [1]) {
+    const outline = [[-4.5, -4], [5, -4], [6, 6], [11, 16], [-9, 17], [-5, 6]].map(([along, side]) => at(head + along * size, side * size * way));
+    sprite.polygon(outline, (x, y) => {
+      // How far this pixel lies towards the edge of the blade.
+      const side = (-(x + 0.5 - gripX) * sin + (y + 0.5 - gripY) * cos) * blade * way / size;
+      return side > 14.4 ? metal[5] : side > 11.6 ? metal[4] : tone(metal, 0.5 - side * 0.018 + (side < -1.5 ? 0.16 : 0));
+    });
+  }
+  if (band) sprite.stroke([at(head - 8.5 * size), at(head - 6.5 * size)], 7 * size, (x, y, along, across) => tone(band, 0.7 - across * 0.3));
   sprite.outline(THING_LINE);
 }
 
@@ -29,11 +40,19 @@ const POSES = {
   back: { hold: [64, 40, 1], back: [106, 36, 1], swing: [78, 30, 1], hit: [70, 24, 1] },
 };
 const SIDE = 144;
-const axes = Object.entries(POSES).flatMap(([side, poses]) => Object.entries(poses).flatMap(([pose, [angle, length, blade]]) => [[side, angle, blade], ...(side === 'right' ? [['left', 180 - angle, -blade]] : [])].map(([to, turned, edge]) => {
+const axes = Object.keys(LOOKS).flatMap((look) => Object.entries(POSES).flatMap(([side, poses]) => Object.entries(poses).flatMap(([pose, [angle, length, blade]]) => [[side, angle, blade], ...(side === 'right' ? [['left', 180 - angle, -blade]] : [])].map(([to, turned, edge]) => {
   const sprite = new Sprite(SIDE, SIDE);
-  drawAxe(sprite, [SIDE / 2, SIDE / 2], turned, { blade: edge, length });
-  return { name: `axe-old-${to}-${pose}`, sprite, foot: [SIDE / 2, SIDE / 2] };
-})));
+  drawAxe(sprite, look, [SIDE / 2, SIDE / 2], turned, { blade: edge, length });
+  return { name: `${look}-${to}-${pose}`, sprite, foot: [SIDE / 2, SIDE / 2] };
+}))));
+
+/** Draws one part with its own outline, on top of what is there. */
+function layer(sprite, draw) {
+  const part = new Sprite(sprite.width, sprite.height);
+  draw(part);
+  part.outline(THING_LINE);
+  sprite.draw(part, 0, 0);
+}
 
 /** A log that lies on the ground, with the sawn end at the front. */
 function log(sprite, from, to, width, seed) {
@@ -46,10 +65,7 @@ function log(sprite, from, to, width, seed) {
 function pile(size) {
   const sprite = new Sprite(48 * size, 48 * size);
   const scaled = (points) => points.map((value) => value * size);
-  for (const [from, to, seed] of [[[13, 35], [33, 27], 3], [[26, 40], [42, 33], 4], [[17, 20], [36, 12], 5]]) {
-    log(sprite, scaled(from), scaled(to), 13 * size, seed);
-    sprite.outline(THING_LINE);
-  }
+  for (const [from, to, seed] of [[[16, 20], [34, 12], 5], [[11, 34], [30, 26], 3], [[23, 39], [38, 32], 4]]) layer(sprite, (part) => log(part, scaled(from), scaled(to), 13 * size, seed));
   return sprite;
 }
 function single() {
@@ -59,9 +75,26 @@ function single() {
   return sprite;
 }
 
-const icon = new Sprite(48, 48);
-drawAxe(icon, [15, 34], 52, { length: 32, size: 1.12, below: 11 });
-for (const [name, sprite] of [['axe-old', icon], ['wood', pile(1)]]) {
+/** Axes for sale: they lean on a rail between two posts. */
+function rack() {
+  const sprite = new Sprite(92, 76);
+  const wood = noise(21);
+  const post = (x) => layer(sprite, (part) => part.rect(x, 22, 8, 50, (px, py, u) => tone(ramps.bark, 0.72 - u * 0.4 - (wood(px / 2, py / 9) > 0.62 ? 0.14 : 0))));
+  const rail = (y, high) => layer(sprite, (part) => part.rect(5, y, 82, high, (px, py, u, v) => tone(ramps.bark, 0.78 - v * 0.4 - (wood(px / 11, py / 2) > 0.62 ? 0.14 : 0))));
+  rail(60, 7);
+  ['axe-iron', 'axe-steel', 'axe-iron'].forEach((look, index) => layer(sprite, (part) => drawAxe(part, look, [21 + index * 25, 52], 92, { length: 40, size: 0.74, below: 12 })));
+  rail(36, 6);
+  post(4);
+  post(80);
+  return sprite;
+}
+
+const icons = Object.keys(LOOKS).map((look) => {
+  const icon = new Sprite(48, 48);
+  drawAxe(icon, look, LOOKS[look].double ? [16, 35] : [12, 35], 52, { length: LOOKS[look].double ? 27 : 32, size: LOOKS[look].double ? 0.94 : 1.08, below: LOOKS[look].double ? 11 : 10 });
+  return [look, icon];
+});
+for (const [name, sprite] of [...icons, ['wood', pile(1)]]) {
   const data = Buffer.alloc(48 * 48 * 4);
   sprite.pixels.forEach((value, pixel) => { if (value >= 0) data.writeUInt32BE(((value << 8) | 255) >>> 0, pixel * 4); });
   savePng(`${ICONS}/${name}.png`, { width: 48, height: 48, data }, { small: true });
@@ -69,5 +102,6 @@ for (const [name, sprite] of [['axe-old', icon], ['wood', pile(1)]]) {
 
 saveGroup('chopping', [
   ...axes,
+  { name: 'axe-rack', sprite: rack(), foot: [46, 72], solid: [[-42, -14, 84, 14]], shadow: [[2, -2, 48, 8]] },
   { name: 'held-wood', sprite: single(), foot: [17, 14] },
 ]);

@@ -127,8 +127,10 @@ export const removed = [['cabin', 23.5, 14.5], ['cottage', 42.5, 14.5], ['bush-3
 const newHouses = [['smithy', 24.3, 14.5], ['shop', 41.3, 14.5], ['wagon', 45.7, 18.4]];
 /** The woman who trades for the shop, and what she sells. */
 const market = [['seller-front', 41.1, 16.5], ['crate-pineapple', 39.75, 15.95], ['crate-melon', 38.7, 16], ['crate-zucchini', 38.5, 16.75], ['crate-broccoli', 39.45, 16.7], ['crate-champignon', 47.1, 19.15], ['crate-shiitake', 48, 18.95]];
+/** The smith, who buys wood and sells axes, in front of his anvil. */
+const forge = [['smith-front', 19.95, 16.6], ['axe-rack', 21.5, 16.3]];
 /** The wolf that gives coins for fish. Like the houses it is placed after everything else. */
-export const laterThings = [...newHouses, ...market, ['wolf', 43.2, 25.3], ['coin-crate', 44.75, 25.35], ['fish-sign', 46.35, 25.2]];
+export const laterThings = [...newHouses, ...market, ...forge, ['wolf', 43.2, 25.3], ['coin-crate', 44.75, 25.35], ['fish-sign', 46.35, 25.2]];
 /** What the player can do in the box: kind, and what the button says. */
-export const actions = [{ kind: 'wolf', box: [42.1, 24.6, 3.8, 2.4], label: 'Kasih makan serigala' }, { kind: 'shop', box: [39.4, 16, 3.4, 2.3], label: 'Belanja di toko' }];
+export const actions = [{ kind: 'wolf', box: [42.1, 24.6, 3.8, 2.4], label: 'Kasih makan serigala' }, { kind: 'shop', box: [39.4, 16, 3.4, 2.3], label: 'Belanja di toko' }, { kind: 'smith', box: [18.5, 16, 3.9, 2.5], label: 'Temui pandai besi' }];
 export const house = null;

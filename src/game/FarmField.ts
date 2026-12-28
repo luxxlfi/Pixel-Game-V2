@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { bedKey, bedOf, CELL, deedFor, getCrop, grown, isBed, removalOf, secondsLeft, woodOn, type CropId, type Deed, type Farm, type Land, type Patch } from '../data/farm';
-import type { ItemId } from '../data/items';
+import type { Axe, ItemId } from '../data/items';
 import type { Direction } from '../types/character';
 import { isInside } from './ground';
 import type { Thing, WorldScene } from './WorldScene';
@@ -131,8 +131,8 @@ export class FarmField {
     return this.falling !== null;
   }
 
-  /** The axe hits a tree. hits: how often it has to. onDown: the tree lies on the ground. Returns whether it falls. */
-  chop(bed: string, player: { x: number; y: number }, hits: number, onDown: () => void): boolean {
+  /** The axe hits a tree. onDown: the tree lies on the ground. Returns whether it falls. */
+  chop(bed: string, player: { x: number; y: number }, { hits, extra }: Axe, onDown: () => void): boolean {
     const plant = this.plants.get(bed);
     if (!plant || this.falling) return false;
     const { image } = plant.thing;
@@ -152,7 +152,7 @@ export class FarmField {
     image.setAlpha(1).setDepth(image.y + 40);
     this.scene.tweens.add({ targets: image, angle: side * 86, duration: FALL * 1000, ease: 'Quad.easeIn', onComplete: () => {
       this.falling = null;
-      const wood = woodOn(this.farm, bed, Date.now());
+      const wood = woodOn(this.farm, bed, Date.now()) + extra;
       for (const along of [0.25, 0.5, 0.8]) this.sprinkle(image.x + side * image.height * along, image.y - 4, [0x6ea34d, 0xa4bf62, 0x4c6b3f], 7, 26);
       for (let index = 0; index < wood; index += 1) this.throwWood(image.x + side * image.height * (0.2 + index * 0.17), image.y - 8, player, index * 70);
       onDown();

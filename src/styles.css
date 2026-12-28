@@ -176,6 +176,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .world .mini-map-view img { position: absolute; top: 50%; left: 50%; max-width: none; image-rendering: auto; translate: var(--map-x, 0) var(--map-y, 0); }
 .mini-map-mark { --step: min(var(--far, 0px), var(--rim)); position: absolute; z-index: 1; top: 50%; left: 50%; display: grid; width: 20px; height: 20px; border: 2px solid #2c1c14; border-radius: 4px; background: #f6e4c1; color: #7a3b1e; font-size: 11px; place-items: center; translate: calc(var(--way-x, 0) * var(--step) - 50%) calc(var(--way-y, 0) * var(--step) - 50%); }
 .mini-map-mark.basket { background: #e4f3cf; color: #3f6a24; }
+.mini-map-mark.hammer { background: #ece0f5; color: #5d3a86; }
 .mini-map-mark.paw { background: #dff1fb; color: #2b5f94; }
 .mini-map-player { position: absolute; z-index: 2; top: 50%; left: 50%; width: 12px; height: 12px; border: 2px solid #2c1c14; border-radius: 50%; background: #ffd84a; box-shadow: 0 0 0 2px #fff8e0; translate: -50% -50%; animation: mini-map-player 1.4s infinite; }
 .mini-map figcaption { position: absolute; z-index: 3; bottom: -26px; left: 50%; width: max-content; padding: 0 4px; border: 8px solid transparent; border-image: url("../assets/ui/panels/dark.png") 4 fill; color: var(--cream); font-size: 13px; font-weight: 700; line-height: 1.1; translate: -50%; }
@@ -294,7 +295,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .wolf-reward { position: absolute; left: 50%; top: 0; display: flex; align-items: center; gap: 4px; font-size: 18px; white-space: nowrap; opacity: 0; transform: translateX(-50%); animation: wolf-reward 1.5s 0.35s ease-out; }
 @keyframes wolf-snack { from { opacity: 1; transform: translate(74px, 44px) rotate(-30deg); } 80% { opacity: 1; } to { opacity: 1; transform: scale(0.35); } }
 @keyframes wolf-reward { from { opacity: 0; transform: translate(-50%, 26px); } 20%, 70% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -8px); } }
-.seller-portrait { flex: none; image-rendering: pixelated; }
+.portrait-picture { flex: none; image-rendering: pixelated; }
 .item-list em { margin-left: 4px; color: var(--ink-soft); font-size: 13px; font-weight: 400; font-style: normal; }
 .item-list small .price { gap: 3px; }
 .packs { display: flex; gap: 6px; }

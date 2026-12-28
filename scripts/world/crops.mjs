@@ -47,24 +47,6 @@ function landSign(...plants) {
   return sprite;
 }
 
-/** Her eyes, closed: the skin over them, and the line of the lashes. Boxes in the painted picture. */
-const LASHES = '#2b1a1f';
-const EYES = { front: [[18, 35, 27, 42], [37, 35, 46, 42]], right: [[44, 35, 51, 41]], left: [[13, 35, 20, 41]], back: [] };
-function seller(view) {
-  const open = piece(`seller-${view}`);
-  const closed = piece(`seller-${view}`);
-  for (const [left, top, right, bottom] of EYES[view]) {
-    const skin = open.get(Math.round((left + right) / 2), bottom + 2);
-    closed.rect(left, top, right - left + 1, bottom - top + 1, (x, y) => (closed.has(x, y) ? skin : null));
-    for (let x = left + 1; x < right; x += 1) closed.set(x, bottom - 2 - (x === left + 1 || x === right - 1 ? 1 : 0), LASHES);
-  }
-  // Breathing out: everything above the hips sinks by one pixel.
-  const low = new Sprite(open.width, open.height);
-  const hips = 88;
-  for (let y = 0; y < open.height; y += 1) for (let x = 0; x < open.width; x += 1) low.set(x, y, open.get(x, y > hips ? y : y - 1));
-  return { name: `seller-${view}`, frames: [open, low, closed], foot: [32, open.height - 3], ...(view === 'front' && { solid: [[-20, -12, 40, 14]], shadow: [[4, -2, 24, 8]] }) };
-}
-
 /** The ground of the farm, which the game puts together while the player works on it. */
 const soil = [['farm-soil', 'soil'], ['farm-soil-hole', 'soil-hole']].map(([name, art]) => ({ name, sprite: piece(art, 3), foot: [0, 0] }));
 
@@ -143,7 +125,6 @@ saveGroup('crops', [
     [['food-broccoli', 3], ['food-pineapple', 2]],
     [['food-banana', 3], ['food-coconut', 3]],
   ].map((plants, index) => standing(`land-sign-${index + 1}`, landSign(...plants), { shadow: [[4, -3, 44, 7]] })),
-  ...['front', 'right', 'left', 'back'].map(seller),
   ...soil,
   ...held,
   { name: 'hoe', sprite: hoe(), foot: [10, 55] },

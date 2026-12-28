@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { getCrop, grown, type Farm } from '../data/farm';
+import { addItem } from '../data/inventory';
 import type { ProgressActions } from '../hooks/useProgress';
 import { newProgress, writeProgress, type Progress } from '../storage/progressStorage';
 import { PixelIcon } from './PixelIcon';
@@ -45,6 +46,8 @@ export default function TestPanel({ progress, actions, onClose }: TestPanelProps
           <button type="button" className="button green" disabled={!plants} onClick={() => growBy(1)}>Tumbuh 1 tahap</button>
           <button type="button" className="button green" disabled={!plants} onClick={() => growBy(Infinity)}>Siap panen</button>
         </div>
+        <h3>Kayu</h3>
+        <div><button type="button" className="button green" onClick={() => actions.change((now) => addItem(now, { id: 'wood', count: 10 }).places)}>+10 Kayu</button></div>
         <h3>Mulai lagi <small>koin, barang, dan kebun hilang, karakter tetap</small></h3>
         <div><button type="button" className="button wood" onClick={restart}>{sure ? 'Yakin? Tekan sekali lagi' : 'Ulang dari pemain baru'}</button></div>
       </div>

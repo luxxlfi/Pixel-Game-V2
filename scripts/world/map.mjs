@@ -12,7 +12,7 @@ import { drawWaves } from './waves.mjs';
 const FOLDER = 'assets/world';
 /** Size of the squares in which the map remembers where nobody can walk. */
 const STEP = 8;
-const sprites = Object.assign({}, ...['trees', 'plants', 'cabin', 'cottage', 'farm', 'garden', 'river', 'house', 'fishing', 'wolf', 'shop', 'smithy', 'crops'].map((group) => JSON.parse(fs.readFileSync(`${FOLDER}/${group}.json`, 'utf8'))));
+const sprites = Object.assign({}, ...['trees', 'plants', 'cabin', 'cottage', 'farm', 'garden', 'river', 'house', 'fishing', 'wolf', 'shop', 'smithy', 'crops', 'chopping', 'people'].map((group) => JSON.parse(fs.readFileSync(`${FOLDER}/${group}.json`, 'utf8'))));
 
 function buildMap(mapName, layout) {
   const { CELL, COLUMNS, ROWS } = layout;

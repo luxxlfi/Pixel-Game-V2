@@ -6,11 +6,11 @@ import { CharacterPreviewScene } from '../game/CharacterPreviewScene';
 import { WorldScene, type FarmAction, type WorldSpot } from '../game/WorldScene';
 import type { FishingStage } from '../game/Fishing';
 import type { FieldDeed } from '../game/FarmField';
-import { cropOfSeed, getCrop, getLand, grown, isSeed, isWork, secondsLeft, woodOn, type Tier, type Work } from '../data/farm';
-import { FIRST_AXE, FISH, getFish, isAxe, isRod, itemPictureUrl, labelOf, type FishId, type ItemId } from '../data/items';
-import { ALL_PLACES, countItem, hasRoom, rodsIn } from '../data/inventory';
+import { cropOfSeed, getCrop, getLand, grown, isSeed, isWork, secondsLeft, type Tier, type Work } from '../data/farm';
+import { FIRST_AXE, FISH, getFish, isAxe, isRod, itemPictureUrl, labelOf, type AxeId, type FishId, type ItemId } from '../data/items';
+import { ALL_PLACES, axesIn, countItem, hasRoom, rodsIn } from '../data/inventory';
 import { type MapName, type WorldAction } from '../data/world';
-import { canCarryAnyFish, canCarryWood, canHarvest, heldItem, heldRod, type ProgressActions } from '../hooks/useProgress';
+import { canCarryAnyFish, canCarryWood, canHarvest, woodFor, heldItem, heldRod, type ProgressActions } from '../hooks/useProgress';
 import { useSorting } from '../hooks/useSorting';
 import type { EffectName } from '../audio/effects';
 import { playSound } from '../audio/sound';
@@ -27,6 +27,7 @@ import { PixelIcon } from './PixelIcon';
 import { RackPanel } from './RackPanel';
 import { SettingsPanel } from './SettingsPanel';
 import { ShopPanel } from './ShopPanel';
+import { SmithPanel } from './SmithPanel';
 import { WolfPanel } from './WolfPanel';
 import { WalkPad } from './WalkPad';
 import { WorldMenu } from './WorldMenu';
@@ -75,7 +76,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
   const [walked, setWalked] = useState(spot !== null);
   const [notice, setNotice] = useState<string | null>(null);
   const [action, setAction] = useState<WorldAction | FarmAction | null>(null);
-  const [panel, setPanel] = useState<'bag' | 'wolf' | 'rack' | 'chest' | 'land' | 'shop' | 'menu' | 'guide' | 'settings' | 'test' | null>(null);
+  const [panel, setPanel] = useState<'bag' | 'wolf' | 'rack' | 'chest' | 'land' | 'shop' | 'smith' | 'menu' | 'guide' | 'settings' | 'test' | null>(null);
   const [fishing, setFishing] = useState<{ stage: FishingStage; fish: FishId | null }>({ stage: 'ready', fish: null });
   const [message, setMessage] = useState<Message | null>(null);
   /** The garden that the open sign sells. */
@@ -141,15 +142,15 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
   const chop = (cell: string) => {
     if (holding === null || !isAxe(holding)) {
       const inBar = bar.findIndex((stack) => stack !== null && isAxe(stack.id));
-      setMessage({ text: inBar >= 0 ? `Pegang kapaknya dulu: tekan kotak ${inBar + 1} di bawah.` : axeCarried ? 'Kapaknya masih di tas. Pindahin dulu ke bar bawah.' : `Butuh kapak buat nebang. Ambil dulu di ${axeAtHome ? '' : 'kotak '}dalam rumah.`, picture: FIRST_AXE });
-    } else if (!canCarryWood(progress, woodOn(farm, cell, Date.now()))) setMessage({ text: 'Tas sama bar kamu penuh. Simpan dulu barangnya di kotak dalam rumah.' });
+      setMessage({ text: inBar >= 0 ? `Pegang kapaknya dulu: tekan kotak ${inBar + 1} di bawah.` : axesIn(progress).length ? 'Kapaknya masih di tas. Pindahin dulu ke bar bawah.' : `Butuh kapak buat nebang. Ambil dulu di ${axeAtHome ? '' : 'kotak '}dalam rumah.`, picture: FIRST_AXE });
+    } else if (!canCarryWood(progress, woodFor(farm, cell, holding, Date.now()))) setMessage({ text: 'Tas sama bar kamu penuh. Jual kayunya ke Pandai Besi di kampung, atau simpan di kotak dalam rumah.' });
     else sceneRef.current?.chop(cell);
   };
-  const felled = useRef((_cell: string) => {});
-  felled.current = (cell) => {
-    const wood = woodOn(farm, cell, Date.now());
+  const felled = useRef((_cell: string, _axe: AxeId) => {});
+  felled.current = (cell, axe) => {
+    const wood = woodFor(farm, cell, axe, Date.now());
     playSound('fall');
-    actions.fell(cell);
+    actions.fell(cell, axe);
     setMessage({ text: `Pohonnya tumbang! Dapat ${wood} ${labelOf('wood')}.`, picture: 'wood' });
   };
   const useAxeBlock = () => {
@@ -176,7 +177,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
       onWardrobe();
     } else if (action?.kind === 'axe') {
       if (axeCarried || axeAtHome) useAxeBlock();
-    } else if (action?.kind === 'rack' || action?.kind === 'chest' || action?.kind === 'wolf' || action?.kind === 'land' || action?.kind === 'shop') {
+    } else if (action?.kind === 'rack' || action?.kind === 'chest' || action?.kind === 'wolf' || action?.kind === 'land' || action?.kind === 'shop' || action?.kind === 'smith') {
       playSound(action.kind === 'chest' ? 'door' : 'open');
       if (action.kind === 'land') setLandTier(action.tier ?? 1);
       setPanel(action.kind);
@@ -258,7 +259,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
       onAction: setAction,
       onField: (deed) => workRef.current(deed),
       onChop: () => playSound('chop'),
-      onFelled: (cell) => felled.current(cell),
+      onFelled: (cell, axe) => felled.current(cell, axe),
       onFishing: (stage, fish) => {
         host.dataset.fishing = stage;
         if (stage === 'casting') playSound('cast');
@@ -409,6 +410,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
       {panel === 'wolf' && <WolfPanel progress={progress} actions={actions} onFed={() => { fed.current = true; }} onClose={closePanel} />}
       {panel === 'land' && <LandPanel land={getLand(landTier)} level={level} coins={progress.coins} onOpen={openLand} onClose={closePanel} />}
       {panel === 'shop' && <ShopPanel progress={progress} actions={actions} onClose={closePanel} />}
+      {panel === 'smith' && <SmithPanel progress={progress} actions={actions} onClose={closePanel} />}
       {sorting.ghost && <img className="slot-ghost" src={itemPictureUrl(sorting.ghost.id)} alt="" style={{ left: sorting.ghost.x, top: sorting.ghost.y }} />}
     </section>
   );

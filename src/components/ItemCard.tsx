@@ -20,7 +20,7 @@ function describe(id: ItemId) {
   const worth = (price: number) => <><PixelIcon name="coin" />{price}</>;
   if (isRod(id)) return { kind: 'Pancing', about: getRod(id).about };
   if (isAxe(id)) return { kind: 'Kapak', about: getAxe(id).about };
-  if (isMaterial(id)) return { kind: 'Bahan', about: getMaterial(id).about };
+  if (isMaterial(id)) return { kind: 'Bahan', about: <>Laku {worth(getMaterial(id).price)} di Pandai Besi.</> };
   if (isSeed(id)) return { kind: 'Bibit', about: `Tier ${cropOfSeed(id).tier}. Pegang, terus tanam di ${getLand(cropOfSeed(id).tier).label}.` };
   if (isCrop(id)) return { kind: 'Panen', about: <>Laku {worth(getCrop(id).price)} di Toko Sanverse.</> };
   return { kind: 'Ikan', about: <>Laku {worth(getFish(id).price)} per ekor.</> };

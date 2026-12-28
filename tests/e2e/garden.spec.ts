@@ -34,6 +34,16 @@ async function walkToTierTwo(page: Page) {
 const work = (page: Page, name: string) => page.getByRole('button', { name });
 const cell = async (page: Page, key: string) => (await saved(page)).farm[key];
 
+/** The forest at the left edge of the small map, which is never in view from the sign. */
+const edgeOfMap = (page: Page) => page.locator('.mini-map-view img').evaluate(async (element) => {
+  const picture = element as HTMLImageElement;
+  await picture.decode();
+  const [width, height] = [Math.floor(picture.naturalWidth * 0.2), picture.naturalHeight];
+  const context = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d')!;
+  context.drawImage(picture, 0, 0);
+  return [...context.getImageData(0, 0, width, height).data].join();
+});
+
 test.beforeEach(({ page }) => {
   page.on('pageerror', (error) => { throw error; });
 });
@@ -121,6 +131,7 @@ test('the sign tells what is missing, and opens the garden for a thousand coins'
   await expect(page.getByRole('button', { name: /^Buka lahan/ })).toBeDisabled();
 
   await enterWith(page, { schemaVersion: 4, coins: 1100, bag: [], bar: [], chest: [], rack: [], hand: null });
+  const [address, edge] = [await page.locator('.mini-map-view img').getAttribute('src'), await edgeOfMap(page)];
   await walkToTheSign(page);
   await work(page, 'Baca papan').click();
   await page.getByRole('button', { name: /^Buka lahan/ }).click();
@@ -128,6 +139,9 @@ test('the sign tells what is missing, and opens the garden for a thousand coins'
   await expect(work(page, 'Baca papan')).toBeHidden();
   expect(await belongings(page)).toMatchObject({ coins: 100, bar: { 0: 'seed-radish 5' } });
   expect(await saved(page)).toMatchObject({ level: 2, farm: newBeds(1) });
+
+  await expect(page.locator('.mini-map-view img')).not.toHaveAttribute('src', address!);
+  expect(await edgeOfMap(page) === edge, 'nothing is missing on the new small map').toBe(true);
 
   await walkToTheEarth(page);
   await work(page, 'Tanam bibit').click();

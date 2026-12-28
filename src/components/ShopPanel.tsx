@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { countItem } from '../data/inventory';
 import { itemPictureUrl } from '../data/items';
 import { CROPS, LANDS, seedOf, type Crop } from '../data/farm';
-import { spriteGroups, worldPictureUrl } from '../data/world';
 import { canBuySeeds, worthOf, type ProgressActions } from '../hooks/useProgress';
 import type { Progress } from '../storage/progressStorage';
 import { PixelIcon } from './PixelIcon';
+import { Portrait } from './Portrait';
 import { WorldPanel } from './WorldPanel';
 
 interface ShopPanelProps {
@@ -17,23 +17,9 @@ interface ShopPanelProps {
 const Price = ({ coins }: { coins: number }) => <span className="price"><PixelIcon name="coin" />{coins}</span>;
 /** How many bags one press can buy. */
 const PACKS = [1, 5];
-const { crops: pictures } = spriteGroups;
-/** How much of her is in the picture, from the hat down. */
-const PORTRAIT = 100;
 
 /** Minutes until the first harvest, for a player who waters in time. */
 const ripeIn = ({ seconds, steps }: Crop) => Math.max(1, Math.round((seconds * (steps.length - 1)) / 60));
-
-/** The woman of the shop, who blinks now and then. */
-function SellerPortrait() {
-  const [blinks, setBlinks] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setBlinks(!blinks), blinks ? 130 : 2600);
-    return () => clearTimeout(timer);
-  }, [blinks]);
-  const [x, y, width] = pictures['seller-front'].frames[blinks ? 2 : 0];
-  return <span className="seller-portrait" aria-hidden="true" style={{ width, height: PORTRAIT, backgroundImage: `url("${worldPictureUrl('crops')}")`, backgroundPosition: `${-x}px ${-y}px` }} />;
-}
 
 /** The shop in the village: seeds for coins, and coins for the harvest. */
 export function ShopPanel({ progress, actions, onClose }: ShopPanelProps) {
@@ -46,7 +32,7 @@ export function ShopPanel({ progress, actions, onClose }: ShopPanelProps) {
   return (
     <WorldPanel title="Toko Sanverse" ribbon="green" onClose={onClose}>
       <div className="wolf-top">
-        <SellerPortrait />
+        <Portrait person="seller" />
         <p className="shop-talk" role="status">{talk}</p>
       </div>
       <div className="shop-tabs">

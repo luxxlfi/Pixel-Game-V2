@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { playSound } from '../audio/sound';
-import { countItem, hasRoom, TOOLS_FIRST } from '../data/inventory';
+import { countItem } from '../data/inventory';
 import { FISH, itemPictureUrl, RODS, type FishId } from '../data/items';
-import { ownedRods, worthOf, type ProgressActions } from '../hooks/useProgress';
+import { canBuyTool, ownedTools, worthOf, type ProgressActions } from '../hooks/useProgress';
 import type { Progress } from '../storage/progressStorage';
 import { PixelIcon } from './PixelIcon';
 import { WolfPortrait, type Meal } from './WolfPortrait';
@@ -59,12 +59,12 @@ export function WolfPanel({ progress, actions, onFed, onClose }: WolfPanelProps)
       ) : (
         <ul className="item-list">
           {RODS.filter(({ price }) => price > 0).map(({ id, label, about, price }) => {
-            const owned = ownedRods(progress).includes(id);
+            const owned = ownedTools(progress).includes(id);
             return (
               <li key={id}>
                 <img src={itemPictureUrl(id)} alt="" />
                 <span><b>{label}</b><small>{about}</small></span>
-                <button type="button" className="button green" aria-label={owned ? `${label} sudah punya` : `Beli ${label}`} disabled={owned || progress.coins < price || !hasRoom(progress, id, TOOLS_FIRST)} onClick={() => actions.buyRod(id)}>{owned ? 'Punya' : <Price coins={price} />}</button>
+                <button type="button" className="button green" aria-label={owned ? `${label} sudah punya` : `Beli ${label}`} disabled={!canBuyTool(progress, id)} onClick={() => actions.buyTool(id)}>{owned ? 'Punya' : <Price coins={price} />}</button>
               </li>
             );
           })}

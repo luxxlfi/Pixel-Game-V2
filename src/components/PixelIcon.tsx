@@ -25,6 +25,7 @@ const icons = {
   home: ['....XX....', '...XXXX...', '..XXXXXX..', '.XXXXXXXX.', 'XXXXXXXXXX', '.XXXXXXXX.', '.XXX..XXX.', '.XXX..XXX.', '.XXX..XXX.', '.XXX..XXX.'],
   paw: ['..XX..XX..', '..XX..XX..', 'XX.X..X.XX', 'XX......XX', '....XX....', '...XXXX...', '..XXXXXX..', '.XXXXXXXX.', '.XXXXXXXX.', '..XX..XX..'],
   basket: ['..XXXXXX..', '.XX....XX.', '.X......X.', 'XXXXXXXXXX', 'XXXXXXXXXX', '.X.XX.XX.X', '.XXXXXXXX.', '.X.XX.XX.X', '.XXXXXXXX.', '..XXXXXX..'],
+  hammer: ['..XXXXXXX.', '.XXXXXXXXX', '.XXXXXXXXX', '..XXXXXXX.', '....XX....', '....XX....', '....XX....', '....XX....', '....XX....', '....XX....'],
   down: ['...XXXX...', '...XXXX...', '...XXXX...', '...XXXX...', 'XXXXXXXXXX', '.XXXXXXXX.', '..XXXXXX..', '...XXXX...', '....XX....', '..........'],
   full: ['XXXX..XXXX', 'XX......XX', 'X........X', 'X........X', '..........', '..........', 'X........X', 'X........X', 'XX......XX', 'XXXX..XXXX'],
 } as const;

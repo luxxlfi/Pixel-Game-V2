@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { bedOf, cropOfSeed, getCrop, isSeed, LANDS, type CropId, type Deed, type Farm } from '../data/farm';
-import { FISH, getAxe, isAxe, itemPictureUrl, type FishId, type ItemId, type RodId } from '../data/items';
+import { FISH, getAxe, isAxe, itemPictureUrl, type AxeId, type FishId, type ItemId, type RodId } from '../data/items';
 import { spriteGroups, worldMaps, worldPictureUrl, type LandArea, type MapName, type Passage, type WorldAction, type WorldMap, type WorldSprite } from '../data/world';
 import type { CharacterAppearance, Direction } from '../types/character';
 import { CharacterPreviewScene } from './CharacterPreviewScene';
@@ -11,7 +11,7 @@ import { FarmField, type FieldDeed } from './FarmField';
 import { Fishing, type FishingStage } from './Fishing';
 import { House } from './House';
 import { drawMiniature } from './miniature';
-import { Seller } from './Seller';
+import { Villager } from './Villager';
 import { Wolf } from './Wolf';
 import { closedAreas, isInside, isSolid, isWater, PLAYER_FOOT } from './ground';
 
@@ -50,7 +50,7 @@ interface WorldSceneOptions {
   onField: (work: FieldDeed) => void;
   /** Called when the axe hits a tree of the garden, and when that tree lies on the ground. */
   onChop: () => void;
-  onFelled: (cell: string) => void;
+  onFelled: (cell: string, axe: AxeId) => void;
   /** fish: what hangs on the line, once the player has to land it. */
   onFishing: (stage: FishingStage, fish: FishId | null) => void;
   /** Called when a tap on the water does nothing, with the reason. */
@@ -122,7 +122,7 @@ export class WorldScene extends Phaser.Scene {
   /** What stands on the map without moving, for the small map. */
   private still: Phaser.GameObjects.GameObject[] = [];
   private gardens: FarmField[] = [];
-  private seller: Seller | null = null;
+  private villagers: Villager[] = [];
   private travelling = false;
   private notice: string | null = null;
   private clock = 0;
@@ -171,8 +171,10 @@ export class WorldScene extends Phaser.Scene {
     this.things = worldMap.things.map(([name, x, y]) => this.addThing(name, x, y));
     const wolf = this.things[worldMap.things.findIndex(([name]) => name === 'wolf')];
     this.wolf = wolf ? new Wolf(this, wolf.image) : null;
-    const seller = this.things[worldMap.things.findIndex(([name]) => name === 'seller-front')];
-    this.seller = seller ? new Seller(this, seller.image) : null;
+    this.villagers = ['seller', 'smith'].flatMap((name) => {
+      const thing = this.things[worldMap.things.findIndex(([sprite]) => sprite === `${name}-front`)];
+      return thing ? [new Villager(this, name, thing.image)] : [];
+    });
     this.covers = this.closed.map((area) => ({
       area,
       things: area.cover.map(([name, x, y]) => this.addThing(name, x, y)),
@@ -257,7 +259,7 @@ export class WorldScene extends Phaser.Scene {
     const garden = this.gardenOf(cell);
     if (!garden || this.busy || this.travelling || holding === null || !isAxe(holding)) return;
     this.axe?.swing(() => {
-      garden.chop(cell, { ...this.spot }, getAxe(holding).hits, () => this.options.onFelled(cell));
+      garden.chop(cell, { ...this.spot }, getAxe(holding), () => this.options.onFelled(cell, holding));
       this.options.onChop();
     });
   }
@@ -336,7 +338,7 @@ export class WorldScene extends Phaser.Scene {
     for (const animal of this.animals) animal.update(seconds, surroundings);
     this.house?.update(seconds, this.spot);
     this.wolf?.update(seconds, surroundings.player);
-    this.seller?.update(seconds, surroundings.player);
+    for (const villager of this.villagers) villager.update(seconds, surroundings.player);
     for (const garden of this.gardens) garden.update(seconds);
     this.moveAir(seconds);
     this.moveFish(seconds);
@@ -366,6 +368,8 @@ export class WorldScene extends Phaser.Scene {
 
   private drawMap(): void {
     const { width, height } = this.map;
+    // What is out of view is hidden, see fadeAndCull, but belongs on the map.
+    for (const { image } of [...this.things, ...this.gardens.flatMap(({ things }) => things)]) image.visible = true;
     this.options.onMap(this.spot.map, drawMiniature([...this.still.filter((object) => object.active), ...this.gardens.flatMap(({ images }) => images)], width, height));
   }
 

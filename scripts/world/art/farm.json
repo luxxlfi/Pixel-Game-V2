@@ -86,5 +86,9 @@
   "seller-front": [0,0,64,134],
   "seller-right": [65,0,64,134],
   "seller-left": [130,0,64,134],
-  "seller-back": [195,0,64,134]
+  "seller-back": [195,0,64,134],
+  "smith-front": [0,259,74,120],
+  "smith-right": [75,259,52,120],
+  "smith-left": [128,259,52,120],
+  "smith-back": [181,259,74,119]
 }
