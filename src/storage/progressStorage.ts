@@ -1,49 +1,66 @@
-import { FISH, FIRST_ROD, RODS, type FishId, type RodId } from '../data/items';
-
-export type FishCount = Partial<Record<FishId, number>>;
+import { addItem, CARRIED, emptySlots, rodsIn, settle, type Inventory, type Place, type Slots } from '../data/inventory';
+import { FISH, FIRST_ROD, isItem, isRod, RODS, stackLimit, type RodId } from '../data/items';
 
 /** What the player owns. Everything that reads or writes it goes through this file, so that it can move to a server later. */
-export interface Progress {
+export interface Progress extends Inventory {
   coins: number;
-  /** In the bag. */
-  fish: FishCount;
-  /** In the bag, also the one in the player's hand. From the simplest to the best, like everywhere below. */
-  rods: RodId[];
-  holding: RodId | null;
-  /** On the rack in the house. */
+  /** On the rack in the house, from the simplest rod to the best. */
   rack: RodId[];
-  /** In the chest in the house. */
-  chest: { fish: FishCount; rods: RodId[] };
 }
 
 export const PROGRESS_KEY = 'pixel-world:progress';
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
-export const newProgress = (): Progress => ({ coins: 0, fish: {}, rods: [], holding: null, rack: [FIRST_ROD], chest: { fish: {}, rods: [] } });
+const nothing = (): Progress => ({ coins: 0, bag: emptySlots('bag'), bar: emptySlots('bar'), chest: emptySlots('chest'), hand: null, rack: [] });
+export const newProgress = (): Progress => ({ ...nothing(), rack: [FIRST_ROD] });
 
 const wholeNumber = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0);
+const fieldsOf = (value: unknown) => (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
 
-function countFish(value: unknown): FishCount {
-  const fish = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
-  return Object.fromEntries(FISH.map(({ id }) => [id, wholeNumber(fish[id])]).filter(([, count]) => count));
+/** Until version 2, a save counted the fish and listed the rods, without slots. What does not fit into the slots is paid out in coins. */
+function fromCounts(saved: Record<string, unknown>): Progress {
+  const chest = fieldsOf(saved.chest);
+  let progress = nothing();
+  let coins = wholeNumber(saved.coins);
+  const stock = ({ rods, fish }: Record<string, unknown>, places: Place[], rodPlaces: Place[]) => {
+    for (const { id } of RODS) {
+      if (Array.isArray(rods) && rods.includes(id) && rodsIn(progress, ['bar', 'bag', 'chest']).every((other) => other !== id)) progress = addItem(progress, { id, count: 1 }, rodPlaces).places;
+    }
+    for (const { id, price } of FISH) {
+      const added = addItem(progress, { id, count: wholeNumber(fieldsOf(fish)[id]) }, places);
+      progress = added.places;
+      coins += added.left * price;
+    }
+  };
+  stock(saved, [...CARRIED, 'chest'], ['bar']);
+  stock(chest, ['chest', ...CARRIED], ['chest', ...CARRIED]);
+  const hand = progress.bar.findIndex((stack) => stack !== null && stack.id === saved.holding);
+  return { ...progress, coins, hand: hand < 0 ? null : hand };
 }
 
 function normalizeProgress(value: unknown): Progress {
   if (!value || typeof value !== 'object') return newProgress();
-  const saved = value as Partial<Record<keyof Progress, unknown>>;
-  const chest = (saved.chest && typeof saved.chest === 'object' ? saved.chest : {}) as Partial<Record<keyof Progress['chest'], unknown>>;
-  // Every rod is in one place only. The first one is on the rack if it is nowhere else, as for a new player.
+  const saved = fieldsOf(value);
+  // Every rod is in one place only.
   const left = new Set(RODS.map(({ id }) => id));
-  const take = (list: unknown) => RODS.map(({ id }) => id).filter((id) => Array.isArray(list) && list.includes(id) && left.delete(id));
-  const [rods, stored, onRack] = [take(saved.rods), take(chest.rods), take(saved.rack)];
-  return {
-    coins: wholeNumber(saved.coins),
-    fish: countFish(saved.fish),
-    rods,
-    holding: rods.find((id) => id === saved.holding) ?? null,
-    rack: left.has(FIRST_ROD) ? [FIRST_ROD, ...onRack] : onRack,
-    chest: { fish: countFish(chest.fish), rods: stored },
-  };
+  const readSlots = (place: Place): Slots => emptySlots(place).map((_empty, index) => {
+    const slots = saved[place];
+    const { id, count } = fieldsOf(Array.isArray(slots) ? slots[index] : null);
+    const amount = isItem(id) ? Math.min(wholeNumber(count), stackLimit(id)) : 0;
+    return isItem(id) && amount && (!isRod(id) || left.delete(id)) ? { id, count: amount } : null;
+  });
+  let progress: Progress;
+  if (Array.isArray(saved.bag)) {
+    const hand = typeof saved.hand === 'number' ? saved.hand : null;
+    progress = settle({ ...nothing(), coins: wholeNumber(saved.coins), bar: readSlots('bar'), bag: readSlots('bag'), chest: readSlots('chest'), hand });
+  } else {
+    progress = fromCounts(saved);
+    for (const id of rodsIn(progress, ['bar', 'bag', 'chest'])) left.delete(id);
+  }
+  const { rack } = saved;
+  const onRack = RODS.map(({ id }) => id).filter((id) => Array.isArray(rack) && rack.includes(id) && left.delete(id));
+  // The first rod is on the rack if it is nowhere else, as for a new player.
+  return { ...progress, rack: left.has(FIRST_ROD) ? [FIRST_ROD, ...onRack] : onRack };
 }
 
 export function readProgress(): Progress {

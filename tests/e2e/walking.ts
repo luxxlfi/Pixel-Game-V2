@@ -26,6 +26,18 @@ const PROGRESS = 'pixel-world:progress';
 /** What the player owns, as it is saved. */
 export const saved = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), PROGRESS);
 
+type SavedSlots = ({ id: string; count: number } | null)[];
+
+/** What the player owns, with only the slots that have something in them: { bag: { 0: 'mujair 3' } }. */
+export async function belongings(page: Page) {
+  const { coins, hand, rack, bag, bar, chest } = await saved(page);
+  const list = (slots: SavedSlots) => Object.fromEntries(slots.flatMap((stack, index) => (stack ? [[index, `${stack.id} ${stack.count}`]] : [])));
+  return { coins, hand, rack, bag: list(bag), bar: list(bar), chest: list(chest) };
+}
+
+/** A slot of the bag, the bar, or the chest, counted from 0. */
+export const slot = (page: Page, place: 'bag' | 'bar' | 'chest', index: number) => page.locator(`[data-slot="${place}:${index}"]`);
+
 /** Starts the game with these things and goes into the world. */
 export async function enterWith(page: Page, progress: object) {
   await page.goto('/');

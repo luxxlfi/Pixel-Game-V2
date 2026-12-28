@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import plotData from '../../assets/world/plot.json' with { type: 'json' };
 import type { WorldMap } from '../../src/data/world';
 import { button } from './characters';
-import { enterWith, hold, player, saved } from './walking';
+import { belongings, enterWith, hold, player, slot } from './walking';
 
 const { house } = plotData as unknown as WorldMap;
 /** Where the sprites of the house have their upper left corner: the scripts that draw it count from there. */
@@ -45,27 +45,25 @@ test('the closed door stops the player, and the roof opens up while the player i
 
 test('a new player takes the rod from the rack, holds it, and puts it back', async ({ page }) => {
   await enterWith(page, {});
-  await expect(page.getByRole('button', { name: /Pancing Kayu/ })).toBeHidden();
+  await expect(slot(page, 'bar', 0).locator('img')).toBeHidden();
   await goIn(page);
   await hold(page, 'ArrowUp', ({ y }) => y < TOP + 300);
   await hold(page, 'ArrowRight', ({ x }) => x > LEFT + 340);
   await page.keyboard.press('KeyE');
-  await expect(page.getByText('Pancing Kayu masuk ke tas.')).toBeVisible();
-  expect(await saved(page)).toMatchObject({ rods: ['rod-wood'], rack: [], holding: null });
+  await expect(page.getByText('Pancing Kayu ada di bar bawah. Tekan kotak 1 buat megang.')).toBeVisible();
+  expect(await belongings(page)).toMatchObject({ bar: { 0: 'rod-wood 1' }, rack: [], hand: null });
 
-  await button(page, 'Tas').click();
-  const bag = page.getByRole('dialog', { name: 'Tas' });
-  await bag.getByRole('button', { name: 'Pegang' }).click();
-  await expect(bag.getByText('Lagi dipegang')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await button(page, 'Simpan Pancing Kayu').click();
   await button(page, 'Pegang Pancing Kayu').click();
-  expect(await saved(page)).toMatchObject({ holding: 'rod-wood' });
+  await button(page, 'Lepas Pancing Kayu').click();
+  await expect(button(page, 'Pegang Pancing Kayu')).toBeVisible();
+  await page.keyboard.press('Digit1');
+  await expect(button(page, 'Lepas Pancing Kayu')).toBeVisible();
+  expect(await belongings(page)).toMatchObject({ hand: 0 });
 
   await page.getByRole('button', { name: 'Taruh pancing' }).click();
   await expect(page.getByRole('button', { name: 'Ambil pancing' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Pancing Kayu/ })).toBeHidden();
-  expect(await saved(page)).toMatchObject({ rods: [], rack: ['rod-wood'], holding: null });
+  await expect(slot(page, 'bar', 0).locator('img')).toBeHidden();
+  expect(await belongings(page)).toMatchObject({ bar: {}, bag: {}, rack: ['rod-wood'], hand: null });
 });
 
 test('with more rods, the rack asks which one', async ({ page }) => {
@@ -77,7 +75,7 @@ test('with more rods, the rack asks which one', async ({ page }) => {
   await button(page, 'Taruh Pancing Baja').click();
   await button(page, 'Ambil Pancing Bambu').click();
   await expect(button(page, 'Taruh Pancing Bambu')).toBeVisible();
-  expect(await saved(page)).toMatchObject({ coins: 5, rods: ['rod-wood', 'rod-bamboo'], rack: ['rod-steel'], holding: null });
+  expect(await belongings(page)).toMatchObject({ coins: 5, bar: { 0: 'rod-wood 1', 1: 'rod-bamboo 1' }, rack: ['rod-steel'], hand: null });
 });
 
 test('things go into the chest and come out again, and none of them gets lost', async ({ page }) => {
@@ -87,18 +85,25 @@ test('things go into the chest and come out again, and none of them gets lost', 
   await hold(page, 'ArrowDown', ({ y }) => y > TOP + 518);
   await hold(page, 'ArrowRight', ({ x }) => x > LEFT + 450);
   await page.getByRole('button', { name: 'Buka kotak' }).click();
-  const [bag, chest] = ['Di tas', 'Di kotak'].map((name) => page.getByRole('region', { name }));
-  await bag.getByRole('button', { name: 'Simpan Mujair' }).click();
-  await bag.getByRole('button', { name: 'Simpan Mujair' }).click();
-  await bag.getByRole('button', { name: 'Simpan Pancing Kayu' }).click();
-  expect(await saved(page)).toMatchObject({ coins: 12, fish: { mujair: 1, koi: 1 }, rods: [], holding: null, rack: [], chest: { fish: { mujair: 2 }, rods: ['rod-wood'] } });
-  await bag.getByRole('button', { name: 'Simpan semua' }).click();
-  await expect(bag.getByText('Tasnya kosong.')).toBeVisible();
-  await chest.getByRole('button', { name: 'Ambil Koi Emas' }).click();
-  await expect(chest.getByRole('button', { name: 'Ambil Koi Emas' })).toBeHidden();
-  expect(await saved(page)).toMatchObject({ fish: { koi: 1 }, chest: { fish: { mujair: 3 }, rods: ['rod-wood'] } });
-  await chest.getByRole('button', { name: 'Ambil semua' }).click();
-  expect(await saved(page)).toMatchObject({ coins: 12, fish: { mujair: 3, koi: 1 }, rods: ['rod-wood'], rack: [], chest: { fish: {}, rods: [] } });
+  expect(await belongings(page)).toEqual({ coins: 12, hand: 0, rack: [], bag: { 0: 'mujair 3', 1: 'koi 1' }, bar: { 0: 'rod-wood 1' }, chest: {} });
+  await expect(page.locator('.slot-grid.chest .slot-box')).toHaveCount(20);
+  await expect(page.locator('.slot-grid.bag .slot-box')).toHaveCount(12);
+
+  // To a place of one's own choice, with the button, and by pressing twice.
+  await slot(page, 'bag', 0).click();
+  await slot(page, 'chest', 7).click();
+  await slot(page, 'bar', 0).click();
+  await button(page, 'Simpan').click();
+  await slot(page, 'bag', 1).dblclick();
+  expect(await belongings(page)).toEqual({ coins: 12, hand: null, rack: [], bag: {}, bar: {}, chest: { 0: 'rod-wood 1', 1: 'koi 1', 7: 'mujair 3' } });
+  await slot(page, 'chest', 1).click();
+  await button(page, 'Ambil').click();
+  expect(await belongings(page)).toMatchObject({ bag: { 0: 'koi 1' }, chest: { 0: 'rod-wood 1', 7: 'mujair 3' } });
+  await button(page, 'Simpan semua').click();
+  expect(await belongings(page)).toMatchObject({ bag: {}, chest: { 0: 'rod-wood 1', 1: 'koi 1', 7: 'mujair 3' } });
+  await button(page, 'Ambil semua').click();
+  await page.keyboard.press('Escape');
+  expect(await belongings(page)).toEqual({ coins: 12, hand: null, rack: [], bag: { 0: 'rod-wood 1', 1: 'koi 1', 2: 'mujair 3' }, bar: {}, chest: {} });
 });
 
 test('the wardrobe leads to the clothes, and back to the same place in the house', async ({ page }) => {

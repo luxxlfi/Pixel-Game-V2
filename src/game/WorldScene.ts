@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { FISH, itemPictureUrl, type FishId, type RodId } from '../data/items';
+import { FISH, itemPictureUrl, type FishId, type ItemId, type RodId } from '../data/items';
 import { people } from '../data/people';
 import { spriteGroups, worldMaps, worldPictureUrl, type LandArea, type MapName, type Passage, type WorldAction, type WorldMap, type WorldSprite } from '../data/world';
 import type { CharacterAppearance, Direction } from '../types/character';
@@ -33,13 +33,15 @@ interface WorldSceneOptions {
   /** fish: what hangs on the line, once the player has to land it. */
   onFishing: (stage: FishingStage, fish: FishId | null) => void;
   /** Called when a tap on the water does nothing, with the reason. */
-  onNoCast: (reason: 'no-rod' | 'far') => void;
+  onNoCast: (reason: 'no-rod' | 'far' | 'full') => void;
 }
 
-/** The rods of the player, as far as they show in the world. */
+/** The things of the player, as far as they matter in the world. */
 export interface Gear {
-  holding: RodId | null;
+  holding: ItemId | null;
   onRack: RodId[];
+  /** There is no room for another fish. */
+  full: boolean;
 }
 
 /** The colour behind the world and between two maps, as in WorldScreen. */
@@ -91,7 +93,7 @@ export class WorldScene extends Phaser.Scene {
   private notice: string | null = null;
   private clock = 0;
   private fishing: Fishing | null = null;
-  private gear: Gear = { holding: null, onRack: [] };
+  private gear: Gear = { holding: null, onRack: [], full: false };
   private house: House | null = null;
   private action: WorldAction | null = null;
   private stretch = 1;
@@ -167,7 +169,7 @@ export class WorldScene extends Phaser.Scene {
 
   setGear(gear: Gear): void {
     this.gear = gear;
-    this.fishing?.setRod(gear.holding);
+    this.fishing?.setItem(gear.holding);
     this.house?.setRods(gear.onRack);
   }
 
@@ -185,8 +187,8 @@ export class WorldScene extends Phaser.Scene {
     if (!this.hero || !this.fishing || this.travelling || this.fishing.busy || this.fishing.isWaiting) return;
     const { x, y } = this.cameras.main.getWorldPoint(canvasX, canvasY);
     if (!isWater(this.map, x, y, 2)) return;
-    if (!this.gear.holding) {
-      this.options.onNoCast('no-rod');
+    if (!this.fishing.hasRod || this.gear.full) {
+      this.options.onNoCast(this.fishing.hasRod ? 'full' : 'no-rod');
       return;
     }
     const facing = this.fishing.cast(this.spot, x, y);
@@ -348,7 +350,7 @@ export class WorldScene extends Phaser.Scene {
     this.heroShadow = this.addShadow(24, 8);
     this.hero = this.add.sprite(this.spot.x, this.spot.y, 'player', `${this.spot.facing}-0`).setDisplayOrigin(Math.floor(HERO_WIDTH / 2), HERO_FEET);
     this.fishing = new Fishing(this, { isWater: (x, y) => isWater(this.map, x, y), onStage: this.options.onFishing });
-    this.fishing.setRod(this.gear.holding);
+    this.fishing.setItem(this.gear.holding);
     for (const [name, x, y, facing] of this.map.people) {
       this.addShadow(24, 8).setPosition(x + 4, y - 2).setDepth(y - 0.1);
       this.add.sprite(x, y, `${name}-${facing}`).setDisplayOrigin(Math.floor(HERO_WIDTH / 2), HERO_FEET).setDepth(y).play(`${name}-${facing}`);

@@ -1,16 +1,21 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import Phaser from 'phaser';
+import bagUrl from '../../assets/ui/panels/bag.png';
+import coinUrl from '../../assets/ui/panels/coin.png';
 import { CharacterPreviewScene } from '../game/CharacterPreviewScene';
 import { WorldScene, type WorldSpot } from '../game/WorldScene';
 import type { FishingStage } from '../game/Fishing';
-import { getFish, getRod, itemPictureUrl, type FishId, type RodId } from '../data/items';
+import { FISH, getFish, getRod, isRod, itemPictureUrl, type FishId, type ItemId } from '../data/items';
+import { countItem, hasRoom, RODS_FIRST, rodsIn } from '../data/inventory';
 import type { WorldAction } from '../data/world';
-import { ownedRods, type ProgressActions } from '../hooks/useProgress';
+import { canCarryAnyFish, heldItem, heldRod, ownedRods, type ProgressActions } from '../hooks/useProgress';
+import { useSorting } from '../hooks/useSorting';
 import type { Progress } from '../storage/progressStorage';
 import type { CharacterAppearance } from '../types/character';
 import { BagPanel } from './BagPanel';
 import { ChestPanel } from './ChestPanel';
 import { FishingGame } from './FishingGame';
+import { HotBar } from './HotBar';
 import { PixelIcon } from './PixelIcon';
 import { RackPanel } from './RackPanel';
 import { ShopPanel } from './ShopPanel';
@@ -26,7 +31,7 @@ const MESSAGE = 3600;
 
 interface Message {
   text: string;
-  picture?: RodId | FishId;
+  picture?: ItemId;
 }
 
 interface WorldScreenProps {
@@ -55,12 +60,18 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
   const [panel, setPanel] = useState<'bag' | 'shop' | 'rack' | 'chest' | null>(null);
   const [fishing, setFishing] = useState<{ stage: FishingStage; fish: FishId | null }>({ stage: 'ready', fish: null });
   const [message, setMessage] = useState<Message | null>(null);
-  const { rods, holding, rack } = progress;
-  /** The rod that the button in the corner takes out: the best one. */
-  const bestRod = rods.at(-1) ?? null;
+  const { bar, hand, rack } = progress;
+  const [rods, holding, rod] = [rodsIn(progress), heldItem(progress), heldRod(progress)];
+  /** The bag or the chest is open, and things can be moved, also in the bar. */
+  const sortingOpen = panel === 'bag' || panel === 'chest';
+  const sorting = useSorting(progress, actions, panel === 'chest');
 
-  const noCast = useRef((_reason: 'no-rod' | 'far') => {});
-  noCast.current = (reason) => setMessage({ text: reason === 'far' ? 'Kejauhan. Dekati airnya dulu.' : rods.length ? 'Pegang pancingnya dulu.' : 'Kamu nggak bawa pancing. Ambil dulu di rak dalam rumah.' });
+  const noCast = useRef((_reason: 'no-rod' | 'far' | 'full') => {});
+  noCast.current = (reason) => {
+    const inBar = bar.findIndex((stack) => stack !== null && isRod(stack.id));
+    const noRod = inBar >= 0 ? `Pegang pancingnya dulu: tekan kotak ${inBar + 1} di bawah.` : rods.length ? 'Pancingnya masih di tas. Pindahin dulu ke bar bawah.' : 'Kamu nggak bawa pancing. Ambil dulu di rak dalam rumah.';
+    setMessage({ text: { far: 'Kejauhan. Dekati airnya dulu.', full: 'Tas sama bar kamu penuh. Jual ikannya, atau simpan di kotak dalam rumah.', 'no-rod': noRod }[reason] });
+  };
 
   useEffect(() => {
     if (!message) return;
@@ -76,9 +87,12 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
     else if (action?.kind === 'wardrobe') onWardrobe();
     else if (action?.kind === 'rack' && onlyRod) {
       const { label } = getRod(onlyRod);
-      if (rack.length) {
+      if (rack.length && !hasRoom(progress, onlyRod, RODS_FIRST)) {
+        setMessage({ text: 'Tas sama bar kamu penuh. Kosongin satu kotak dulu.' });
+      } else if (rack.length) {
+        const slot = bar.indexOf(null);
         actions.takeRod(onlyRod);
-        setMessage({ text: `${label} masuk ke tas. Tekan gambar pancing di pojok buat megang.`, picture: onlyRod });
+        setMessage({ text: slot < 0 ? `${label} masuk ke tas.` : `${label} ada di bar bawah. Tekan kotak ${slot + 1} buat megang.`, picture: onlyRod });
       } else {
         actions.putRod(onlyRod);
         setMessage({ text: `${label} ditaruh lagi di rak.`, picture: onlyRod });
@@ -87,7 +101,12 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
   };
   /** The line is out and something happens on it: the rod stays in the hand and the bag stays closed. */
   const engaged = fishing.stage === 'casting' || fishing.stage === 'bite';
-  const swapRod = () => { if (!engaged) actions.hold(holding ? null : bestRod); };
+  /** Takes what lies in this slot of the bar in the hand, or lets it go. An empty slot empties the hand. */
+  const use = (index: number) => { if (!engaged) actions.hold(hand === index || !bar[index] ? null : index); };
+  const closePanel = () => {
+    sorting.clear();
+    setPanel(null);
+  };
   const openBag = () => {
     if (engaged) return;
     sceneRef.current?.reelIn();
@@ -101,14 +120,19 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
       setMessage({ text: 'Yah, ikannya lepas. Coba lagi!' });
       return;
     }
-    const first = progress.coins === 0 && Object.keys(progress.fish).length === 0;
+    const first = progress.coins === 0 && FISH.every(({ id }) => countItem(progress, id, ['bag', 'bar', 'chest']) === 0);
     actions.catchFish(fish);
     setMessage({ text: `Dapat ${getFish(fish).label}!${first ? ' Jual ke Pak Jala di pasar kampung.' : ''}`, picture: fish });
   };
   /** Whether the keys belong to something in front of the world. */
   const covered = panel !== null || (fishing.stage === 'bite' && fishing.fish !== null);
-  const keys = useRef({ act, swapRod, openBag, covered, panel });
-  keys.current = { act, swapRod, openBag, covered, panel };
+  /** The number keys: with something chosen in an open bag, they say to which slot of the bar it goes. */
+  const pressNumber = (index: number) => {
+    if (!covered) use(index);
+    else if (sortingOpen && sorting.chosen) sorting.press({ place: 'bar', index });
+  };
+  const keys = useRef({ act, pressNumber, openBag, closePanel, covered, panel });
+  keys.current = { act, pressNumber, openBag, closePanel, covered, panel };
 
   useEffect(() => {
     const host = hostRef.current;
@@ -159,7 +183,8 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
     };
   }, []);
 
-  useEffect(() => sceneRef.current?.setGear({ holding, onRack: rack }), [holding, rack]);
+  const full = !canCarryAnyFish(progress);
+  useEffect(() => sceneRef.current?.setGear({ holding, onRack: rack, full }), [holding, rack, full]);
   useEffect(() => sceneRef.current?.setChest(panel === 'chest'), [panel]);
 
   useEffect(() => {
@@ -170,12 +195,13 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
     };
     const press = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
-      const { act, swapRod, openBag, covered, panel } = keys.current;
-      if (event.code === 'Escape' || (event.code === 'KeyI' && panel && !event.repeat)) setPanel(null);
+      const { act, pressNumber, openBag, closePanel, covered, panel } = keys.current;
+      if (event.code === 'Escape' || (event.code === 'KeyI' && panel && !event.repeat)) closePanel();
       else if (event.code === 'KeyI' && !covered && !event.repeat) openBag();
+      const number = /^(?:Digit|Numpad)([1-5])$/.exec(event.code);
+      if (number && !event.repeat) pressNumber(Number(number[1]) - 1);
       if (covered) return;
       if (event.code === 'KeyE' && !event.repeat) act();
-      if (event.code === 'Digit1' && !event.repeat) swapRod();
       if (!KEYS[event.code]) return;
       event.preventDefault();
       held.add(event.code);
@@ -220,15 +246,11 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
       <button type="button" className="button wood world-back" onClick={onBack}><PixelIcon name="back" />Kembali</button>
       {ready && (
         <div className="world-status">
-          <span className="world-coins" aria-label={`Koin: ${progress.coins}`}><PixelIcon name="coin" />{progress.coins}</span>
-          <button type="button" className="button wood" title="Tas (I)" onClick={openBag}><PixelIcon name="bag" />Tas</button>
+          <span className="world-coins" aria-label={`Koin: ${progress.coins}`}><img src={coinUrl} alt="" />{progress.coins}</span>
+          <button type="button" className="bag-button" aria-label="Tas" title="Tas (I)" onClick={openBag}><img src={bagUrl} alt="" /><kbd>I</kbd></button>
         </div>
       )}
-      {ready && bestRod && (
-        <button type="button" className="rod-slot" aria-pressed={holding !== null} aria-label={holding ? `Simpan ${getRod(holding).label}` : `Pegang ${getRod(bestRod).label}`} onClick={swapRod}>
-          <img src={itemPictureUrl(holding ?? bestRod)} alt="" /><kbd>1</kbd>
-        </button>
-      )}
+      {ready && <HotBar slots={bar} hand={hand} sorting={sortingOpen ? sorting : null} onUse={use} />}
       {ready && offer && !covered && <button type="button" className="button green world-action" onClick={act}><kbd>E</kbd>{offer}</button>}
       {message && !covered && <p className="world-message" role="status">{message.picture && <img src={itemPictureUrl(message.picture)} alt="" />}{message.text}</p>}
       {(!ready || !walked || notice) && !covered && (
@@ -237,11 +259,12 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
         </p>
       )}
       {ready && <WalkPad onWalk={(x, y) => sceneRef.current?.walk(x, y)} />}
-      {fishing.stage === 'bite' && fishing.fish && holding && <FishingGame fish={fishing.fish} rod={holding} onEnd={endCatch} />}
-      {panel === 'bag' && <BagPanel progress={progress} onHold={actions.hold} onClose={() => setPanel(null)} />}
-      {panel === 'rack' && <RackPanel progress={progress} actions={actions} onClose={() => setPanel(null)} />}
-      {panel === 'chest' && <ChestPanel progress={progress} actions={actions} onClose={() => setPanel(null)} />}
-      {panel === 'shop' && <ShopPanel progress={progress} actions={actions} onClose={() => setPanel(null)} />}
+      {fishing.stage === 'bite' && fishing.fish && rod && <FishingGame fish={fishing.fish} rod={rod} onEnd={endCatch} />}
+      {panel === 'bag' && <BagPanel progress={progress} actions={actions} sorting={sorting} onClose={closePanel} />}
+      {panel === 'rack' && <RackPanel progress={progress} actions={actions} onClose={closePanel} />}
+      {panel === 'chest' && <ChestPanel progress={progress} actions={actions} sorting={sorting} onClose={closePanel} />}
+      {panel === 'shop' && <ShopPanel progress={progress} actions={actions} onClose={closePanel} />}
+      {sorting.ghost && <img className="slot-ghost" src={itemPictureUrl(sorting.ghost.id)} alt="" style={{ left: sorting.ghost.x, top: sorting.ghost.y }} />}
     </section>
   );
 }

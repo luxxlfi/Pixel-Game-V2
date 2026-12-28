@@ -1,58 +1,49 @@
-import { FISH, getFish, getRod, isRod, itemPictureUrl, type ItemId } from '../data/items';
+import { usedSlots, type Place, type Slots } from '../data/inventory';
 import type { ProgressActions } from '../hooks/useProgress';
+import type { Sorting } from '../hooks/useSorting';
 import type { Progress } from '../storage/progressStorage';
+import { ItemCard } from './ItemCard';
+import { PLACE_NAMES, SlotGrid } from './ItemSlot';
 import { WorldPanel } from './WorldPanel';
 
 interface ChestPanelProps {
   progress: Progress;
   actions: ProgressActions;
+  sorting: Sorting;
   onClose: () => void;
 }
 
 interface SideProps {
-  title: string;
-  place: Progress['chest'];
-  empty: string;
-  /** What a press on an item does, and the button for all of them. */
+  place: Place;
+  slots: Slots;
+  sorting: Sorting;
+  /** The button that empties this side. */
   verb: string;
-  onMove: (item: ItemId | 'all') => void;
+  onAll: () => void;
 }
 
-function Side({ title, place, empty, verb, onMove }: SideProps) {
-  const items: { id: ItemId; count: number }[] = [
-    ...place.rods.map((id) => ({ id, count: 1 })),
-    ...FISH.filter(({ id }) => place.fish[id]).map(({ id }) => ({ id, count: place.fish[id] ?? 0 })),
-  ];
+function Side({ place, slots, sorting, verb, onAll }: SideProps) {
   return (
-    <section className="chest-side" aria-label={title}>
-      <header><h3>{title}</h3><button type="button" className="button wood" disabled={items.length === 0} onClick={() => onMove('all')}>{verb} semua</button></header>
-      {items.length === 0 ? <p className="empty-note">{empty}</p> : (
-        <ul className="fish-grid">
-          {items.map(({ id, count }) => {
-            const { label } = isRod(id) ? getRod(id) : getFish(id);
-            return (
-              <li key={id}>
-                <button type="button" aria-label={`${verb} ${label}`} onClick={() => onMove(id)}>
-                  <img src={itemPictureUrl(id)} alt="" />{!isRod(id) && <b className="count">{count}</b>}<span>{label}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+    <section className="chest-side">
+      <header><h3>{PLACE_NAMES[place]} <small>{usedSlots(slots)}/{slots.length}</small></h3><button type="button" className="button wood" disabled={usedSlots(slots) === 0} onClick={onAll}>{verb}</button></header>
+      <SlotGrid place={place} slots={slots} sorting={sorting} />
     </section>
   );
 }
 
-/** The chest in the house: things go in and out one at a time, or all at once. */
-export function ChestPanel({ progress, actions, onClose }: ChestPanelProps) {
+/** The chest in the house, next to the bag. */
+export function ChestPanel({ progress, actions, sorting, onClose }: ChestPanelProps) {
+  const all = (from: Place, to: Place) => () => {
+    sorting.clear();
+    actions.sendAll(from, to);
+  };
   return (
-    <WorldPanel title="Kotak penyimpanan" wide onClose={onClose}>
-      <p className="empty-note">Tekan barangnya buat mindahin satu.</p>
+    <WorldPanel title="Kotak penyimpanan" ribbon="blue" wide withBar onClose={onClose}>
       <div className="chest-sides">
-        <Side title="Di tas" place={progress} empty="Tasnya kosong." verb="Simpan" onMove={actions.store} />
-        <Side title="Di kotak" place={progress.chest} empty="Kotaknya masih kosong." verb="Ambil" onMove={actions.fetch} />
+        <Side place="chest" slots={progress.chest} sorting={sorting} verb="Ambil semua" onAll={all('chest', 'bag')} />
+        <Side place="bag" slots={progress.bag} sorting={sorting} verb="Simpan semua" onAll={all('bag', 'chest')} />
       </div>
+      <ItemCard progress={progress} actions={actions} sorting={sorting} />
     </WorldPanel>
   );
 }

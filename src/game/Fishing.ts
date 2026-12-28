@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { fishFor, getRod, type FishId, type RodId } from '../data/items';
+import { fishFor, getRod, isRod, type FishId, type ItemId, type RodId } from '../data/items';
 import type { WorldSpot, WorldScene } from './WorldScene';
 import type { Direction } from '../types/character';
 
@@ -24,9 +24,11 @@ const WAIT = [1.8, 4.6] as const;
 const NEAREST = 38;
 const LINE = 0xf1e6c8;
 
-/** The rod in the player's hand, and what happens at the other end of its line. */
+/** What the player holds, and what happens at the other end of the line. */
 export class Fishing {
   private rod: RodId | null = null;
+  /** A fish from the bar, held up for everyone to see. */
+  private shown: FishId | null = null;
   private stage: FishingStage = 'ready';
   private clock = 0;
   private wait = 0;
@@ -40,6 +42,7 @@ export class Fishing {
   private readonly mark: Phaser.GameObjects.Sprite;
   private readonly shadow: Phaser.GameObjects.Sprite;
   private readonly prize: Phaser.GameObjects.Image;
+  private readonly heldFish: Phaser.GameObjects.Image;
   private readonly line: Phaser.GameObjects.Graphics;
 
   constructor(private readonly scene: WorldScene, private readonly options: FishingOptions) {
@@ -49,6 +52,7 @@ export class Fishing {
     this.mark = scene.addSprite('bite-mark', 0, 0).play('bite-mark').setVisible(false);
     this.shadow = scene.addSprite('fish-0', 0, 0).setDepth(-1.4).setVisible(false);
     this.prize = scene.add.image(0, 0, 'item-mujair').setVisible(false);
+    this.heldFish = scene.add.image(0, 0, 'item-mujair').setVisible(false);
     this.line = scene.add.graphics();
   }
 
@@ -61,9 +65,16 @@ export class Fishing {
     return this.stage === 'waiting';
   }
 
-  setRod(rod: RodId | null): void {
+  get hasRod(): boolean {
+    return this.rod !== null;
+  }
+
+  setItem(item: ItemId | null): void {
+    const rod = item !== null && isRod(item) ? item : null;
     if (rod !== this.rod && !this.busy) this.reelIn();
     this.rod = rod;
+    this.shown = item !== null && !isRod(item) ? item : null;
+    if (this.shown) this.heldFish.setTexture(`item-${this.shown}`);
   }
 
   /** Throws the line towards a spot. Returns where the player looks then, or null if there is no water within reach. */
@@ -107,7 +118,10 @@ export class Fishing {
     this.play(hero);
     this.line.clear();
     this.rodImage.setVisible(this.rod !== null);
-    this.fingers.setVisible(this.rod !== null);
+    this.heldFish.setVisible(this.shown !== null).setPosition(hand.x, hand.y).setDepth(hero.depth + 0.02);
+    // A few pixels of the hand lie over the thing, so that the player really holds it.
+    const [left, top] = [hand.x - hero.x + hero.displayOriginX - 3, hand.y - hero.y + hero.displayOriginY - 2];
+    this.fingers.setTexture('player', hero.frame.name).setDisplayOrigin(hero.displayOriginX, hero.displayOriginY).setPosition(hero.x, hero.y).setDepth(hero.depth + 0.03).setCrop(left, top, 7, 5).setVisible(this.rod !== null || this.shown !== null);
     if (!this.rod) return;
 
     const pose = this.stage === 'casting' ? (this.clock < SWING ? 'back' : 'out') : this.stage === 'waiting' ? 'out' : this.stage === 'bite' || (this.stage === 'landing' && this.clock < LANDING * 0.4) ? 'bend' : 'hold';
@@ -116,9 +130,7 @@ export class Fishing {
     // Swung over the shoulder, or thrown away from the viewer, the rod is on the far side of the body.
     const far = (facing === 'front' && pose === 'back') || (facing === 'back' && pose !== 'hold' && pose !== 'back');
     this.rodImage.setTexture('fishing', `${name}-0`).setDisplayOrigin(...foot).setPosition(hand.x, hand.y).setDepth(hero.depth + (far ? -0.03 : 0.02));
-    // A few pixels of the hand lie over the rod, so that the player really holds it.
-    const [left, top] = [hand.x - hero.x + hero.displayOriginX - 3, hand.y - hero.y + hero.displayOriginY - 2];
-    this.fingers.setTexture('player', hero.frame.name).setDisplayOrigin(hero.displayOriginX, hero.displayOriginY).setPosition(hero.x, hero.y).setDepth(hero.depth + 0.03).setCrop(left, top, 7, 5).setVisible(!far);
+    if (far) this.fingers.setVisible(false);
     if (this.float.visible && tip) this.drawLine(hand.x + tip[0], hand.y + tip[1], hero.depth + (far ? -0.04 : 0.01));
   }
 

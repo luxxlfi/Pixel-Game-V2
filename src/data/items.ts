@@ -53,6 +53,10 @@ export type ItemId = RodId | FishId;
 export const isRod = (id: ItemId): id is RodId => RODS.some((rod) => rod.id === id);
 export const getRod = (id: RodId) => RODS.find((rod) => rod.id === id)!;
 export const getFish = (id: FishId) => FISH.find((fish) => fish.id === id)!;
+export const labelOf = (id: ItemId) => (isRod(id) ? getRod(id) : getFish(id)).label;
+export const isItem = (id: unknown): id is ItemId => [...RODS, ...FISH].some((item) => item.id === id);
+/** How many of an item fit into one slot. */
+export const stackLimit = (id: ItemId) => (isRod(id) ? 1 : 10);
 
 /** Which fish bites. roll: a number from 0 to 1. */
 export function fishFor(rod: RodId, roll = Math.random()): FishId {

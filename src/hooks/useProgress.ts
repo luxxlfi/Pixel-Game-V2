@@ -1,72 +1,72 @@
 import { useEffect, useMemo, useState } from 'react';
-import { getFish, getRod, isRod, RODS, type FishId, type ItemId, type RodId } from '../data/items';
-import { readProgress, writeProgress, type FishCount, type Progress } from '../storage/progressStorage';
+import { addItem, CARRIED, countItem, moveStack, removeItem, RODS_FIRST, rodsIn, sendAll, sendStack, settle, type Place, type Places, type SlotRef } from '../data/inventory';
+import { FISH, getFish, getRod, isRod, RODS, type FishId, type ItemId, type RodId } from '../data/items';
+import { readProgress, writeProgress, type Progress } from '../storage/progressStorage';
 
+/** Nothing happens when there is no room, so that nothing gets lost. */
 export interface ProgressActions {
-  /** Takes a rod from the rack into the bag. */
+  /** Takes a rod from the rack, into the bar if there is room. */
   takeRod: (rod: RodId) => void;
-  /** Puts a rod from the bag on the rack. */
+  /** Puts a rod that the player carries on the rack. */
   putRod: (rod: RodId) => void;
-  /** Takes a rod in the hand, or puts it away. */
-  hold: (rod: RodId | null) => void;
-  /** Puts one of these from the bag into the chest, or all that is in the bag. */
-  store: (item: ItemId | 'all') => void;
-  /** Takes one of these from the chest into the bag, or all that is in the chest. */
-  fetch: (item: ItemId | 'all') => void;
+  /** Holds what lies in this slot of the bar, or puts away what is in the hand. */
+  hold: (slot: number | null) => void;
+  /** Moves a stack to another slot. */
+  move: (from: SlotRef, to: SlotRef) => void;
+  /** Moves a stack to the first of these places with room. */
+  send: (from: SlotRef, to: Place[]) => void;
+  sendAll: (from: Place, to: Place) => void;
   catchFish: (fish: FishId) => void;
-  /** Sells some of one kind of fish, or everything in the bag. */
+  /** Sells some of one kind of fish, or all that the player carries. */
   sell: (fish: FishId, count: number) => void;
   sellAll: () => void;
   buyRod: (rod: RodId) => void;
 }
 
-export const worthOf = (fish: FishCount) => Object.entries(fish).reduce((sum, [id, count]) => sum + getFish(id as FishId).price * count, 0);
+/** What Pak Jala pays for all fish that the player carries. */
+export const worthOfFish = (places: Places) => FISH.reduce((sum, { id, price }) => sum + countItem(places, id) * price, 0);
+export const heldItem = ({ bar, hand }: Progress): ItemId | null => (hand === null ? null : bar[hand]?.id ?? null);
+export const heldRod = (progress: Progress): RodId | null => {
+  const id = heldItem(progress);
+  return id !== null && isRod(id) ? id : null;
+};
 /** Every rod of the player, wherever it is. */
-export const ownedRods = ({ rods, rack, chest }: Progress) => sorted([...rods, ...rack, ...chest.rods]);
+export const ownedRods = (progress: Progress) => sorted([...rodsIn(progress, [...CARRIED, 'chest']), ...progress.rack]);
+/** Whether every kind of fish still fits, so that no catch has to go back into the water. */
+export const canCarryAnyFish = (places: Places) => FISH.every(({ id }) => addItem(places, { id, count: 1 }).left === 0);
 
 const sorted = (rods: RodId[]) => RODS.map(({ id }) => id).filter((id) => rods.includes(id));
-const without = (rods: RodId[], rod: RodId) => rods.filter((id) => id !== rod);
-
-function addFish(fish: FishCount, id: FishId, count: number): FishCount {
-  const { [id]: owned = 0, ...others } = fish;
-  return owned + count > 0 ? { ...fish, [id]: owned + count } : others;
-}
-
-type Place = Progress['chest'];
-
-/** Moves one of an item, or everything, from one place to the other. */
-function move(from: Place, to: Place, item: ItemId | 'all'): [Place, Place] {
-  if (item === 'all') return [{ fish: {}, rods: [] }, { fish: Object.entries(from.fish).reduce((all, [id, count]) => addFish(all, id as FishId, count), to.fish), rods: sorted([...to.rods, ...from.rods]) }];
-  if (isRod(item)) return from.rods.includes(item) ? [{ ...from, rods: without(from.rods, item) }, { ...to, rods: sorted([...to.rods, item]) }] : [from, to];
-  return from.fish[item] ? [{ ...from, fish: addFish(from.fish, item, -1) }, { ...to, fish: addFish(to.fish, item, 1) }] : [from, to];
-}
 
 export function useProgress(): [Progress, ProgressActions] {
   const [progress, setProgress] = useState(readProgress);
   useEffect(() => writeProgress(progress), [progress]);
 
   const actions = useMemo<ProgressActions>(() => {
-    /** The rod in the hand is one of those in the bag. */
-    const withBag = (now: Progress, { fish, rods }: Place, chest: Place): Progress => ({ ...now, fish, rods, chest, holding: now.holding && rods.includes(now.holding) ? now.holding : null });
+    const change = (step: (now: Progress) => Progress) => setProgress((now) => settle(step(now)));
+    const sellFish = (now: Progress, id: FishId, count: number): Progress => {
+      const sold = Math.min(countItem(now, id), count);
+      return { ...removeItem(now, { id, count: sold }), coins: now.coins + sold * getFish(id).price };
+    };
     return {
-      takeRod: (rod) => setProgress((now) => (now.rack.includes(rod) ? { ...now, rack: without(now.rack, rod), rods: sorted([...now.rods, rod]) } : now)),
-      putRod: (rod) => setProgress((now) => (now.rods.includes(rod) ? { ...now, rods: without(now.rods, rod), rack: sorted([...now.rack, rod]), holding: now.holding === rod ? null : now.holding } : now)),
-      hold: (rod) => setProgress((now) => (rod && !now.rods.includes(rod) ? now : { ...now, holding: rod })),
-      store: (item) => setProgress((now) => withBag(now, ...move(now, now.chest, item))),
-      fetch: (item) => setProgress((now) => {
-        const [chest, bag] = move(now.chest, now, item);
-        return withBag(now, bag, chest);
+      takeRod: (id) => change((now) => {
+        const { places, left } = addItem(now, { id, count: 1 }, RODS_FIRST);
+        return left || !now.rack.includes(id) ? now : { ...places, rack: now.rack.filter((rod) => rod !== id) };
       }),
-      catchFish: (id) => setProgress((now) => ({ ...now, fish: addFish(now.fish, id, 1) })),
-      sell: (id, count) => setProgress((now) => {
-        const sold = Math.min(now.fish[id] ?? 0, count);
-        return { ...now, coins: now.coins + sold * getFish(id).price, fish: addFish(now.fish, id, -sold) };
-      }),
-      sellAll: () => setProgress((now) => ({ ...now, coins: now.coins + worthOf(now.fish), fish: {} })),
-      buyRod: (id) => setProgress((now) => {
+      putRod: (id) => change((now) => (countItem(now, id) ? { ...removeItem(now, { id, count: 1 }), rack: sorted([...now.rack, id]) } : now)),
+      hold: (hand) => change((now) => ({ ...now, hand })),
+      move: (from, to) => change((now) => moveStack(now, from, to)),
+      send: (from, to) => change((now) => sendStack(now, from, to)),
+      sendAll: (from, to) => change((now) => sendAll(now, from, to)),
+      catchFish: (id) => change((now) => addItem(now, { id, count: 1 }).places),
+      sell: (id, count) => change((now) => sellFish(now, id, count)),
+      sellAll: () => change((now) => FISH.reduce((all, { id }) => sellFish(all, id, Infinity), now)),
+      buyRod: (id) => change((now) => {
         const { price } = getRod(id);
-        if (ownedRods(now).includes(id) || now.coins < price) return now;
-        return { ...now, coins: now.coins - price, rods: sorted([...now.rods, id]), holding: now.holding ? id : null };
+        const { places, left } = addItem(now, { id, count: 1 }, RODS_FIRST);
+        if (left || ownedRods(now).includes(id) || now.coins < price) return now;
+        // Whoever has a rod in the hand goes on with the better one.
+        const slot = places.bar.findIndex((stack) => stack?.id === id);
+        return { ...places, coins: now.coins - price, hand: heldRod(now) && slot >= 0 ? slot : now.hand };
       }),
     };
   }, []);

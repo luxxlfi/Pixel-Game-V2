@@ -4,7 +4,7 @@ import villageData from '../../assets/world/village.json' with { type: 'json' };
 import type { WorldMap } from '../../src/data/world';
 import { closedAreas, isInside, isWater } from '../../src/game/ground';
 import { button, openCatalogue } from './characters';
-import { CELL, enterWith, enterWorld, hold, reach, saved } from './walking';
+import { belongings, CELL, enterWith, enterWorld, hold, reach, slot } from './walking';
 
 const [plot, village] = [plotData, villageData] as unknown as WorldMap[];
 const stage = (page: Page) => page.locator('.world-host').getAttribute('data-fishing');
@@ -64,7 +64,7 @@ test('a fish that is pulled in goes into the bag, and one that gets away does no
   await enterWith(page, { coins: 0, fish: {}, rods: ['rod-wood'], holding: null });
   await walkToThePond(page);
   await page.mouse.click(640 + 110, 360 + 110);
-  await expect(page.getByText('Pegang pancingnya dulu.')).toBeVisible();
+  await expect(page.getByText('Pegang pancingnya dulu')).toBeVisible();
   expect(await stage(page)).not.toBe('casting');
   await page.keyboard.press('Digit1');
 
@@ -77,19 +77,19 @@ test('a fish that is pulled in goes into the bag, and one that gets away does no
   await hookFish(page, 110, 110);
   await playGame(page, false);
   await expect(page.getByText('Yah, ikannya lepas. Coba lagi!')).toBeVisible();
-  expect(await saved(page)).toMatchObject({ fish: {}, coins: 0 });
+  expect(await belongings(page)).toMatchObject({ bag: {}, coins: 0 });
   await expect.poll(() => stage(page)).toBe('ready');
 
   await hookFish(page, 140, 60);
   await playGame(page, true);
   await expect(page.getByText(/^Dapat /)).toBeVisible();
-  const { fish } = await saved(page);
-  expect(Object.values(fish)).toEqual([1]);
+  expect(await belongings(page)).toMatchObject({ bag: { 0: expect.stringMatching(/ 1$/) }, bar: { 0: 'rod-wood 1' }, hand: 0 });
   await page.reload();
   await openCatalogue(page, 'Baju');
   await enterWorld(page);
   await button(page, 'Tas').click();
-  await expect(page.getByRole('dialog', { name: 'Tas' }).locator('.fish-grid li')).toHaveCount(1);
+  await expect(slot(page, 'bag', 0).locator('img')).toBeVisible();
+  await expect(page.getByLabel('Terisi 1 dari 12 kotak')).toBeVisible();
 });
 
 test('Pak Jala buys the fish and sells a better rod', async ({ page }) => {
@@ -106,14 +106,14 @@ test('Pak Jala buys the fish and sells a better rod', async ({ page }) => {
   await button(page, 'Jual ikan').click();
   await button(page, 'Jual 1 Mujair').click();
   await expect(shop.getByText('Mujair ×2')).toBeVisible();
-  expect(await saved(page)).toMatchObject({ coins: 25, fish: { mujair: 2, gurame: 2, koi: 1 } });
+  expect(await belongings(page)).toMatchObject({ coins: 25, bag: { 0: 'mujair 2', 1: 'gurame 2', 2: 'koi 1' } });
   await shop.getByRole('button', { name: /Jual semua/ }).click();
-  expect(await saved(page)).toMatchObject({ coins: 265, fish: {} });
+  expect(await belongings(page)).toMatchObject({ coins: 265, bag: {} });
   await button(page, 'Beli pancing').click();
   await button(page, 'Beli Pancing Bambu').click();
   await expect(button(page, 'Pancing Bambu sudah punya')).toBeDisabled();
   await expect(button(page, 'Beli Pancing Baja')).toBeDisabled();
-  expect(await saved(page)).toMatchObject({ coins: 115, rods: ['rod-wood', 'rod-bamboo'], holding: 'rod-bamboo' });
+  expect(await belongings(page)).toMatchObject({ coins: 115, bar: { 0: 'rod-wood 1', 1: 'rod-bamboo 1' }, hand: 1 });
 });
 
 test.describe('on a phone', () => {

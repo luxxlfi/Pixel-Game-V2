@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { countItem, hasRoom, RODS_FIRST } from '../data/inventory';
 import { FISH, itemPictureUrl, RODS } from '../data/items';
-import { ownedRods, worthOf, type ProgressActions } from '../hooks/useProgress';
+import { ownedRods, worthOfFish, type ProgressActions } from '../hooks/useProgress';
 import type { Progress } from '../storage/progressStorage';
 import { PixelIcon } from './PixelIcon';
 import { WorldPanel } from './WorldPanel';
@@ -16,9 +17,9 @@ const Price = ({ coins }: { coins: number }) => <span className="price"><PixelIc
 /** Pak Jala buys fish, and sells rods. */
 export function ShopPanel({ progress, actions, onClose }: ShopPanelProps) {
   const [tab, setTab] = useState<'sell' | 'buy'>('sell');
-  const fish = FISH.filter(({ id }) => progress.fish[id]);
+  const fish = FISH.map((kind) => ({ ...kind, count: countItem(progress, kind.id) })).filter(({ count }) => count);
   return (
-    <WorldPanel title="Pak Jala" onClose={onClose}>
+    <WorldPanel title="Pak Jala" ribbon="purple" onClose={onClose}>
       <p className="shop-talk">{tab === 'buy' ? '“Pancing bagus, ikannya juga bagus.”' : fish.length ? '“Wah, seger-seger! Sini gua beli.”' : '“Belum bawa ikan, ya? Mancing dulu di kolam rumah kamu.”'}</p>
       <div className="shop-tabs">
         <button type="button" aria-pressed={tab === 'sell'} onClick={() => setTab('sell')}>Jual ikan</button>
@@ -28,15 +29,15 @@ export function ShopPanel({ progress, actions, onClose }: ShopPanelProps) {
       {tab === 'sell' ? (
         <>
           <ul className="item-list">
-            {fish.map(({ id, label, price }) => (
+            {fish.map(({ id, label, price, count }) => (
               <li key={id}>
                 <img src={itemPictureUrl(id)} alt="" />
-                <span><b>{label} ×{progress.fish[id]}</b><small><Price coins={price} /> per ekor</small></span>
+                <span><b>{label} ×{count}</b><small><Price coins={price} /> per ekor</small></span>
                 <button type="button" className="button wood" aria-label={`Jual 1 ${label}`} onClick={() => actions.sell(id, 1)}>Jual 1</button>
               </li>
             ))}
           </ul>
-          {fish.length > 0 && <button type="button" className="button green shop-all" onClick={actions.sellAll}>Jual semua<Price coins={worthOf(progress.fish)} /></button>}
+          {fish.length > 0 && <button type="button" className="button green shop-all" onClick={actions.sellAll}>Jual semua<Price coins={worthOfFish(progress)} /></button>}
         </>
       ) : (
         <ul className="item-list">
@@ -46,7 +47,7 @@ export function ShopPanel({ progress, actions, onClose }: ShopPanelProps) {
               <li key={id}>
                 <img src={itemPictureUrl(id)} alt="" />
                 <span><b>{label}</b><small>{about}</small></span>
-                <button type="button" className="button green" aria-label={owned ? `${label} sudah punya` : `Beli ${label}`} disabled={owned || progress.coins < price} onClick={() => actions.buyRod(id)}>{owned ? 'Punya' : <Price coins={price} />}</button>
+                <button type="button" className="button green" aria-label={owned ? `${label} sudah punya` : `Beli ${label}`} disabled={owned || progress.coins < price || !hasRoom(progress, id, RODS_FIRST)} onClick={() => actions.buyRod(id)}>{owned ? 'Punya' : <Price coins={price} />}</button>
               </li>
             );
           })}
