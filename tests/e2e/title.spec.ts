@@ -127,7 +127,9 @@ test('the menu in the world stops the player and leads on', async ({ page }) => 
   await expect.poll(async () => (await player(page)).walking).toBe(false);
   await page.keyboard.up('ArrowDown');
   const before = await player(page);
-  await expect(menu.getByRole('button')).toHaveText(['Lanjut main', 'Cara main', 'Pengaturan', 'Menu awal']);
+  // The test menu is only there while the game runs with "npm run dev".
+  const extra = (await menu.getByRole('button', { name: 'Menu tes' }).count()) ? ['Menu tes'] : [];
+  await expect(menu.getByRole('button')).toHaveText(['Lanjut main', 'Cara main', 'Pengaturan', ...extra, 'Menu awal']);
   // The arrows go through the menu now, not through the world.
   await expect(menu.getByRole('button', { name: 'Lanjut main' })).toBeFocused();
   await page.keyboard.press('ArrowDown');

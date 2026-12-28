@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
+import { lazy, type PointerEvent, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Phaser from 'phaser';
 import bagUrl from '../../assets/ui/panels/bag.png';
 import coinUrl from '../../assets/ui/panels/coin.png';
@@ -30,6 +30,9 @@ import { ShopPanel } from './ShopPanel';
 import { WolfPanel } from './WolfPanel';
 import { WalkPad } from './WalkPad';
 import { WorldMenu } from './WorldMenu';
+
+/** Free coins and the like, only while the game runs with "npm run dev". A build for players leaves it out. */
+const TestPanel = import.meta.env.DEV ? lazy(() => import('./TestPanel')) : null;
 
 /** Keys by their place on the keyboard, with the way they lead: right and down are 1. */
 const KEYS: Record<string, [number, number]> = {
@@ -69,7 +72,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
   const [walked, setWalked] = useState(spot !== null);
   const [notice, setNotice] = useState<string | null>(null);
   const [action, setAction] = useState<WorldAction | FarmAction | null>(null);
-  const [panel, setPanel] = useState<'bag' | 'wolf' | 'rack' | 'chest' | 'land' | 'shop' | 'menu' | 'guide' | 'settings' | null>(null);
+  const [panel, setPanel] = useState<'bag' | 'wolf' | 'rack' | 'chest' | 'land' | 'shop' | 'menu' | 'guide' | 'settings' | 'test' | null>(null);
   const [fishing, setFishing] = useState<{ stage: FishingStage; fish: FishId | null }>({ stage: 'ready', fish: null });
   const [message, setMessage] = useState<Message | null>(null);
   const [miniature, setMiniature] = useState<{ map: MapName; picture: string } | null>(null);
@@ -330,9 +333,10 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
       {panel === 'bag' && <BagPanel progress={progress} actions={actions} sorting={sorting} onClose={closePanel} />}
       {panel === 'rack' && <RackPanel progress={progress} actions={actions} sorting={sorting} onClose={closePanel} />}
       {panel === 'chest' && <ChestPanel progress={progress} actions={actions} sorting={sorting} onClose={closePanel} />}
-      {panel === 'menu' && <WorldMenu onClose={closePanel} onGuide={() => setPanel('guide')} onSettings={() => setPanel('settings')} onTitle={onTitle} />}
+      {panel === 'menu' && <WorldMenu onClose={closePanel} onGuide={() => setPanel('guide')} onSettings={() => setPanel('settings')} onTest={TestPanel ? () => setPanel('test') : undefined} onTitle={onTitle} />}
       {panel === 'guide' && <GuidePanel onClose={closePanel} />}
       {panel === 'settings' && <SettingsPanel onClose={closePanel} />}
+      {TestPanel && panel === 'test' && <Suspense><TestPanel progress={progress} actions={actions} onClose={closePanel} /></Suspense>}
       {panel === 'wolf' && <WolfPanel progress={progress} actions={actions} onFed={() => { fed.current = true; }} onClose={closePanel} />}
       {panel === 'land' && <LandPanel coins={progress.coins} onOpen={openLand} onClose={closePanel} />}
       {panel === 'shop' && <ShopPanel progress={progress} actions={actions} onClose={closePanel} />}

@@ -307,6 +307,9 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .shop-tabs button { min-height: 42px; padding: 0 10px; border: 6px solid transparent; border-image: url("../assets/ui/panels/slot.png") 2 fill / 4px; background: none; font-weight: 700; image-rendering: pixelated; }
 .shop-tabs button[aria-pressed="true"] { border-image: url("../assets/ui/panels/slot-chosen.png") 3 fill; }
 .shop-coins { margin-left: auto; font-size: 18px; font-weight: 700; }
+.test-panel h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 4px 0 -4px; }
+.test-panel small { color: var(--ink-soft); font-size: 14px; font-weight: 400; }
+.test-panel div { display: flex; flex-wrap: wrap; gap: 8px; }
 .shop-all { width: 100%; margin-top: 12px; }
 
 /* Settings and how to play, in the start menu and in the world */

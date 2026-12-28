@@ -23,6 +23,8 @@ export interface ProgressActions {
   openGarden: () => void;
   /** Does what can be done on one cell of the garden: till, plant, water or harvest. */
   work: (cell: string) => void;
+  /** Changes anything. Only for the test menu. */
+  change: (step: (now: Progress) => Progress) => void;
 }
 
 /** Coins for everything of one kind that the player carries. */
@@ -34,11 +36,11 @@ export const heldRod = (progress: Progress): RodId | null => {
 };
 /** Every rod of the player, wherever it is. */
 export const ownedRods = (progress: Progress) => rodsIn(progress, ALL_PLACES);
-/** Whether every kind of fish still fits, so that no catch has to go back into the water. */
 /** Seeds go where the player can take them in the hand. */
 const SEEDS_FIRST = RODS_FIRST;
 export const canBuySeeds = (progress: Progress, id: CropId, count: number) => progress.coins >= getCrop(id).seedPrice * count && addItem(progress, { id: seedOf(id), count }, SEEDS_FIRST).left === 0;
 export const canHarvest = (places: Places) => (id: CropId) => addItem(places, { id, count: 1 }).left === 0;
+/** Whether every kind of fish still fits, so that no catch has to go back into the water. */
 export const canCarryAnyFish = (places: Places) => FISH.every(({ id }) => addItem(places, { id, count: 1 }).left === 0);
 
 /** Takes one seed out of the hand. When the last one is gone, the hand takes the same seeds from the rest of the bar and the bag. */
@@ -63,6 +65,7 @@ export function useProgress(): [Progress, ProgressActions] {
       return { ...removeItem(now, { id, count: sold }), coins: now.coins + sold * priceOf(id) };
     };
     return {
+      change,
       hold: (hand) => change((now) => ({ ...now, hand })),
       move: (from, to) => change((now) => moveStack(now, from, to)),
       send: (from, to) => change((now) => sendStack(now, from, to)),
