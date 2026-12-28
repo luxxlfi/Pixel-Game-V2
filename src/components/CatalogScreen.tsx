@@ -19,7 +19,6 @@ interface CatalogScreenProps {
   onDirectionChange: (direction: Direction) => void;
   onSelectItem: (category: CosmeticCategory, id: string | null) => void;
   onReset: () => void;
-  onSave: () => void;
   /** Saves what is worn now, and goes back into the house with it. */
   onWear: () => void;
 }
@@ -48,7 +47,6 @@ export function CatalogScreen(props: CatalogScreenProps) {
         </div>
         <footer className="book-footer">
           <button type="button" className="button wood" onClick={props.onReset}><PixelIcon name="reset" />Reset</button>
-          <button type="button" className="button blue" onClick={props.onSave}><PixelIcon name="save" />Simpan outfit</button>
           <button type="button" className="button green" onClick={props.onWear}><PixelIcon name="check" />Pakai item</button>
         </footer>
         <div className="status" aria-live="polite">{props.status}</div>

@@ -73,7 +73,6 @@ export default function App() {
           onDirectionChange={creator.selectDirection}
           onSelectItem={creator.selectCosmetic}
           onReset={creator.resetOutfit}
-          onSave={creator.save}
           onWear={creator.closeWardrobe}
         />
       )}

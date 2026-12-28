@@ -39,6 +39,7 @@ test('the creator only has hair, skin colour, eyes and mouth; clothes, hats and 
   await openWardrobe(page);
   const tabs = page.getByRole('navigation', { name: 'Kategori' }).getByRole('button');
   await expect(tabs).toHaveText(['Topi', 'Baju', 'Celana', 'Sepatu', 'Aksesori']);
+  await expect(page.locator('.book-footer').getByRole('button')).toHaveText(['Reset', 'Pakai item']);
   await tabs.filter({ hasText: 'Aksesori' }).click();
   await expect(page.getByRole('region', { name: 'Katalog item' }).getByRole('heading')).toHaveText(['Kacamata', 'Aksesori']);
 
