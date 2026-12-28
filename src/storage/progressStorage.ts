@@ -1,18 +1,17 @@
-import { addItem, CARRIED, emptySlots, rodsIn, settle, type Inventory, type Place, type Slots } from '../data/inventory';
-import { FISH, FIRST_ROD, isItem, isRod, RODS, stackLimit, type RodId } from '../data/items';
+import { accepts, addItem, ALL_PLACES, CARRIED, emptySlots, rodsIn, settle, type Inventory, type Place, type Slots } from '../data/inventory';
+import { FISH, FIRST_ROD, isItem, isRod, RODS, stackLimit } from '../data/items';
 
 /** What the player owns. Everything that reads or writes it goes through this file, so that it can move to a server later. */
 export interface Progress extends Inventory {
   coins: number;
-  /** On the rack in the house, from the simplest rod to the best. */
-  rack: RodId[];
 }
 
 export const PROGRESS_KEY = 'pixel-world:progress';
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 
-const nothing = (): Progress => ({ coins: 0, bag: emptySlots('bag'), bar: emptySlots('bar'), chest: emptySlots('chest'), hand: null, rack: [] });
-export const newProgress = (): Progress => ({ ...nothing(), rack: [FIRST_ROD] });
+const nothing = (): Progress => ({ coins: 0, bag: emptySlots('bag'), bar: emptySlots('bar'), chest: emptySlots('chest'), rack: emptySlots('rack'), hand: null });
+const withFirstRod = (progress: Progress) => addItem(progress, { id: FIRST_ROD, count: 1 }, ['rack']).places;
+export const newProgress = (): Progress => withFirstRod(nothing());
 
 const wholeNumber = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0);
 const fieldsOf = (value: unknown) => (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
@@ -24,7 +23,7 @@ function fromCounts(saved: Record<string, unknown>): Progress {
   let coins = wholeNumber(saved.coins);
   const stock = ({ rods, fish }: Record<string, unknown>, places: Place[], rodPlaces: Place[]) => {
     for (const { id } of RODS) {
-      if (Array.isArray(rods) && rods.includes(id) && rodsIn(progress, ['bar', 'bag', 'chest']).every((other) => other !== id)) progress = addItem(progress, { id, count: 1 }, rodPlaces).places;
+      if (Array.isArray(rods) && rods.includes(id) && rodsIn(progress, ALL_PLACES).every((other) => other !== id)) progress = addItem(progress, { id, count: 1 }, rodPlaces).places;
     }
     for (const { id, price } of FISH) {
       const added = addItem(progress, { id, count: wholeNumber(fieldsOf(fish)[id]) }, places);
@@ -43,11 +42,10 @@ function normalizeProgress(value: unknown): Progress {
   const saved = fieldsOf(value);
   // Every rod is in one place only.
   const left = new Set(RODS.map(({ id }) => id));
-  const readSlots = (place: Place): Slots => emptySlots(place).map((_empty, index) => {
-    const slots = saved[place];
+  const readSlots = (place: Place, slots = saved[place]): Slots => emptySlots(place).map((_empty, index) => {
     const { id, count } = fieldsOf(Array.isArray(slots) ? slots[index] : null);
     const amount = isItem(id) ? Math.min(wholeNumber(count), stackLimit(id)) : 0;
-    return isItem(id) && amount && (!isRod(id) || left.delete(id)) ? { id, count: amount } : null;
+    return isItem(id) && amount && accepts(place, id) && (!isRod(id) || left.delete(id)) ? { id, count: amount } : null;
   });
   let progress: Progress;
   if (Array.isArray(saved.bag)) {
@@ -55,12 +53,14 @@ function normalizeProgress(value: unknown): Progress {
     progress = settle({ ...nothing(), coins: wholeNumber(saved.coins), bar: readSlots('bar'), bag: readSlots('bag'), chest: readSlots('chest'), hand });
   } else {
     progress = fromCounts(saved);
-    for (const id of rodsIn(progress, ['bar', 'bag', 'chest'])) left.delete(id);
+    for (const id of rodsIn(progress, ALL_PLACES)) left.delete(id);
   }
+  // Until version 3, a save only listed the rods on the rack. Each had its own place there.
   const { rack } = saved;
-  const onRack = RODS.map(({ id }) => id).filter((id) => Array.isArray(rack) && rack.includes(id) && left.delete(id));
+  const listed = Array.isArray(rack) && rack.some((id) => typeof id === 'string');
+  progress = { ...progress, rack: readSlots('rack', listed ? RODS.map(({ id }) => (rack.includes(id) ? { id, count: 1 } : null)) : rack) };
   // The first rod is on the rack if it is nowhere else, as for a new player.
-  return { ...progress, rack: left.has(FIRST_ROD) ? [FIRST_ROD, ...onRack] : onRack };
+  return left.has(FIRST_ROD) ? withFirstRod(progress) : progress;
 }
 
 export function readProgress(): Progress {

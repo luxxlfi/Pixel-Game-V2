@@ -1,14 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { addItem, CARRIED, countItem, moveStack, removeItem, RODS_FIRST, rodsIn, sendAll, sendStack, settle, type Place, type Places, type SlotRef } from '../data/inventory';
-import { FISH, getFish, getRod, isRod, RODS, type FishId, type ItemId, type RodId } from '../data/items';
+import { addItem, ALL_PLACES, countItem, moveStack, removeItem, RODS_FIRST, rodsIn, sendAll, sendStack, settle, type Place, type Places, type SlotRef } from '../data/inventory';
+import { FISH, getFish, getRod, isRod, type FishId, type ItemId, type RodId } from '../data/items';
 import { readProgress, writeProgress, type Progress } from '../storage/progressStorage';
 
 /** Nothing happens when there is no room, so that nothing gets lost. */
 export interface ProgressActions {
-  /** Takes a rod from the rack, into the bar if there is room. */
-  takeRod: (rod: RodId) => void;
-  /** Puts a rod that the player carries on the rack. */
-  putRod: (rod: RodId) => void;
   /** Holds what lies in this slot of the bar, or puts away what is in the hand. */
   hold: (slot: number | null) => void;
   /** Moves a stack to another slot. */
@@ -31,11 +27,9 @@ export const heldRod = (progress: Progress): RodId | null => {
   return id !== null && isRod(id) ? id : null;
 };
 /** Every rod of the player, wherever it is. */
-export const ownedRods = (progress: Progress) => sorted([...rodsIn(progress, [...CARRIED, 'chest']), ...progress.rack]);
+export const ownedRods = (progress: Progress) => rodsIn(progress, ALL_PLACES);
 /** Whether every kind of fish still fits, so that no catch has to go back into the water. */
 export const canCarryAnyFish = (places: Places) => FISH.every(({ id }) => addItem(places, { id, count: 1 }).left === 0);
-
-const sorted = (rods: RodId[]) => RODS.map(({ id }) => id).filter((id) => rods.includes(id));
 
 export function useProgress(): [Progress, ProgressActions] {
   const [progress, setProgress] = useState(readProgress);
@@ -48,11 +42,6 @@ export function useProgress(): [Progress, ProgressActions] {
       return { ...removeItem(now, { id, count: sold }), coins: now.coins + sold * getFish(id).price };
     };
     return {
-      takeRod: (id) => change((now) => {
-        const { places, left } = addItem(now, { id, count: 1 }, RODS_FIRST);
-        return left || !now.rack.includes(id) ? now : { ...places, rack: now.rack.filter((rod) => rod !== id) };
-      }),
-      putRod: (id) => change((now) => (countItem(now, id) ? { ...removeItem(now, { id, count: 1 }), rack: sorted([...now.rack, id]) } : now)),
       hold: (hand) => change((now) => ({ ...now, hand })),
       move: (from, to) => change((now) => moveStack(now, from, to)),
       send: (from, to) => change((now) => sendStack(now, from, to)),

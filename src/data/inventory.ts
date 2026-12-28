@@ -7,10 +7,13 @@ export interface Stack {
 /** A row of slots of a fixed length. null: nothing in it. */
 export type Slots = (Stack | null)[];
 
-/** The bag, the bar at the bottom of the screen, and the chest in the house. Only what lies in the bar can be held. */
-export type Place = 'bag' | 'bar' | 'chest';
+/** The bag, the bar at the bottom of the screen, and the chest and the rack for rods in the house. Only what lies in the bar can be held. */
+export type Place = 'bag' | 'bar' | 'chest' | 'rack';
 export type Places = Record<Place, Slots>;
-export const SLOT_COUNT: Record<Place, number> = { bag: 12, bar: 5, chest: 20 };
+export const SLOT_COUNT: Record<Place, number> = { bag: 12, bar: 5, chest: 20, rack: 3 };
+export const ALL_PLACES = Object.keys(SLOT_COUNT) as Place[];
+/** Only rods stand on the rack. */
+export const accepts = (place: Place, id: ItemId) => place !== 'rack' || isRod(id);
 
 export interface SlotRef {
   place: Place;
@@ -39,6 +42,7 @@ export function addItem<T extends Places>(places: T, { id, count }: Stack, where
   let left = count;
   for (const onTop of [true, false]) {
     for (const place of where) {
+      if (!accepts(place, id)) continue;
       next[place] = next[place].map((stack) => {
         if (left === 0 || (onTop ? stack?.id !== id : stack !== null)) return stack;
         const added = Math.min(left, stackLimit(id) - (stack?.count ?? 0));
@@ -85,6 +89,7 @@ export function moveStack<T extends Inventory>(inventory: T, from: SlotRef, to: 
     const rest = moved.count > added ? { ...moved, count: moved.count - added } : null;
     return settle(withSlot(withSlot(inventory, to, { ...there, count: there.count + added }), from, rest));
   }
+  if (!accepts(to.place, moved.id) || (there && !accepts(from.place, there.id))) return inventory;
   const held = (ref: SlotRef) => ref.place === 'bar' && ref.index === inventory.hand;
   const next = held(from) ? to : held(to) ? from : null;
   const hand = next === null ? inventory.hand : next.place === 'bar' ? next.index : null;

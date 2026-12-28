@@ -178,7 +178,6 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .world-note, .world-message, .catch-panel { --fill: #f6e4c1; }
 .world-coins, .bag-button, .item-card { --fill: #3a2417; }
 .item-list li { --fill: #f7e7c8; }
-.item-list li.held { --fill: #f3dba3; }
 .world .button { min-height: 46px; padding: 0 14px 2px; border: 8px solid transparent; border-radius: 0; box-shadow: none; }
 .world .button.green { --fill: #548530; border-image: url("../assets/ui/panels/button-green.png") 4 fill; }
 .world .button.wood { --fill: #7a4a24; border-image: url("../assets/ui/panels/button-wood.png") 4 fill; }
@@ -238,6 +237,8 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .slot-grid { --slot: 60px; display: grid; grid-template-columns: repeat(var(--columns), var(--slot)); justify-content: center; gap: 6px; }
 .slot-grid.bag { --columns: 6; }
 .slot-grid.chest { --columns: 5; }
+.slot-grid.rack { --slot: 68px; --columns: 3; gap: 12px; margin-bottom: 12px; }
+.slot-box.unfit img, .slot-box.unfit .count { opacity: .4; }
 .slot-count { display: flex; align-items: center; justify-content: space-between; margin-top: 10px !important; padding: 6px 4px 0; border-top: 2px solid #dfc08d; font-size: 18px; font-weight: 700; }
 .slot-count img { width: 44px; height: 50px; margin: -4px 0; }
 .item-card { display: flex; align-items: center; gap: 12px; min-height: 84px; margin-top: 10px; padding: 4px 8px; border: 8px solid transparent; border-image: url("../assets/ui/panels/dark.png") 4 fill; color: var(--cream); }
@@ -252,7 +253,6 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .world .item-actions .button { min-height: 38px; padding: 0 8px 2px; font-size: 14px; white-space: nowrap; }
 .item-list { display: grid; gap: 8px; }
 .item-list li { display: flex; align-items: center; gap: 12px; min-height: 66px; padding: 2px 8px; border: 6px solid transparent; border-image: url("../assets/ui/panels/row.png") 3 fill; image-rendering: pixelated; }
-.item-list li.held { border-image-source: url("../assets/ui/panels/slot-chosen.png"); }
 .item-list img { width: 52px; height: 52px; flex: none; object-fit: contain; }
 .item-list li > span { flex: 1; min-width: 0; }
 .item-list small { display: block; color: var(--ink-soft); font-size: 13px; }
@@ -265,7 +265,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .chest-side header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .chest-side h3 small { margin-left: 3px; color: var(--ink-soft); font-size: 14px; }
 .world .chest-side .button { min-height: 36px; padding: 0 6px 2px; font-size: 14px; white-space: nowrap; }
-.chest-side .slot-grid.bag { --columns: 3; }
+.chest-sides .slot-grid.bag { --columns: 3; }
 .shop-talk { color: var(--ink-soft); font-style: italic; }
 .shop-tabs { display: flex; align-items: center; gap: 8px; margin: 12px 0 10px; }
 .shop-tabs button { min-height: 42px; padding: 0 10px; border: 6px solid transparent; border-image: url("../assets/ui/panels/slot.png") 2 fill / 4px; background: none; font-weight: 700; image-rendering: pixelated; }
@@ -317,6 +317,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 @media (max-height: 480px) {
   .slot-count { display: none; }
   .slot-grid { --slot: 46px; }
+  .slot-grid.rack { --slot: 60px; margin-bottom: 4px; }
   .item-card { position: sticky; bottom: -4px; min-height: 72px; margin-top: 6px; }
   .world-veil { padding-top: 34px; }
   .world-veil.with-bar { padding-bottom: 88px; }
@@ -329,7 +330,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 @media (max-width: 620px) {
   .hot-bar { --slot: 64px; }
   .slot-grid, .slot-grid.chest { --slot: clamp(40px, calc((100vw - 100px) / 5), 60px); }
-  .slot-grid.bag, .chest-side .slot-grid.bag { --slot: clamp(36px, calc((100vw - 106px) / 6), 60px); --columns: 6; }
+  .slot-grid.bag, .chest-sides .slot-grid.bag { --slot: clamp(36px, calc((100vw - 106px) / 6), 60px); --columns: 6; }
   .chest-sides { flex-direction: column; gap: 12px; }
   .item-card { gap: 8px; padding: 2px 4px; }
   .studio { gap: 10px; }

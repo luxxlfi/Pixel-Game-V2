@@ -35,7 +35,7 @@ The inside of the house lies on the plot, below the roof. `src/game/House.ts` le
 
 Prices, chances, and how hard each fish is to land are in `src/data/items.ts`. How the line is thrown and pulled in is in `src/game/Fishing.ts`, and the game with the bar in `src/components/FishingGame.tsx`.
 
-The bag has 12 slots, the bar at the bottom of the screen 5, and the chest 20 (`SLOT_COUNT` in `src/data/inventory.ts`). Ten fish of a kind fit into one slot (`stackLimit` in `src/data/items.ts`). Only what lies in the bar can be held. Coins and things are only saved in the browser, by `src/storage/progressStorage.ts`, which also reads the saves from before there were slots.
+The bag has 12 slots, the bar at the bottom of the screen 5, the chest 20, and the rack 3, only for rods (`SLOT_COUNT` in `src/data/inventory.ts`). Ten fish of a kind fit into one slot (`stackLimit` in `src/data/items.ts`). Only what lies in the bar can be held. Coins and things are only saved in the browser, by `src/storage/progressStorage.ts`, which also reads the saves from before there were slots.
 
 The frames, ribbons, and buttons of the panels in `assets/ui/panels/` are drawn by `node scripts/generate-ui.mjs`.
 

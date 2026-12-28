@@ -39,7 +39,8 @@ interface WorldSceneOptions {
 /** The things of the player, as far as they matter in the world. */
 export interface Gear {
   holding: ItemId | null;
-  onRack: RodId[];
+  /** What stands in each place of the rack. */
+  onRack: (RodId | null)[];
   /** There is no room for another fish. */
   full: boolean;
 }

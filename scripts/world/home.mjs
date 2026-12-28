@@ -16,7 +16,7 @@ export const furniture = [
   ['stove', 112, 286], ['stove-fire', 90, 287], ['steam', 88, 286.5], ['wardrobe', 226, 266], ['rod-rack', 354, 270],
   ['bed', 490, 456], ['nightstand', 411, 358], ['chest', 494, 508], ['house-plant', 80, 538],
 ];
-/** Where the rods stand on the rack, from the simplest to the best. */
+/** The three places on the rack, from the left. */
 export const rack = [[326, 270], [354, 270], [382, 270]];
 
 /** Left, top, width, height: the parts of the ground that count as indoors. */

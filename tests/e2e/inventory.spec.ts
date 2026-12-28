@@ -13,7 +13,7 @@ test('an old save gets its slots, ten fish in each, and what does not fit is pai
   // The rod leaves 36 slots. The mujair fill 3 of them and the lele 33, a stack that is not full counts as well, and the nila are left over.
   await enterWith(page, { schemaVersion: 2, coins: 10, fish: { mujair: 25, lele: 325, nila: 7 }, rods: ['rod-wood'], holding: 'rod-wood', rack: ['rod-steel'], chest: { fish: {}, rods: [] } });
   const { coins, hand, rack, bag, bar, chest } = await belongings(page);
-  expect({ coins, hand, rack }).toEqual({ coins: 10 + 7 * 15, hand: 0, rack: ['rod-steel'] });
+  expect({ coins, hand, rack }).toEqual({ coins: 10 + 7 * 15, hand: 0, rack: { 2: 'rod-steel 1' } });
   expect(bar[0]).toBe('rod-wood 1');
   expect([bag[0], bag[1], bag[2], bag[3]]).toEqual(['mujair 10', 'mujair 10', 'mujair 5', 'lele 10']);
   const lele = [bag, bar, chest].flatMap((slots) => Object.values(slots) as string[]).filter((text) => text.startsWith('lele')).reduce((sum, text) => sum + Number(text.split(' ')[1]), 0);

@@ -5,10 +5,10 @@ import coinUrl from '../../assets/ui/panels/coin.png';
 import { CharacterPreviewScene } from '../game/CharacterPreviewScene';
 import { WorldScene, type WorldSpot } from '../game/WorldScene';
 import type { FishingStage } from '../game/Fishing';
-import { FISH, getFish, getRod, isRod, itemPictureUrl, type FishId, type ItemId } from '../data/items';
-import { countItem, hasRoom, RODS_FIRST, rodsIn } from '../data/inventory';
+import { FISH, getFish, isRod, itemPictureUrl, type FishId, type ItemId } from '../data/items';
+import { ALL_PLACES, countItem, rodsIn } from '../data/inventory';
 import type { WorldAction } from '../data/world';
-import { canCarryAnyFish, heldItem, heldRod, ownedRods, type ProgressActions } from '../hooks/useProgress';
+import { canCarryAnyFish, heldItem, heldRod, type ProgressActions } from '../hooks/useProgress';
 import { useSorting } from '../hooks/useSorting';
 import type { Progress } from '../storage/progressStorage';
 import type { CharacterAppearance } from '../types/character';
@@ -62,9 +62,10 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
   const [message, setMessage] = useState<Message | null>(null);
   const { bar, hand, rack } = progress;
   const [rods, holding, rod] = [rodsIn(progress), heldItem(progress), heldRod(progress)];
-  /** The bag or the chest is open, and things can be moved, also in the bar. */
-  const sortingOpen = panel === 'bag' || panel === 'chest';
-  const sorting = useSorting(progress, actions, panel === 'chest');
+  const store = panel === 'chest' || panel === 'rack' ? panel : null;
+  /** Something with slots is open, and things can be moved, also in the bar. */
+  const sortingOpen = panel === 'bag' || store !== null;
+  const sorting = useSorting(progress, actions, store);
 
   const noCast = useRef((_reason: 'no-rod' | 'far' | 'full') => {});
   noCast.current = (reason) => {
@@ -79,25 +80,11 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
     return () => clearTimeout(timer);
   }, [message]);
 
-  /** The only rod of the player goes to the rack and back without asking which one. */
-  const onlyRod = ownedRods(progress).length === 1 ? (rack[0] ?? rods[0] ?? null) : null;
   const act = () => {
     if (fishing.stage === 'waiting') sceneRef.current?.reelIn();
     else if (action?.kind === 'door') sceneRef.current?.openDoor();
     else if (action?.kind === 'wardrobe') onWardrobe();
-    else if (action?.kind === 'rack' && onlyRod) {
-      const { label } = getRod(onlyRod);
-      if (rack.length && !hasRoom(progress, onlyRod, RODS_FIRST)) {
-        setMessage({ text: 'Tas sama bar kamu penuh. Kosongin satu kotak dulu.' });
-      } else if (rack.length) {
-        const slot = bar.indexOf(null);
-        actions.takeRod(onlyRod);
-        setMessage({ text: slot < 0 ? `${label} masuk ke tas.` : `${label} ada di bar bawah. Tekan kotak ${slot + 1} buat megang.`, picture: onlyRod });
-      } else {
-        actions.putRod(onlyRod);
-        setMessage({ text: `${label} ditaruh lagi di rak.`, picture: onlyRod });
-      }
-    } else if (action?.kind === 'rack' || action?.kind === 'chest' || action?.kind === 'shop') setPanel(action.kind);
+    else if (action?.kind === 'rack' || action?.kind === 'chest' || action?.kind === 'shop') setPanel(action.kind);
   };
   /** The line is out and something happens on it: the rod stays in the hand and the bag stays closed. */
   const engaged = fishing.stage === 'casting' || fishing.stage === 'bite';
@@ -120,7 +107,7 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
       setMessage({ text: 'Yah, ikannya lepas. Coba lagi!' });
       return;
     }
-    const first = progress.coins === 0 && FISH.every(({ id }) => countItem(progress, id, ['bag', 'bar', 'chest']) === 0);
+    const first = progress.coins === 0 && FISH.every(({ id }) => countItem(progress, id, ALL_PLACES) === 0);
     actions.catchFish(fish);
     setMessage({ text: `Dapat ${getFish(fish).label}!${first ? ' Jual ke Pak Jala di pasar kampung.' : ''}`, picture: fish });
   };
@@ -184,7 +171,7 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
   }, []);
 
   const full = !canCarryAnyFish(progress);
-  useEffect(() => sceneRef.current?.setGear({ holding, onRack: rack, full }), [holding, rack, full]);
+  useEffect(() => sceneRef.current?.setGear({ holding, onRack: rack.map((stack) => (stack && isRod(stack.id) ? stack.id : null)), full }), [holding, rack, full]);
   useEffect(() => sceneRef.current?.setChest(panel === 'chest'), [panel]);
 
   useEffect(() => {
@@ -238,7 +225,7 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
     const box = canvas.getBoundingClientRect();
     sceneRef.current?.tap(((event.clientX - box.left) / box.width) * canvas.width, ((event.clientY - box.top) / box.height) * canvas.height);
   };
-  const offer = fishing.stage === 'waiting' ? 'Tarik kail' : fishing.stage !== 'ready' ? null : action?.kind === 'rack' && onlyRod ? (rack.length ? 'Ambil pancing' : 'Taruh pancing') : action?.label;
+  const offer = fishing.stage === 'waiting' ? 'Tarik kail' : fishing.stage !== 'ready' ? null : action?.label;
 
   return (
     <section className="world" aria-label="Dunia">
@@ -261,7 +248,7 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
       {ready && <WalkPad onWalk={(x, y) => sceneRef.current?.walk(x, y)} />}
       {fishing.stage === 'bite' && fishing.fish && rod && <FishingGame fish={fishing.fish} rod={rod} onEnd={endCatch} />}
       {panel === 'bag' && <BagPanel progress={progress} actions={actions} sorting={sorting} onClose={closePanel} />}
-      {panel === 'rack' && <RackPanel progress={progress} actions={actions} onClose={closePanel} />}
+      {panel === 'rack' && <RackPanel progress={progress} actions={actions} sorting={sorting} onClose={closePanel} />}
       {panel === 'chest' && <ChestPanel progress={progress} actions={actions} sorting={sorting} onClose={closePanel} />}
       {panel === 'shop' && <ShopPanel progress={progress} actions={actions} onClose={closePanel} />}
       {sorting.ghost && <img className="slot-ghost" src={itemPictureUrl(sorting.ghost.id)} alt="" style={{ left: sorting.ghost.x, top: sorting.ghost.y }} />}

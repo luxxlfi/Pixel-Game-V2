@@ -12,17 +12,17 @@ interface ItemCardProps {
 }
 
 /** What the button for the shortcut says, by where the things go, and what it says when there is no room. */
-const SHORTCUTS: Record<Place, [string, string]> = { bar: ['Taruh di bar', 'Bar penuh'], bag: ['Masukin tas', 'Tas penuh'], chest: ['Simpan', 'Kotak penuh'] };
+const SHORTCUTS: Record<Place, [string, string]> = { bar: ['Taruh di bar', 'Bar penuh'], bag: ['Masukin tas', 'Tas penuh'], chest: ['Simpan', 'Kotak penuh'], rack: ['Taruh di rak', 'Rak penuh'] };
 
 /** Tells about the chosen item, and what can be done with it. */
 export function ItemCard({ progress, actions, sorting }: ItemCardProps) {
-  const { chosen, chosenStack, shortcut, clear } = sorting;
+  const { chosen, chosenStack, shortcut, unfit, clear } = sorting;
   if (!chosen || !chosenStack) {
     return <div className="item-card"><p className="item-help">Tekan barang, terus tekan kotak tujuannya. Bisa juga digeser.</p></div>;
   }
   const { id, count } = chosenStack;
   const to = shortcut(chosen);
-  const [verb, full] = chosen.place === 'chest' ? ['Ambil', 'Tas penuh'] : SHORTCUTS[to[0]];
+  const [verb, full] = chosen.place === 'chest' || chosen.place === 'rack' ? ['Ambil', 'Tas penuh'] : unfit(chosen) ? ['', 'Khusus pancing'] : SHORTCUTS[to[0]];
   const room = hasRoom(progress, id, to);
   const held = chosen.place === 'bar' && progress.hand === chosen.index;
   return (

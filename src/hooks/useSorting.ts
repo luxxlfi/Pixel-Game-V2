@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { CARRIED, isSameSlot, SLOT_COUNT, type Place, type SlotRef, type Stack } from '../data/inventory';
+import { accepts, CARRIED, isSameSlot, RODS_FIRST, SLOT_COUNT, type Place, type SlotRef, type Stack } from '../data/inventory';
 import type { ItemId } from '../data/items';
 import type { Progress } from '../storage/progressStorage';
 import type { ProgressActions } from './useProgress';
@@ -17,8 +17,10 @@ export interface Sorting {
   ghost: { id: ItemId; x: number; y: number } | null;
   press: (slot: SlotRef) => void;
   grab: (slot: SlotRef, event: PointerEvent) => void;
-  /** Where the things in a slot go without choosing a place: from the bag to the bar and back, or in and out of the chest. */
+  /** Where the things in a slot go without choosing a place: from the bag to the bar and back, or in and out of the chest or the rack. */
   shortcut: (slot: SlotRef) => Place[];
+  /** Whether that place does not take what lies in the slot. */
+  unfit: (slot: SlotRef) => boolean;
   clear: () => void;
 }
 
@@ -27,8 +29,8 @@ const slotAt = (x: number, y: number): SlotRef | null => {
   return place && place in SLOT_COUNT ? { place: place as Place, index: Number(index) } : null;
 };
 
-/** Moving things between slots: press one and then the other, press the same one twice, or drag. chest: the chest is open. */
-export function useSorting(progress: Progress, actions: ProgressActions, chest: boolean): Sorting {
+/** Moving things between slots: press one and then the other, press the same one twice, or drag. store: what is open in the house. */
+export function useSorting(progress: Progress, actions: ProgressActions, store: 'chest' | 'rack' | null): Sorting {
   const [choice, setChoice] = useState<SlotRef | null>(null);
   const [drag, setDrag] = useState<{ from: SlotRef; x: number; y: number } | null>(null);
   /** The browser reports a click right after a drag as well, which does not count. */
@@ -38,7 +40,15 @@ export function useSorting(progress: Progress, actions: ProgressActions, chest: 
 
   const stackIn = ({ place, index }: SlotRef) => progress[place][index];
   const chosen = choice && stackIn(choice) ? choice : null;
-  const shortcut = ({ place }: SlotRef): Place[] => (place === 'chest' ? CARRIED : chest ? ['chest'] : place === 'bag' ? ['bar'] : ['bag']);
+  const shortcut = ({ place }: SlotRef): Place[] => {
+    if (place === 'rack') return RODS_FIRST;
+    if (place === 'chest') return CARRIED;
+    return store ? [store] : place === 'bag' ? ['bar'] : ['bag'];
+  };
+  const unfit = (slot: SlotRef) => {
+    const stack = stackIn(slot);
+    return stack !== null && !accepts(shortcut(slot)[0], stack.id);
+  };
 
   const press = (slot: SlotRef) => {
     if (wasDragged.current) return;
@@ -87,6 +97,7 @@ export function useSorting(progress: Progress, actions: ProgressActions, chest: 
     press,
     grab,
     shortcut,
+    unfit,
     clear: () => {
       stop.current();
       setChoice(null);

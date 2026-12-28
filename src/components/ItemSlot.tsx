@@ -3,7 +3,7 @@ import { isSameSlot, type Slots, type Place, type SlotRef, type Stack } from '..
 import { itemPictureUrl, labelOf } from '../data/items';
 import type { Sorting } from '../hooks/useSorting';
 
-export const PLACE_NAMES: Record<Place, string> = { bag: 'Tas', bar: 'Bar bawah', chest: 'Kotak' };
+export const PLACE_NAMES: Record<Place, string> = { bag: 'Tas', bar: 'Bar bawah', chest: 'Kotak', rack: 'Rak' };
 
 interface ItemSlotProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   at: SlotRef;
@@ -23,8 +23,8 @@ export function ItemSlot({ at, stack, className = '', children, ...button }: Ite
 }
 
 /** What a slot needs so that its things can be moved. */
-export const sortable = (slot: SlotRef, { chosen, dragged, press, grab }: Sorting) => ({
-  className: `${isSameSlot(chosen, slot) ? 'chosen' : ''} ${isSameSlot(dragged, slot) ? 'dragged' : ''}`,
+export const sortable = (slot: SlotRef, { chosen, dragged, press, grab, unfit }: Sorting) => ({
+  className: [isSameSlot(chosen, slot) && 'chosen', isSameSlot(dragged, slot) && 'dragged', unfit(slot) && 'unfit'].filter(Boolean).join(' '),
   'aria-pressed': isSameSlot(chosen, slot),
   onClick: () => press(slot),
   onPointerDown: (event: PointerEvent) => grab(slot, event),
@@ -39,7 +39,10 @@ interface SlotGridProps {
 export function SlotGrid({ place, slots, sorting }: SlotGridProps) {
   return (
     <div className={`slot-grid ${place}`} role="group" aria-label={PLACE_NAMES[place]}>
-      {slots.map((stack, index) => <ItemSlot key={index} at={{ place, index }} stack={stack} {...sortable({ place, index }, sorting)} />)}
+      {slots.map((stack, index) => {
+        const { className, ...use } = sortable({ place, index }, sorting);
+        return <ItemSlot key={index} at={{ place, index }} stack={stack} {...use} className={`${place === 'rack' ? 'framed' : ''} ${className}`} />;
+      })}
     </div>
   );
 }
