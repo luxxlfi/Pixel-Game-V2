@@ -2,6 +2,7 @@ import { lazy, Suspense, useRef } from 'react';
 import { CatalogScreen } from './components/CatalogScreen';
 import { CharacterCreator } from './components/CharacterCreator';
 import { useCharacterCreator } from './hooks/useCharacterCreator';
+import { useProgress } from './hooks/useProgress';
 import type { WorldSpot } from './game/WorldScene';
 
 /** Every plot starts with the house and the pond. Upgrades will raise its level. */
@@ -12,6 +13,7 @@ const WorldScreen = lazy(() => import('./components/WorldScreen'));
 
 export default function App() {
   const creator = useCharacterCreator();
+  const [progress, progressActions] = useProgress();
   const clickedOn = useRef(creator.screen);
   const spot = useRef<WorldSpot | null>(null);
 
@@ -27,6 +29,8 @@ export default function App() {
             appearance={creator.appearance}
             spot={spot.current}
             plotLevel={START_LEVEL}
+            progress={progress}
+            actions={progressActions}
             onSpotChange={(place) => { spot.current = place; }}
             onBack={creator.leaveWorld}
           />

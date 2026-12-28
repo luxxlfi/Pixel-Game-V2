@@ -4,24 +4,9 @@ import villageData from '../../assets/world/village.json' with { type: 'json' };
 import type { WorldMap } from '../../src/data/world';
 import { closedAreas, isInside, isSolid, PLAYER_FOOT } from '../../src/game/ground';
 import { button, openCatalogue } from './characters';
+import { CELL, enterWorld, hold, OFTEN, player, reach } from './walking';
 
 const [plot, village] = [plotData, villageData] as unknown as WorldMap[];
-const CELL = 48;
-/** Drawing the village takes longer on a busy computer. */
-const LOADING = { timeout: 45_000 };
-/** The player walks on between two looks, so they have to be close together. */
-const OFTEN = { intervals: [40] };
-
-async function enterWorld(page: Page) {
-  await button(page, 'Masuk dunia').click();
-  await expect(page.locator('.world-host')).toHaveAttribute('data-ready', 'true', LOADING);
-}
-
-/** Where the player is, which way it looks, and whether it walks. */
-const player = (page: Page) => page.locator('.world-host').evaluate((host) => {
-  const { x, y, facing, walking } = (host as HTMLElement).dataset;
-  return { map: (host as HTMLElement).dataset.map, x: Number(x), y: Number(y), facing, walking: walking === 'true' };
-});
 
 /** Holds a key until the player has walked this far, and lets go. Returns where the player stands then. */
 async function walk(page: Page, key: string, distance: number) {
@@ -47,23 +32,6 @@ test.beforeEach(async ({ page }) => {
   page.on('pageerror', (error) => { throw error; });
   await page.goto('/');
 });
-
-/** Which places, in cells, the player can reach on foot from where it enters the map. */
-function reach(map: WorldMap, closed: (x: number, y: number) => boolean = () => false, start = map.start) {
-  const step = 4;
-  const [columns, rows] = [map.width / step, map.height / step];
-  const seen = new Uint8Array(columns * rows);
-  const next = [[Math.round(start[0] / step), Math.round(start[1] / step)]];
-  while (next.length) {
-    const [column, row] = next.pop()!;
-    if (column < 0 || row < 0 || column >= columns || row >= rows || seen[row * columns + column]) continue;
-    const [x, y] = [column * step, row * step];
-    if (isSolid(map, x, y, PLAYER_FOOT) || closed(x, y)) continue;
-    seen[row * columns + column] = 1;
-    next.push([column + 1, row], [column - 1, row], [column, row + 1], [column, row - 1]);
-  }
-  return (x: number, y: number) => [-2, -1, 0, 1, 2].some((down) => [-2, -1, 0, 1, 2].some((right) => seen[(Math.round((y * CELL) / step) + down) * columns + Math.round((x * CELL) / step) + right] === 1));
-}
 
 test('every place of the village can be reached on foot from the road, and the other bank only over the bridge', () => {
   const places: Record<string, [number, number]> = {
@@ -99,23 +67,18 @@ test('the road leads to the village and back, and the land that is still closed 
   await openCatalogue(page, 'Baju');
   await enterWorld(page);
   expect((await player(page)).map).toBe('plot');
-  const hold = async (key: string, done: (place: Awaited<ReturnType<typeof player>>) => boolean) => {
-    await page.keyboard.down(key);
-    await expect.poll(async () => done(await player(page)), { ...OFTEN, timeout: 40_000 }).toBe(true);
-    await page.keyboard.up(key);
-  };
-  await hold('ArrowDown', ({ y }) => y > 19.6 * CELL);
-  await hold('ArrowLeft', ({ x }) => x < 18 * CELL);
+  await hold(page, 'ArrowDown', ({ y }) => y > 19.6 * CELL);
+  await hold(page, 'ArrowLeft', ({ x }) => x < 18 * CELL);
   await page.keyboard.down('ArrowUp');
   await expect(page.getByText('Lahan ini masih penuh semak. Terbuka di level 2.')).toBeVisible();
   await expect.poll(async () => (await player(page)).walking).toBe(false);
   expect((await player(page)).y).toBeGreaterThan(18 * CELL);
   await page.keyboard.up('ArrowUp');
-  await hold('ArrowDown', ({ y }) => y > 19.6 * CELL);
+  await hold(page, 'ArrowDown', ({ y }) => y > 19.6 * CELL);
   await expect(page.getByText('Lahan ini masih penuh semak.')).toBeHidden();
-  await hold('ArrowRight', ({ x }) => x > 26.7 * CELL);
-  await hold('ArrowDown', ({ map }) => map === 'village');
-  await hold('ArrowUp', ({ map }) => map === 'plot');
+  await hold(page, 'ArrowRight', ({ x }) => x > 26.7 * CELL);
+  await hold(page, 'ArrowDown', ({ map }) => map === 'village');
+  await hold(page, 'ArrowUp', ({ map }) => map === 'plot');
   expect((await player(page)).y).toBeGreaterThan(40 * CELL);
 });
 

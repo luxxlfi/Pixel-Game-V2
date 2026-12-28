@@ -5,6 +5,7 @@ import { savePng } from '../png.mjs';
 import { saveGroup } from './atlas.mjs';
 import { paintGround } from './ground.mjs';
 import { random, smooth } from './kit.mjs';
+import * as home from './home.mjs';
 import * as plot from './plot.mjs';
 import * as village from './village.mjs';
 import { drawWaves } from './waves.mjs';
@@ -12,7 +13,7 @@ import { drawWaves } from './waves.mjs';
 const FOLDER = 'assets/world';
 /** Size of the squares in which the map remembers where nobody can walk. */
 const STEP = 8;
-const sprites = Object.assign({}, ...['trees', 'plants', 'cabin', 'cottage', 'farm', 'garden', 'river'].map((group) => JSON.parse(fs.readFileSync(`${FOLDER}/${group}.json`, 'utf8'))));
+const sprites = Object.assign({}, ...['trees', 'plants', 'cabin', 'cottage', 'farm', 'garden', 'river', 'house', 'fishing'].map((group) => JSON.parse(fs.readFileSync(`${FOLDER}/${group}.json`, 'utf8'))));
 
 function buildMap(mapName, layout) {
   const { CELL, COLUMNS, ROWS } = layout;
@@ -81,6 +82,8 @@ function buildMap(mapName, layout) {
     return later.every(({ points, width }) => Math.min(...points.map(([px, py]) => Math.hypot(px - thing.x / CELL, py - thing.y / CELL))) > width / 2 + wide + 0.25);
   });
 
+  for (const [name, x, y] of layout.laterThings) place(name, x, y);
+
   // The bridge: its back edge is where it is sorted, the railing in front has its own place.
   const { length, depth, rise } = sprites.bridge;
   let bridge = null;
@@ -97,7 +100,7 @@ function buildMap(mapName, layout) {
   const onJetty = (x, y) => jetties.some(([left, top]) => Math.abs(x - left) < jettyWide / 2 && y > top - 20 && y < top + jettyLong - 4);
 
   const scaled = ({ points, width }) => ({ points: points.map(pixels), width: width * CELL });
-  const ground = paintGround(WIDTH, HEIGHT, {
+  const ground = layout.paint ? layout.paint(WIDTH, HEIGHT) : paintGround(WIDTH, HEIGHT, {
     water: layout.water.map(scaled),
     paths: [...layout.paths, ...layout.laterPaths].map(scaled),
     fields: layout.fields.map(pixels),
@@ -128,16 +131,21 @@ function buildMap(mapName, layout) {
     ...things.flatMap((thing) => thing.solid.map(([x, y, width, height]) => [thing.x + x, thing.y + y, width, height])),
     ...(bridge ? [[bridge.x - length / 2, bridge.top - 4, length, 12], [bridge.x - length / 2, bridge.top + depth - 6, length, 12]] : []),
     ...layout.walls.map(pixels),
+    ...layout.people.map(([, x, y]) => [Math.round(x * CELL) - 17, Math.round(y * CELL) - 14, 34, 14]),
   ];
-  const solid = [];
+  const [solid, wet] = [[], []];
+  const packed = (row) => row.join('').replace(/..../g, (bits) => parseInt(bits, 2).toString(16));
   for (let y = STEP / 2; y < HEIGHT; y += STEP) {
-    const row = [];
+    const [row, wetRow] = [[], []];
     for (let x = STEP / 2; x < WIDTH; x += STEP) {
       const edge = x < 28 || y < 100 || x > WIDTH - 28 || y > HEIGHT - 14;
-      const wet = ground.water[y * WIDTH + x] > 0 && !onBridge(x, y) && !onJetty(x, y);
-      row.push(edge || wet || walls.some(([left, top, width, height]) => x + STEP / 2 > left && x - STEP / 2 < left + width && y + STEP / 2 > top && y - STEP / 2 < top + height) ? 1 : 0);
+      const inWater = ground.water[y * WIDTH + x] > 0 && !onBridge(x, y) && !onJetty(x, y);
+      // Where a float can lie: open water, not below the boards or close to the shore.
+      wetRow.push(ground.water[y * WIDTH + x] > 14 && !onBridge(x, y + 20) && !onJetty(x, y) && !onJetty(x, y - 22) ? 1 : 0);
+      row.push(edge || inWater || walls.some(([left, top, width, height]) => x + STEP / 2 > left && x - STEP / 2 < left + width && y + STEP / 2 > top && y - STEP / 2 < top + height) ? 1 : 0);
     }
-    solid.push(row.join('').replace(/..../g, (bits) => parseInt(bits, 2).toString(16)));
+    solid.push(packed(row));
+    wet.push(packed(wetRow));
   }
 
   const glints = [];
@@ -153,10 +161,14 @@ function buildMap(mapName, layout) {
     animals: layout.animals.map(([kind, ...area]) => [kind, ...pixels(area)]),
     butterflies: layout.butterflies.map(([color, x, y]) => [color, ...pixels([x, y])]),
     solid,
+    water: wet.some((row) => /[^0]/.test(row)) ? wet : [],
   };
   const lead = {
     width: WIDTH, height: HEIGHT, start: pixels([layout.start.x, layout.start.y]), bridge, step: STEP,
-    exits: layout.exits.map(({ box, to, arrive, facing }) => ({ box: pixels(box), to, arrive: pixels(arrive), facing })),
+    exits: layout.exits.map(({ box, arrive, ...rest }) => ({ box: pixels(box), arrive: pixels(arrive), ...rest })),
+    actions: layout.actions.map(({ box, arrive, ...rest }) => ({ box: pixels(box), ...(arrive ? { arrive: pixels(arrive) } : {}), ...rest })),
+    people: layout.people.map(([kind, x, y, facing]) => [kind, ...pixels([x, y]), facing]),
+    rod: layout.rod && pixels(layout.rod),
     notices: layout.notices.map(({ box, text }) => ({ box: pixels(box), text })),
     areas: layout.areas.map(({ box, level, text, cover }) => ({ box: pixels(box), level, text, cover: cover.map(([name, x, y]) => [name, ...pixels([x, y])]).sort((a, b) => a[2] - b[2]) })),
   };
@@ -166,5 +178,5 @@ function buildMap(mapName, layout) {
   ].join(',\n')}\n}\n`);
 }
 
-const layouts = { village, plot };
+const layouts = { village, plot, home };
 for (const name of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(layouts)) buildMap(name, layouts[name]);

@@ -117,3 +117,10 @@ export const exits = [{ box: [34.8, 0, 3.2, 2.7], to: 'plot', arrive: [27, 42.9]
 export const [jetties, walls, notices, areas] = [[], [], [], []];
 export const waves = null;
 export const fish = [];
+/** The stand of the fish buyer, placed after everything else so that the plants stay where they are. */
+export const laterThings = [['fish-crate', 44.75, 25.35], ['fish-sign', 46.35, 25.2]];
+/** [kind, x, y, the way it looks] */
+export const people = [['fish-buyer', 43.2, 25.3, 'front']];
+/** What the player can do in the box: kind, and what the button says. */
+export const actions = [{ kind: 'shop', box: [42.1, 24.6, 3.8, 2.4], label: 'Ngobrol sama Pak Jala' }];
+export const rod = null;

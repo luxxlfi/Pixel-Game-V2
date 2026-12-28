@@ -2,7 +2,10 @@ import animals from '../../assets/world/animals.json';
 import cabin from '../../assets/world/cabin.json';
 import cottage from '../../assets/world/cottage.json';
 import farm from '../../assets/world/farm.json';
+import fishing from '../../assets/world/fishing.json';
 import garden from '../../assets/world/garden.json';
+import home from '../../assets/world/home.json';
+import house from '../../assets/world/house.json';
 import plants from '../../assets/world/plants.json';
 import plot from '../../assets/world/plot.json';
 import plotWater from '../../assets/world/plot-water.json';
@@ -31,9 +34,26 @@ export interface WorldSprite {
   chimney?: Point;
   /** Where the sails of the windmill turn. */
   hub?: Point;
+  /** Where the line is tied to a rod. */
+  tip?: Point;
 }
 
-export type MapName = 'plot' | 'village';
+export type MapName = 'plot' | 'village' | 'home';
+
+/** A way to another map. */
+export interface Passage {
+  to: MapName;
+  arrive: Point;
+  facing: Direction;
+  /** Set when the player comes out of the door of a house, which closes again. */
+  door?: boolean;
+}
+
+/** Something the player can do in a part of the map. */
+export type WorldAction = { box: Box; label: string } & (
+  | { kind: 'rod' | 'shop' }
+  | ({ kind: 'door' } & Passage)
+);
 
 /** A part of the player's land that opens with the level of the plot. */
 export interface LandArea {
@@ -52,7 +72,12 @@ export interface WorldMap {
   /** x is its middle, top its back edge. It is higher in the middle than at its ends. */
   bridge: { x: number; top: number; length: number; depth: number; rise: number } | null;
   /** Walking into a box leads to a spot on another map. */
-  exits: { box: Box; to: MapName; arrive: Point; facing: Direction }[];
+  exits: ({ box: Box } & Passage)[];
+  actions: WorldAction[];
+  /** Who stands there, see people.ts, and which way it looks. */
+  people: [string, number, number, Direction][];
+  /** Where the first rod stands until the player takes it. */
+  rod: Point | null;
   /** Messages that show while the player is in a box. */
   notices: { box: Box; text: string }[];
   areas: LandArea[];
@@ -69,11 +94,13 @@ export interface WorldMap {
   butterflies: [string, number, number][];
   /** Rows of squares, four to a hexadecimal digit. 1 means that nobody can walk there. */
   solid: string[];
+  /** The same squares: 1 is open water, where a float can lie. Empty on a map without water. */
+  water: string[];
 }
 
-export const worldMaps = { plot, village } as unknown as Record<MapName, WorldMap>;
+export const worldMaps = { plot, village, home } as unknown as Record<MapName, WorldMap>;
 /** The sprites in every picture file of assets/world. */
-export const spriteGroups = { trees, plants, cabin, cottage, farm, garden, river, 'plot-water': plotWater, animals } as unknown as Record<string, Record<string, WorldSprite>>;
+export const spriteGroups = { trees, plants, cabin, cottage, farm, garden, river, 'plot-water': plotWater, house, fishing, animals } as unknown as Record<string, Record<string, WorldSprite>>;
 
 export function worldPictureUrl(name: string): string {
   const url = pictureUrls[`../../assets/world/${name}.png`];

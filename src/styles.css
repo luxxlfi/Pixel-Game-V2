@@ -158,7 +158,74 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .walk-arrow.right { transform: translateX(54px) rotate(90deg); }
 .walk-arrow.down { transform: translateY(54px) rotate(180deg); }
 .walk-arrow.left { transform: translateX(-54px) rotate(-90deg); }
+.world kbd { display: inline-grid; min-width: 24px; height: 24px; padding: 0 5px; border: 2px solid var(--bark); border-radius: 5px; color: var(--ink); background: var(--paper); font: 700 13px "Trebuchet MS", sans-serif; text-shadow: none; place-items: center; }
+.world-status { position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); display: flex; align-items: center; gap: 10px; }
+.world-coins { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 16px; border: 3px solid var(--bark); border-radius: 8px; color: var(--ink); background: var(--paper); box-shadow: inset 0 0 0 2px var(--paper-light), 0 3px 0 #2c1c1488; font-size: 18px; font-weight: 700; }
+.world-coins .pixel-icon, .price .pixel-icon { color: #c98a1e; }
+.world-action { position: absolute; bottom: 88px; left: 50%; transform: translateX(-50%); }
+.world-action:active:not(:disabled) { transform: translate(-50%, 2px); }
+.rod-slot { position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: max(22px, env(safe-area-inset-bottom)); display: grid; width: 72px; height: 72px; padding: 0; border: 3px solid var(--bark); border-radius: 10px; background: var(--paper); box-shadow: inset 0 0 0 2px var(--paper-line), 0 4px 0 #2c1c1488; place-items: center; }
+.rod-slot img { width: 52px; height: 52px; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
+.rod-slot[aria-pressed="true"] { background: #d5dc9f; box-shadow: inset 0 0 0 3px var(--green-light), 0 4px 0 #2c1c1488; }
+.rod-slot kbd { position: absolute; top: -10px; left: -10px; }
+.world-message { position: absolute; z-index: 3; top: 78px; left: 50%; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100% - 28px); margin: 0; padding: 8px 18px; border: 3px solid var(--bark); border-radius: 8px; color: var(--ink); background: var(--paper-light); box-shadow: 0 4px 0 #2c1c1488; font-weight: 700; transform: translateX(-50%); }
+.world-message img { width: 52px; height: 52px; object-fit: contain; image-rendering: pixelated; }
+
+/* The game with a fish on the line. A press anywhere counts. */
+.catch { position: absolute; z-index: 4; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding: 0 14px 84px; cursor: pointer; }
+.catch-panel { width: min(440px, 100%); padding: 12px 18px 14px; border: 3px solid var(--bark); border-radius: 10px; color: var(--ink); background: var(--paper); box-shadow: inset 0 0 0 2px var(--paper-light), 0 5px 0 #2c1c1488; outline: none; text-align: center; }
+.catch-panel p { margin: 0; }
+.catch-title { font: 700 20px Georgia, serif; }
+.catch-bar { position: relative; height: 34px; margin: 10px 0 9px; border: 3px solid var(--bark); border-radius: 7px; background: #b8574a; box-shadow: inset 0 4px 0 #0002; }
+.catch-zone { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(#a5c75a, var(--green-light) 40%, var(--green)); }
+.catch-mark { position: absolute; top: -8px; bottom: -8px; width: 6px; margin-left: -3px; border: 1px solid var(--bark); border-radius: 3px; background: #fffaf0; }
+.catch-count { display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 700; }
+.pip { display: inline-block; width: 16px; height: 16px; margin-right: 6px; border: 2px solid var(--bark); border-radius: 50%; background: #dcc69a; vertical-align: middle; }
+.pip.hit { background: var(--green-light); }
+.catch-help { margin-top: 6px !important; color: var(--ink-soft); font-size: 14px; }
+.catch-help .with-touch { display: none; }
+.catch-panel.hit { animation: catch-hit .22s; }
+.catch-panel.miss { animation: catch-miss .28s; }
+@keyframes catch-hit { 40% { transform: scale(1.03); } }
+@keyframes catch-miss { 25% { transform: translateX(-7px); } 60% { transform: translateX(6px); } }
+
+/* The bag and the shop */
+.world-veil { position: absolute; z-index: 5; inset: 0; display: grid; padding: 14px; background: #1b131088; place-items: center; }
+.world-panel { width: min(460px, 100%); max-height: 100%; padding: 14px 18px 18px; overflow-y: auto; border: 3px solid var(--bark); border-radius: 12px; color: var(--ink); background: var(--paper); box-shadow: inset 0 0 0 2px var(--paper-light), 0 6px 0 #2c1c1488; touch-action: pan-y; }
+.world-panel header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.world-panel h2 { font-size: 24px; }
+.world-panel h3 { margin: 12px 0 7px; font: 700 16px Georgia, serif; }
+.world-panel p { margin: 0; }
+.world-panel ul { margin: 0; padding: 0; list-style: none; }
+.panel-close { width: 40px; height: 40px; border: 3px solid var(--bark); border-radius: 8px; color: var(--cream); background: var(--wood-light); font-size: 24px; font-weight: 700; line-height: 1; }
+.item-list { display: grid; gap: 8px; }
+.item-list li { display: flex; align-items: center; gap: 12px; min-height: 66px; padding: 6px 10px; border: 2px solid var(--paper-line); border-radius: 8px; background: #f5e9d0; }
+.item-list li.held { border-color: var(--green); background: #dde2b0; }
+.item-list img { width: 52px; height: 52px; flex: none; object-fit: contain; image-rendering: pixelated; }
+.item-list li > span { flex: 1; min-width: 0; }
+.item-list small { display: block; color: var(--ink-soft); font-size: 13px; }
+.item-list .button { min-width: 92px; padding: 0 12px; font-size: 15px; }
+.fish-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.fish-grid li { position: relative; display: grid; padding: 8px 4px 6px; border: 2px solid var(--paper-line); border-radius: 8px; background: #f5e9d0; font-size: 13px; text-align: center; place-items: center; }
+.fish-grid img { width: 52px; height: 52px; image-rendering: pixelated; }
+.count { position: absolute; top: 4px; right: 6px; font-size: 15px; }
+.price { display: inline-flex; align-items: center; gap: 5px; }
+.button .price .pixel-icon { color: var(--sun); }
+.shop-talk { color: var(--ink-soft); font-style: italic; }
+.shop-tabs { display: flex; align-items: center; gap: 8px; margin: 12px 0 10px; }
+.shop-tabs button { min-height: 40px; padding: 0 14px; border: 2px solid var(--paper-line); border-radius: 8px; background: #e6d2aa; font-weight: 700; }
+.shop-tabs button[aria-pressed="true"] { border-color: var(--green); background: #d5dc9f; }
+.shop-coins { margin-left: auto; font-size: 18px; font-weight: 700; }
+.shop-all { width: 100%; margin-top: 12px; }
+
 @media (pointer: coarse) {
+  .world kbd { display: none; }
+  .world-action { right: max(18px, env(safe-area-inset-right)); bottom: 118px; left: auto; transform: none; }
+  .world-action:active:not(:disabled) { transform: translateY(2px); }
+  .world-message { top: 132px; }
+  .catch { align-items: center; padding-bottom: 32vh; }
+  .catch-help .with-keys { display: none; }
+  .catch-help .with-touch { display: inline; }
   .walk-pad { display: block; }
   .world-note { top: 76px; bottom: auto; }
   .world-note .with-keys { display: none; }

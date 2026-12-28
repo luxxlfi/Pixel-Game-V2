@@ -1,0 +1,46 @@
+import { expect, type Page } from '@playwright/test';
+import type { WorldMap } from '../../src/data/world';
+import { isSolid, PLAYER_FOOT } from '../../src/game/ground';
+import { button } from './characters';
+
+/** World pixels in a square of the maps. */
+export const CELL = 48;
+/** Drawing the village takes longer on a busy computer. */
+export const LOADING = { timeout: 45_000 };
+/** The player walks on between two looks, so they have to be close together. */
+export const OFTEN = { intervals: [40] };
+
+export async function enterWorld(page: Page) {
+  await button(page, 'Masuk dunia').click();
+  await expect(page.locator('.world-host')).toHaveAttribute('data-ready', 'true', LOADING);
+}
+
+/** Where the player is, which way it looks, and whether it walks. */
+export const player = (page: Page) => page.locator('.world-host').evaluate((host) => {
+  const { x, y, facing, walking } = (host as HTMLElement).dataset;
+  return { map: (host as HTMLElement).dataset.map, x: Number(x), y: Number(y), facing, walking: walking === 'true' };
+});
+
+/** Holds a key until the player is where it should be. */
+export async function hold(page: Page, key: string, done: (place: Awaited<ReturnType<typeof player>>) => boolean) {
+  await page.keyboard.down(key);
+  await expect.poll(async () => done(await player(page)), { ...OFTEN, timeout: 40_000 }).toBe(true);
+  await page.keyboard.up(key);
+}
+
+/** Which places, in cells, the player can reach on foot from where it enters the map. */
+export function reach(map: WorldMap, closed: (x: number, y: number) => boolean = () => false, start = map.start) {
+  const step = 4;
+  const [columns, rows] = [map.width / step, map.height / step];
+  const seen = new Uint8Array(columns * rows);
+  const next = [[Math.round(start[0] / step), Math.round(start[1] / step)]];
+  while (next.length) {
+    const [column, row] = next.pop()!;
+    if (column < 0 || row < 0 || column >= columns || row >= rows || seen[row * columns + column]) continue;
+    const [x, y] = [column * step, row * step];
+    if (isSolid(map, x, y, PLAYER_FOOT) || closed(x, y)) continue;
+    seen[row * columns + column] = 1;
+    next.push([column + 1, row], [column - 1, row], [column, row + 1], [column, row - 1]);
+  }
+  return (x: number, y: number) => [-2, -1, 0, 1, 2].some((down) => [-2, -1, 0, 1, 2].some((right) => seen[(Math.round((y * CELL) / step) + down) * columns + Math.round((x * CELL) / step) + right] === 1));
+}

@@ -12,6 +12,8 @@ const icons = {
   load: ['....XX....', '....XX....', '.XX.XX.XX.', '..XXXXXX..', '...XXXX...', '....XX....', 'X........X', 'X........X', 'XXXXXXXXXX', 'XXXXXXXXXX'],
   check: ['..........', '........XX', '.......XXX', '......XXX.', 'XX...XXX..', 'XXX.XXX...', '.XXXXX....', '..XXX.....', '...X......', '..........'],
   world: ['...XXXX...', '..XXXXXX..', '.XXXXXXXX.', '.XXXXXXXX.', '.XXXXXXXX.', '..XXXXXX..', '....XX....', '....XX....', '...XXXX...', 'XXXXXXXXXX'],
+  coin: ['..XXXXXX..', '.XXXXXXXX.', 'XXX....XXX', 'XX..XX..XX', 'XX.XXXXXXX', 'XX.XXXXXXX', 'XX..XX..XX', 'XXX....XXX', '.XXXXXXXX.', '..XXXXXX..'],
+  bag: ['...XXXX...', '..XX..XX..', '..X....X..', '.XXXXXXXX.', 'XXXXXXXXXX', 'XXXX..XXXX', 'XXXX..XXXX', 'XXXXXXXXXX', 'XXXXXXXXXX', '.XXXXXXXX.'],
   back: ['....X.....', '...XX.....', '..XXX.....', '.XXXXXXXXX', 'XXXXXXXXXX', '.XXXXXXXXX', '..XXX.....', '...XX.....', '....X.....', '..........'],
 } as const;
 

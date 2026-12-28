@@ -1,0 +1,65 @@
+const pictureUrls = import.meta.glob('../../assets/items/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+
+export type RodId = 'rod-wood' | 'rod-bamboo' | 'rod-steel';
+export type FishId = 'mujair' | 'lele' | 'nila' | 'gurame' | 'koi';
+
+export interface Rod {
+  id: RodId;
+  label: string;
+  about: string;
+  /** Coins. The first rod waits in the house. */
+  price: number;
+  /** World pixels that the float can fly. */
+  reach: number;
+  /** How much wider the green part of the game gets. */
+  ease: number;
+  /** How much more often rare fish bite. */
+  luck: number;
+}
+
+export interface Fish {
+  id: FishId;
+  label: string;
+  /** Coins that the buyer pays. */
+  price: number;
+  /** How often it bites, compared to the others. */
+  chance: number;
+  rare: boolean;
+  /** The game: how often the player has to hit, the width of the green part (1 is the whole bar), and how often per second the mark crosses the bar. */
+  hits: number;
+  width: number;
+  speed: number;
+}
+
+/** From the simplest to the best. */
+export const RODS: Rod[] = [
+  { id: 'rod-wood', label: 'Pancing Kayu', about: 'Pancing pertama kamu.', price: 0, reach: 210, ease: 1, luck: 1 },
+  { id: 'rod-bamboo', label: 'Pancing Bambu', about: 'Lempar lebih jauh, narik lebih gampang.', price: 150, reach: 250, ease: 1.25, luck: 1.6 },
+  { id: 'rod-steel', label: 'Pancing Baja', about: 'Paling jauh, ikan langka lebih sering nyambar.', price: 600, reach: 290, ease: 1.5, luck: 2.6 },
+];
+
+export const FISH: Fish[] = [
+  { id: 'mujair', label: 'Mujair', price: 5, chance: 40, rare: false, hits: 2, width: 0.27, speed: 0.75 },
+  { id: 'lele', label: 'Lele', price: 8, chance: 30, rare: false, hits: 2, width: 0.24, speed: 0.85 },
+  { id: 'nila', label: 'Nila', price: 15, chance: 18, rare: false, hits: 3, width: 0.22, speed: 0.95 },
+  { id: 'gurame', label: 'Gurame', price: 40, chance: 10, rare: true, hits: 3, width: 0.19, speed: 1.05 },
+  { id: 'koi', label: 'Koi Emas', price: 150, chance: 2, rare: true, hits: 4, width: 0.16, speed: 1.15 },
+];
+
+export const getRod = (id: RodId) => RODS.find((rod) => rod.id === id)!;
+export const getFish = (id: FishId) => FISH.find((fish) => fish.id === id)!;
+
+/** Which fish bites. roll: a number from 0 to 1. */
+export function fishFor(rod: RodId, roll = Math.random()): FishId {
+  const { luck } = getRod(rod);
+  const chances = FISH.map(({ chance, rare }) => chance * (rare ? luck : 1));
+  let left = roll * chances.reduce((sum, chance) => sum + chance, 0);
+  const index = chances.findIndex((chance) => (left -= chance) < 0);
+  return FISH[index < 0 ? 0 : index].id;
+}
+
+export function itemPictureUrl(id: RodId | FishId): string {
+  const url = pictureUrls[`../../assets/items/${id}.png`];
+  if (!url) throw new Error(`Missing picture of an item: ${id}`);
+  return url;
+}

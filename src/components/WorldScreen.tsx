@@ -1,9 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import Phaser from 'phaser';
 import { CharacterPreviewScene } from '../game/CharacterPreviewScene';
 import { WorldScene, type WorldSpot } from '../game/WorldScene';
+import type { FishingStage } from '../game/Fishing';
+import { getFish, getRod, itemPictureUrl, type FishId, type RodId } from '../data/items';
+import type { WorldAction } from '../data/world';
+import type { ProgressActions } from '../hooks/useProgress';
+import type { Progress } from '../storage/progressStorage';
 import type { CharacterAppearance } from '../types/character';
+import { BagPanel } from './BagPanel';
+import { FishingGame } from './FishingGame';
 import { PixelIcon } from './PixelIcon';
+import { ShopPanel } from './ShopPanel';
 import { WalkPad } from './WalkPad';
 
 /** Keys by their place on the keyboard, with the way they lead: right and down are 1. */
@@ -11,16 +19,26 @@ const KEYS: Record<string, [number, number]> = {
   ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0],
 };
 
+/** Milliseconds that a message stays. */
+const MESSAGE = 3600;
+
+interface Message {
+  text: string;
+  picture?: RodId | FishId;
+}
+
 interface WorldScreenProps {
   appearance: CharacterAppearance;
   /** Where the player was when it left the world, or null for the first visit. */
   spot: WorldSpot | null;
   onSpotChange: (spot: WorldSpot) => void;
   plotLevel: number;
+  progress: Progress;
+  actions: ProgressActions;
   onBack: () => void;
 }
 
-export default function WorldScreen({ appearance, spot, plotLevel, onSpotChange, onBack }: WorldScreenProps) {
+export default function WorldScreen({ appearance, spot, plotLevel, progress, actions, onSpotChange, onBack }: WorldScreenProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<WorldScene | null>(null);
   // The world is built once, with what it is given at that moment.
@@ -28,6 +46,57 @@ export default function WorldScreen({ appearance, spot, plotLevel, onSpotChange,
   const [ready, setReady] = useState(false);
   const [walked, setWalked] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [action, setAction] = useState<WorldAction | null>(null);
+  const [panel, setPanel] = useState<'bag' | 'shop' | null>(null);
+  const [fishing, setFishing] = useState<{ stage: FishingStage; fish: FishId | null }>({ stage: 'ready', fish: null });
+  const [message, setMessage] = useState<Message | null>(null);
+  const { rods, holding } = progress;
+  /** The rod that the button in the corner takes out: the best one. */
+  const bestRod = rods.at(-1) ?? null;
+
+  const noCast = useRef((_reason: 'no-rod' | 'far') => {});
+  noCast.current = (reason) => setMessage({ text: reason === 'far' ? 'Kejauhan. Dekati airnya dulu.' : rods.length ? 'Pegang pancingnya dulu.' : 'Kamu belum punya pancing. Ambil dulu di dalam rumah.' });
+
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(null), MESSAGE);
+    return () => clearTimeout(timer);
+  }, [message]);
+
+  const act = () => {
+    if (fishing.stage === 'waiting') sceneRef.current?.reelIn();
+    else if (action?.kind === 'door') sceneRef.current?.enterDoor();
+    else if (action?.kind === 'shop') setPanel('shop');
+    else if (action?.kind === 'rod') {
+      actions.takeRod('rod-wood');
+      setAction(null);
+      setMessage({ text: 'Pancing Kayu masuk ke tas. Tekan gambar pancing di pojok buat megang.', picture: 'rod-wood' });
+    }
+  };
+  /** The line is out and something happens on it: the rod stays in the hand and the bag stays closed. */
+  const engaged = fishing.stage === 'casting' || fishing.stage === 'bite';
+  const swapRod = () => { if (!engaged) actions.hold(holding ? null : bestRod); };
+  const openBag = () => {
+    if (engaged) return;
+    sceneRef.current?.reelIn();
+    setPanel('bag');
+  };
+  const endCatch = (caught: boolean) => {
+    const { fish } = fishing;
+    if (!fish) return;
+    sceneRef.current?.landFish(caught);
+    if (!caught) {
+      setMessage({ text: 'Yah, ikannya lepas. Coba lagi!' });
+      return;
+    }
+    const first = progress.coins === 0 && Object.keys(progress.fish).length === 0;
+    actions.catchFish(fish);
+    setMessage({ text: `Dapat ${getFish(fish).label}!${first ? ' Jual ke Pak Jala di pasar kampung.' : ''}`, picture: fish });
+  };
+  /** Whether the keys belong to something in front of the world. */
+  const covered = panel !== null || (fishing.stage === 'bite' && fishing.fish !== null);
+  const keys = useRef({ act, swapRod, openBag, covered, panel });
+  keys.current = { act, swapRod, openBag, covered, panel };
 
   useEffect(() => {
     const host = hostRef.current;
@@ -37,6 +106,12 @@ export default function WorldScreen({ appearance, spot, plotLevel, onSpotChange,
       spot: entry.current.spot,
       plotLevel: entry.current.plotLevel,
       onNotice: setNotice,
+      onAction: setAction,
+      onFishing: (stage, fish) => {
+        host.dataset.fishing = stage;
+        setFishing({ stage, fish });
+      },
+      onNoCast: (reason) => noCast.current(reason),
       onReady: () => setReady(true),
       onMove: (place, walking) => {
         Object.assign(host.dataset, { map: place.map, x: String(Math.round(place.x)), y: String(Math.round(place.y)), facing: place.facing, walking: String(walking) });
@@ -72,6 +147,8 @@ export default function WorldScreen({ appearance, spot, plotLevel, onSpotChange,
     };
   }, []);
 
+  useEffect(() => sceneRef.current?.setGear({ holding, hasRod: rods.length > 0 }), [holding, rods]);
+
   useEffect(() => {
     const held = new Set<string>();
     const steer = () => {
@@ -79,7 +156,14 @@ export default function WorldScreen({ appearance, spot, plotLevel, onSpotChange,
       sceneRef.current?.walk(Math.sign(ways.reduce((sum, [x]) => sum + x, 0)), Math.sign(ways.reduce((sum, [, y]) => sum + y, 0)));
     };
     const press = (event: KeyboardEvent) => {
-      if (!KEYS[event.code] || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const { act, swapRod, openBag, covered, panel } = keys.current;
+      if (event.code === 'Escape' || (event.code === 'KeyI' && panel && !event.repeat)) setPanel(null);
+      else if (event.code === 'KeyI' && !covered && !event.repeat) openBag();
+      if (covered) return;
+      if (event.code === 'KeyE' && !event.repeat) act();
+      if (event.code === 'Digit1' && !event.repeat) swapRod();
+      if (!KEYS[event.code]) return;
       event.preventDefault();
       held.add(event.code);
       steer();
@@ -95,23 +179,54 @@ export default function WorldScreen({ appearance, spot, plotLevel, onSpotChange,
     window.addEventListener('keydown', press);
     window.addEventListener('keyup', release);
     window.addEventListener('blur', letGo);
+    window.addEventListener('world-covered', letGo);
     return () => {
       window.removeEventListener('keydown', press);
       window.removeEventListener('keyup', release);
       window.removeEventListener('blur', letGo);
+      window.removeEventListener('world-covered', letGo);
     };
   }, []);
 
+  // Whoever opens the bag while walking stops.
+  useEffect(() => {
+    if (covered) window.dispatchEvent(new Event('world-covered'));
+  }, [covered]);
+
+  const tapWorld = (event: PointerEvent<HTMLDivElement>) => {
+    const canvas = event.currentTarget.querySelector('canvas');
+    if (!canvas || event.button !== 0) return;
+    const box = canvas.getBoundingClientRect();
+    sceneRef.current?.tap(((event.clientX - box.left) / box.width) * canvas.width, ((event.clientY - box.top) / box.height) * canvas.height);
+  };
+  const offer = fishing.stage === 'waiting' ? 'Tarik kail' : fishing.stage === 'ready' ? action?.label : null;
+
   return (
     <section className="world" aria-label="Dunia">
-      <div className="world-host" ref={hostRef} data-ready={ready} />
+      <div className="world-host" ref={hostRef} data-ready={ready} onPointerDown={tapWorld} />
       <button type="button" className="button wood world-back" onClick={onBack}><PixelIcon name="back" />Kembali</button>
-      {(!ready || !walked || notice) && (
+      {ready && (
+        <div className="world-status">
+          <span className="world-coins" aria-label={`Koin: ${progress.coins}`}><PixelIcon name="coin" />{progress.coins}</span>
+          <button type="button" className="button wood" title="Tas (I)" onClick={openBag}><PixelIcon name="bag" />Tas</button>
+        </div>
+      )}
+      {ready && bestRod && (
+        <button type="button" className="rod-slot" aria-pressed={holding !== null} aria-label={holding ? `Simpan ${getRod(holding).label}` : `Pegang ${getRod(bestRod).label}`} onClick={swapRod}>
+          <img src={itemPictureUrl(holding ?? bestRod)} alt="" /><kbd>1</kbd>
+        </button>
+      )}
+      {ready && offer && !covered && <button type="button" className="button green world-action" onClick={act}><kbd>E</kbd>{offer}</button>}
+      {message && !covered && <p className="world-message" role="status">{message.picture && <img src={itemPictureUrl(message.picture)} alt="" />}{message.text}</p>}
+      {(!ready || !walked || notice) && !covered && (
         <p className="world-note" role="status">
           {notice && walked ? notice : ready ? <><span className="with-keys">Jalan pakai tombol panah atau WASD.</span><span className="with-touch">Tahan tombol panah buat jalan.</span></> : 'Memuat…'}
         </p>
       )}
       {ready && <WalkPad onWalk={(x, y) => sceneRef.current?.walk(x, y)} />}
+      {fishing.stage === 'bite' && fishing.fish && holding && <FishingGame fish={fishing.fish} rod={holding} onEnd={endCatch} />}
+      {panel === 'bag' && <BagPanel progress={progress} onHold={actions.hold} onClose={() => setPanel(null)} />}
+      {panel === 'shop' && <ShopPanel progress={progress} actions={actions} onClose={() => setPanel(null)} />}
     </section>
   );
 }

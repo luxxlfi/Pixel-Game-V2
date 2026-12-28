@@ -1,10 +1,13 @@
 import Phaser from 'phaser';
-import { spriteGroups, worldMaps, worldPictureUrl, type LandArea, type MapName, type WorldMap, type WorldSprite } from '../data/world';
+import { FISH, itemPictureUrl, type FishId, type RodId } from '../data/items';
+import { people } from '../data/people';
+import { spriteGroups, worldMaps, worldPictureUrl, type LandArea, type MapName, type Passage, type WorldAction, type WorldMap, type WorldSprite } from '../data/world';
 import type { CharacterAppearance, Direction } from '../types/character';
 import { CharacterPreviewScene } from './CharacterPreviewScene';
-import { drawPose, shrink, WALK_FRAMES } from './walkFrames';
+import { drawPose, handAt, shrink, WALK_FRAMES } from './walkFrames';
 import { Animal, type Surroundings } from './Animal';
-import { closedAreas, isInside, isSolid, PLAYER_FOOT } from './ground';
+import { Fishing, type FishingStage } from './Fishing';
+import { closedAreas, isInside, isSolid, isWater, PLAYER_FOOT } from './ground';
 
 /** Where the player stands, so that coming back to the world continues there. */
 export interface WorldSpot {
@@ -24,10 +27,25 @@ interface WorldSceneOptions {
   onMove: (spot: WorldSpot, walking: boolean) => void;
   /** Called with what there is to say about the place where the player is, or null. */
   onNotice: (text: string | null) => void;
+  /** Called with what the player can do here, or null. */
+  onAction: (action: WorldAction | null) => void;
+  /** fish: what hangs on the line, once the player has to land it. */
+  onFishing: (stage: FishingStage, fish: FishId | null) => void;
+  /** Called when a tap on the water does nothing, with the reason. */
+  onNoCast: (reason: 'no-rod' | 'far') => void;
+}
+
+/** The rods of the player, as far as they show in the world. */
+export interface Gear {
+  holding: RodId | null;
+  /** Whether the first rod is still in the house. */
+  hasRod: boolean;
 }
 
 /** The colour behind the world and between two maps, as in WorldScreen. */
 const DARK = [28, 42, 34] as const;
+/** The colour around a room. */
+const INDOORS = '#1b1310';
 const DIRECTIONS: Direction[] = ['front', 'right', 'back', 'left'];
 const GROUND_PIECES = 9;
 /** World pixels per second. */
@@ -42,6 +60,8 @@ const TALL = 130;
 const FADE = 220;
 /** How close to closed land its message shows. */
 const NEAR = 34;
+/** From the middle of the house to the middle of its door. */
+const DOOR_ASIDE = 38;
 /** The pictures of a fish: one for every direction in which it can swim. */
 const FISH_TURNS = 16;
 const HOUSES = ['cabin', 'cottage', 'barn', 'silo', 'windmill', 'stall-green', 'stall-red'];
@@ -74,6 +94,16 @@ export class WorldScene extends Phaser.Scene {
   private travelling = false;
   private notice: string | null = null;
   private clock = 0;
+  private fishing: Fishing | null = null;
+  private gear: Gear = { holding: null, hasRod: false };
+  private standingRod: Phaser.GameObjects.Image | null = null;
+  private door: Phaser.GameObjects.Sprite | null = null;
+  private action: WorldAction | null = null;
+  /** Where the player walks by itself, on its way through a door. */
+  private doorway: { x: number; y: number } | null = null;
+  private stretch = 1;
+  /** Whether the player has just come out of a door. */
+  private leavesDoor = false;
 
   constructor(private readonly options: WorldSceneOptions) {
     super({ key: 'WorldScene' });
@@ -89,6 +119,7 @@ export class WorldScene extends Phaser.Scene {
     // Phaser skips the pictures that it already has from an earlier map.
     const pieces = Array.from({ length: GROUND_PIECES }, (_, piece) => this.groundPiece(piece));
     for (const name of [...Object.keys(spriteGroups), ...pieces]) if (!this.textures.exists(name)) this.load.image(name, worldPictureUrl(name));
+    for (const { id } of FISH) if (!this.textures.exists(`item-${id}`)) this.load.image(`item-${id}`, itemPictureUrl(id));
   }
 
   create(): void {
@@ -96,6 +127,8 @@ export class WorldScene extends Phaser.Scene {
     this.closed = closedAreas(worldMap, this.options.plotLevel);
     this.puffs = [];
     this.hero = null;
+    this.fishing = null;
+    this.doorway = null;
     this.cutFrames();
     for (let piece = 0; piece < GROUND_PIECES; piece += 1) {
       this.add.image((piece % 3) * (worldMap.width / 3), Math.floor(piece / 3) * (worldMap.height / 3), this.groundPiece(piece)).setOrigin(0).setDepth(-2);
@@ -110,9 +143,11 @@ export class WorldScene extends Phaser.Scene {
       this.things.push(this.addThing(name, x, y));
       for (const [left, top, radiusX, radiusY] of this.spriteInfo(name).shadow) this.addShadow(radiusX, radiusY).setPosition(x + left, y + top).setDepth(-0.5);
     }
+    this.standingRod = worldMap.rod && this.addSprite('rod-standing', ...worldMap.rod).setVisible(!this.gear.hasRod);
+    this.addDoor();
     this.animals = worldMap.animals.map(([kind, ...area], index) => new Animal(this, kind, area, index));
     this.butterflies = worldMap.butterflies.map(([color, x, y], index) => ({ image: this.addSprite(`butterfly-${color}`, x, y).play({ key: `butterfly-${color}`, startFrame: index % 4 }), x, y, phase: index * 1.7 }));
-    this.cameras.main.setBounds(0, 0, worldMap.width, worldMap.height);
+    if (this.spot.map === 'home') this.cameras.main.setBackgroundColor(INDOORS);
     this.cameras.main.fadeIn(FADE, ...DARK);
     this.scale.on(Phaser.Scale.Events.RESIZE, this.fitView, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, this.fitView, this));
@@ -141,11 +176,72 @@ export class WorldScene extends Phaser.Scene {
     this.wish = { x, y };
   }
 
+  setGear(gear: Gear): void {
+    this.gear = gear;
+    this.fishing?.setRod(gear.holding);
+    this.standingRod?.setVisible(!gear.hasRod);
+  }
+
+  /** Opens the door in front of the player and goes in. */
+  enterDoor(): void {
+    const { action, door } = this;
+    if (!door || !this.hero || action?.kind !== 'door' || this.travelling || this.fishing?.busy) return;
+    this.fishing?.reelIn();
+    this.travelling = true;
+    this.setAction(null);
+    this.spot.facing = 'back';
+    this.hero.play('stand-back', true);
+    door.setVisible(true).play({ key: 'cabin-door', repeat: 0 });
+    door.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => { this.doorway = { x: door.x + DOOR_ASIDE, y: door.y + 3 }; });
+    this.time.delayedCall(620, () => this.travel(action));
+  }
+
+  /** Tells what the player hits by touching the picture at a spot of the canvas. */
+  tap(canvasX: number, canvasY: number): void {
+    if (!this.hero || !this.fishing || this.travelling || this.fishing.busy || this.fishing.isWaiting) return;
+    const { x, y } = this.cameras.main.getWorldPoint(canvasX, canvasY);
+    if (!isWater(this.map, x, y, 2)) return;
+    if (!this.gear.holding) {
+      this.options.onNoCast('no-rod');
+      return;
+    }
+    const facing = this.fishing.cast(this.spot, x, y);
+    if (!facing) {
+      this.options.onNoCast('far');
+      return;
+    }
+    this.spot.facing = facing;
+    this.options.onMove(this.spot, false);
+  }
+
+  reelIn(): void {
+    if (this.fishing?.isWaiting) this.fishing.reelIn();
+  }
+
+  /** Ends the game with the fish on the line. */
+  landFish(caught: boolean): void {
+    this.fishing?.land(caught);
+  }
+
+  /** Drops that jump up and rings that run away. */
+  splash(x: number, y: number): void {
+    const splash = this.addSprite('splash', x, y).setDepth(-0.9).play({ key: 'splash', repeat: 0 });
+    splash.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => splash.destroy());
+  }
+
+  /** The picture of a fish that swims this way. */
+  fishPicture(dx: number, dy: number): string {
+    const turn = Math.round((Math.atan2(dy * 1.3, dx) / (Math.PI * 2)) * FISH_TURNS);
+    return `fish-${(turn + FISH_TURNS) % FISH_TURNS}`;
+  }
+
   update(_time: number, delta: number): void {
     // After a pause, for example in another browser tab, nothing may jump.
     const seconds = Math.min(delta, 50) / 1000;
     this.clock += seconds;
-    if (this.hero && !this.travelling) this.movePlayer(this.hero, seconds);
+    if (this.hero && this.doorway) this.goThrough(this.hero, this.doorway, seconds);
+    else if (this.hero && !this.travelling) this.movePlayer(this.hero, seconds);
+    if (this.hero) this.fishing?.update(seconds, this.hand(this.hero), this.hero, this.spot.facing);
     const surroundings: Surroundings = { player: this.hero ? this.spot : null, isSolid: (x, y) => isSolid(this.map, x, y, ANIMAL_FOOT) };
     for (const animal of this.animals) animal.update(seconds, surroundings);
     this.moveAir(seconds);
@@ -156,6 +252,27 @@ export class WorldScene extends Phaser.Scene {
 
   private groundPiece(piece: number): string {
     return `${this.spot.map}-ground-${piece}`;
+  }
+
+  /** The door of the player's house lies over the picture of the house, and only shows while it moves. */
+  private addDoor(): void {
+    this.door = null;
+    const house = this.map.actions.some(({ kind }) => kind === 'door') && this.map.things.find(([name]) => name === 'cabin');
+    if (!house) return;
+    const [, x, y] = house;
+    const door = this.addSprite('cabin-door', x, y).setDepth(y + 0.05).setVisible(false);
+    this.door = door;
+    if (!this.leavesDoor) return;
+    this.leavesDoor = false;
+    door.setVisible(true).playReverse({ key: 'cabin-door', repeat: 0, delay: 260 });
+    door.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => { if (!this.travelling) door.setVisible(false); });
+  }
+
+  /** Where the player's hand is in this picture of the walk. */
+  private hand(hero: Phaser.GameObjects.Sprite): { x: number; y: number } {
+    const column = Number(hero.frame.name.split('-')[1]);
+    const { x, y } = handAt(this.spot.facing, column < 2 ? null : column - 2, this.stretch, column === 1 ? 3 : 0);
+    return { x: hero.x + x, y: hero.y + y };
   }
 
   /** Tells Phaser where every sprite is in its picture file, and makes the animations. Once is enough for all maps. */
@@ -199,6 +316,7 @@ export class WorldScene extends Phaser.Scene {
 
   private addThing(name: string, x: number, y: number): Thing {
     const image = this.addSprite(name, x, y);
+    if (image.anims.animationManager.exists(name)) image.play(name);
     const sprite = this.spriteInfo(name);
     if (sprite.chimney) {
       for (const age of [0, 0.34, 0.67]) {
@@ -225,20 +343,62 @@ export class WorldScene extends Phaser.Scene {
       this.anims.create({ key: `walk-${direction}`, frames: frames(Array.from({ length: WALK_FRAMES }, (_, step) => step + 2)), frameRate: 16, repeat: -1 });
     });
     sheet.refresh();
+    this.stretch = stage.bodyShape.stretch;
+    this.drawPeople(stage);
     this.placePlayer();
+  }
+
+  /** Dresses the people of the village on the same stage. They only stand and breathe. */
+  private drawPeople(stage: CharacterPreviewScene): void {
+    for (const [name, appearance] of Object.entries(people)) {
+      stage.setAppearance(appearance);
+      for (const direction of DIRECTIONS) {
+        if (!Object.values(worldMaps).some((map) => map.people.some(([who, , , facing]) => who === name && facing === direction))) continue;
+        const layers = stage.takeLayers(direction);
+        const key = `${name}-${direction}`;
+        const sheet = this.textures.createCanvas(key, HERO_WIDTH * 2, HERO_HEIGHT);
+        if (!sheet) throw new Error('Could not draw a person.');
+        for (const column of [0, 1]) {
+          const { width, height, data } = shrink(drawPose(layers, direction, null, stage.bodyShape, column * 3));
+          sheet.context.putImageData(new ImageData(data, width, height), column * HERO_WIDTH, 0);
+          sheet.add(String(column), 0, column * HERO_WIDTH, 0, HERO_WIDTH, HERO_HEIGHT);
+        }
+        sheet.refresh();
+        this.anims.create({ key, frames: [0, 0, 1].map((column) => ({ key, frame: String(column) })), frameRate: 1.4, repeat: -1 });
+      }
+    }
   }
 
   private placePlayer(): void {
     this.heroShadow = this.addShadow(24, 8);
     this.hero = this.add.sprite(this.spot.x, this.spot.y, 'player', `${this.spot.facing}-0`).setDisplayOrigin(Math.floor(HERO_WIDTH / 2), HERO_FEET);
+    this.fishing = new Fishing(this, { isWater: (x, y) => isWater(this.map, x, y), onStage: this.options.onFishing });
+    this.fishing.setRod(this.gear.holding);
+    for (const [name, x, y, facing] of this.map.people) {
+      this.addShadow(24, 8).setPosition(x + 4, y - 2).setDepth(y - 0.1);
+      this.add.sprite(x, y, `${name}-${facing}`).setDisplayOrigin(Math.floor(HERO_WIDTH / 2), HERO_FEET).setDepth(y).play(`${name}-${facing}`);
+    }
     this.movePlayer(this.hero, 0);
+  }
+
+  /** Walks through the open door. */
+  private goThrough(hero: Phaser.GameObjects.Sprite, { x, y }: { x: number; y: number }, seconds: number): void {
+    const { spot } = this;
+    const [dx, dy] = [x - spot.x, y - spot.y];
+    const part = Math.min(1, (SPEED * 0.7 * seconds) / (Math.hypot(dx, dy) || 1));
+    spot.x += dx * part;
+    spot.y += dy * part;
+    hero.play(part < 1 ? 'walk-back' : 'stand-back', true);
+    hero.setPosition(Math.round(spot.x), Math.round(spot.y)).setDepth(Math.max(spot.y, y));
+    this.heroShadow?.setPosition(hero.x + 4, hero.y - 2).setDepth(hero.depth - 0.1);
   }
 
   private movePlayer(hero: Phaser.GameObjects.Sprite, seconds: number): void {
     const { spot, wish } = this;
     const before = { ...spot };
-    const wants = wish.x !== 0 || wish.y !== 0;
+    const wants = (wish.x !== 0 || wish.y !== 0) && !this.fishing?.busy;
     if (wants) {
+      if (this.fishing?.isWaiting) this.fishing.reelIn();
       const pace = (SPEED * seconds) / Math.hypot(wish.x, wish.y);
       this.step(wish.x * pace, wish.y * pace);
       // Walking diagonally, the player keeps looking the way it did.
@@ -269,14 +429,23 @@ export class WorldScene extends Phaser.Scene {
     const text = closed?.text ?? this.map.notices.find(({ box }) => isInside(box, x, y))?.text ?? null;
     if (text !== this.notice) this.options.onNotice(text);
     this.notice = text;
+    this.setAction(this.map.actions.find(({ kind, box }) => isInside(box, x, y) && !(kind === 'rod' && this.gear.hasRod)) ?? null);
   }
 
-  private travel({ to, arrive: [x, y], facing }: WorldMap['exits'][number]): void {
+  private setAction(action: WorldAction | null): void {
+    if (action !== this.action) this.options.onAction(action);
+    this.action = action;
+  }
+
+  private travel({ to, arrive: [x, y], facing, door = false }: Passage): void {
     this.travelling = true;
+    this.setAction(null);
+    this.fishing?.reelIn();
     this.cameras.main.fadeOut(FADE, ...DARK);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       Object.assign(this.spot, { map: to, x, y, facing });
       this.map = worldMaps[to];
+      this.leavesDoor = door;
       this.scene.restart();
     });
   }
@@ -328,9 +497,8 @@ export class WorldScene extends Phaser.Scene {
     for (const { image, round: [middleX, middleY, reachX, reachY], phase, pace } of this.fish) {
       const spotAt = (time: number) => ({ x: middleX + Math.cos(time * pace + phase) * reachX, y: middleY + Math.sin(time * pace * 2 + phase) * reachY * 0.5 + Math.sin(time * pace + phase) * reachY * 0.5 });
       const [now, soon] = [spotAt(this.clock), spotAt(this.clock + 0.2)];
-      const turn = Math.round((Math.atan2((soon.y - now.y) * 1.3, soon.x - now.x) / (Math.PI * 2)) * FISH_TURNS);
       const frame = image.anims.currentFrame?.index ?? 1;
-      const name = `fish-${(turn + FISH_TURNS) % FISH_TURNS}`;
+      const name = this.fishPicture(soon.x - now.x, soon.y - now.y);
       if (image.anims.getName() !== name) image.play({ key: name, startFrame: frame - 1 }).setDisplayOrigin(...this.spriteInfo(name).foot);
       image.setPosition(Math.round(now.x), Math.round(now.y));
     }
@@ -339,8 +507,7 @@ export class WorldScene extends Phaser.Scene {
     if (this.untilSplash > 0) return;
     this.untilSplash = Phaser.Math.FloatBetween(2.5, 5);
     const { x, y } = Phaser.Math.RND.pick(this.fish).image;
-    const splash = this.addSprite('splash', x, y).setDepth(-0.9).play({ key: 'splash', repeat: 0 });
-    splash.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => splash.destroy());
+    this.splash(x, y);
   }
 
   /** One world pixel covers a whole number of screen pixels, so that the artwork stays sharp. */
@@ -350,7 +517,10 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private lookAtPlayer(): void {
-    this.cameras.main.centerOn(Math.round(this.spot.x), Math.round(this.spot.y) - 50);
+    const { main } = this.cameras;
+    // Up to the edges of the map. A map that is smaller than the screen stays in the middle.
+    const along = (spot: number, size: number, shown: number) => (size <= shown ? size / 2 : Math.max(shown / 2, Math.min(size - shown / 2, spot)));
+    main.centerOn(Math.round(along(Math.round(this.spot.x), this.map.width, main.width / main.zoom)), Math.round(along(Math.round(this.spot.y) - 50, this.map.height, main.height / main.zoom)));
   }
 
   /** Lets the player shine through what it is behind, and skips what is out of view. */

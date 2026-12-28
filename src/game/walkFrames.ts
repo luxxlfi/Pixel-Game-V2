@@ -59,6 +59,17 @@ function poseFor(direction: Direction, step: number | null, breath: number): Pos
   return { bob: Math.round(7 * Math.abs(Math.sin(turn)) - 2), legs: [legAt(turn), legAt(turn + Math.PI)], arms: Math.cos(turn) };
 }
 
+/** Where the hand is that holds things, in pixels of the shrunken pictures from the spot between the feet. In a side view that is the near hand. */
+export function handAt(direction: Direction, step: number | null, stretch: number, breath = 0): { x: number; y: number } {
+  const { bob, arms } = poseFor(direction, step, breath);
+  const sideways = direction === 'left' || direction === 'right';
+  const side = direction === 'front' || direction === 'left' ? -1 : 1;
+  return {
+    x: Math.round(sideways ? side * (6 - 1.8 * arms) : side * 15),
+    y: Math.round(-37 * stretch - bob / 3 - (sideways ? 0 : 2.3 * arms)),
+  };
+}
+
 const pixelsOf = ({ data }: Picture) => new Uint32Array(data.buffer, data.byteOffset, data.length / 4);
 /** 0 up to from, 1 at to and beyond. */
 const rise = (value: number, from: number, to: number) => Math.max(0, Math.min(1, (value - from) / (to - from)));
