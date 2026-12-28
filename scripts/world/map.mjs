@@ -2,10 +2,12 @@
 // the sprites: node scripts/world/map.mjs, or with the name of one map: node scripts/world/map.mjs plot
 import fs from 'node:fs';
 import { savePng } from '../png.mjs';
+import { saveGroup } from './atlas.mjs';
 import { paintGround } from './ground.mjs';
 import { random, smooth } from './kit.mjs';
 import * as plot from './plot.mjs';
 import * as village from './village.mjs';
+import { drawWaves } from './waves.mjs';
 
 const FOLDER = 'assets/world';
 /** Size of the squares in which the map remembers where nobody can walk. */
@@ -114,6 +116,13 @@ function buildMap(mapName, layout) {
     savePng(`${FOLDER}/${mapName}-ground-${index}.png`, { width: CHUNK_WIDTH, height: CHUNK_HEIGHT, data }, { small: true });
   }
 
+  let waves = null;
+  if (layout.waves) {
+    const { frames, left, top } = drawWaves(ground);
+    saveGroup(`${mapName}-water`, [{ name: layout.waves, frames, foot: [0, 0], rate: 6 }]);
+    waves = [layout.waves, left, top];
+  }
+
   // Where nobody can walk: water, the edge of the map, and the foot of everything solid.
   const walls = [
     ...things.flatMap((thing) => thing.solid.map(([x, y, width, height]) => [thing.x + x, thing.y + y, width, height])),
@@ -139,7 +148,8 @@ function buildMap(mapName, layout) {
 
   const lists = {
     things: things.sort((a, b) => a.y - b.y).map(({ name, x, y }) => [name, x, y]),
-    floating: [...layout.lilies.map(([name, x, y]) => [name, ...pixels([x, y])]), ...glints, ...jetties.map((spot) => ['jetty', ...spot])],
+    floating: [...(waves ? [waves] : []), ...layout.lilies.map(([name, x, y]) => [name, ...pixels([x, y])]), ...glints, ...jetties.map((spot) => ['jetty', ...spot])],
+    fish: layout.fish.map(pixels),
     animals: layout.animals.map(([kind, ...area]) => [kind, ...pixels(area)]),
     butterflies: layout.butterflies.map(([color, x, y]) => [color, ...pixels([x, y])]),
     solid,

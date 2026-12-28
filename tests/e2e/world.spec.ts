@@ -84,7 +84,7 @@ test('every place of the village can be reached on foot from the road, and the o
 test('on the plot the house, the pond and the gate are open, and the rest waits for a higher level', () => {
   const closedAt = (level: number) => (x: number, y: number) => closedAreas(plot, level).some(({ box }) => isInside(box, x, y));
   const [first, second] = [reach(plot, closedAt(1)), reach(plot, closedAt(2))];
-  const places: Record<string, [number, number]> = { door: [27, 14.4], jetty: [36, 24.6], pond: [31.4, 24], gate: [27, 33], village: [27, 44.4], 'road to the city': [43.6, 35] };
+  const places: Record<string, [number, number]> = { door: [27, 14.4], jetty: [36, 23.6], pond: [30.4, 24], gate: [27, 33], village: [27, 44.4], 'road to the city': [43.6, 35] };
   for (const [name, [x, y]] of Object.entries(places)) expect(first(x, y), name).toBe(true);
   expect(first(38.6, 27), 'in the pond').toBe(false);
   expect(first(50, 35), 'behind the barrier').toBe(false);

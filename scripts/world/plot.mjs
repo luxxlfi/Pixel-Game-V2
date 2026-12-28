@@ -8,15 +8,19 @@ export const [COLUMNS, ROWS] = [54, 45];
 const [LEFT, TOP, RIGHT, BOTTOM, GATE] = [7, 6, 47, 31, 27];
 
 /** The pond where the player fishes from the first level. */
-export const water = [{ points: [[34.4, 26.4], [37, 25.6], [40.6, 26.6]], width: 5 }];
-export const jetties = [[36, 23.1]];
+export const water = [{ points: [[35, 26.1], [38.6, 25.5], [42, 26]], width: 7.2 }];
+export const jetties = [[36, 22.1]];
+/** Name of the animation of the waves on this water. map.mjs draws it. */
+export const waves = 'pond-waves';
+/** Fish that swim around below the surface: the middle of the round, and how far it goes to the sides and up and down. */
+export const fish = [[35.2, 27.2, 1.9, 1.1], [39.4, 25, 2.1, 1], [42.2, 26.8, 1.8, 1.3], [38.8, 27.8, 2.4, 0.9]];
 export const bridge = null;
 
 export const paths = [
   { points: [[27, 13.7], [27, 20], [27, 31], [27, 46.5]], width: 2 },
   // Across the plot, to the four parts of the land.
   { points: [[8.6, 20], [18, 20.1], [27, 20], [36, 20.1], [45.4, 20]], width: 1.7 },
-  { points: [[36, 20], [36, 22.8]], width: 1.4 },
+  { points: [[36, 20], [36, 21.8]], width: 1.4 },
   // The road to the city.
   { points: [[27, 35], [36, 35.1], [46, 34.9], [56, 35]], width: 2 },
 ];
@@ -26,7 +30,7 @@ export const crops = [];
 
 /** Small flowers in the grass: x, y, radius x, radius y, colours. */
 export const meadows = [
-  [31.4, 17.4, 1.8, 1.2, ['white', 'yellow']], [22.6, 17.2, 1.8, 1.4, ['pink', 'white']], [30.6, 23.6, 1.6, 1.8, ['blue', 'white']], [43.8, 24, 1.6, 2, ['yellow', 'white', 'pink']],
+  [31.4, 17.4, 1.8, 1.2, ['white', 'yellow']], [22.6, 17.2, 1.8, 1.4, ['pink', 'white']], [29.8, 23.4, 1, 1.8, ['blue', 'white']], [43, 21.7, 1.4, 0.6, ['yellow', 'white', 'pink']],
   [15, 34.6, 5, 1.8, ['white', 'yellow', 'pink']], [38, 38.4, 6, 1.4, ['blue', 'white']],
 ];
 
@@ -36,7 +40,7 @@ export const things = [
   ['cabin', 26.2, 13.5], ['pot-pink', 25.3, 14], ['pot-yellow', 28.6, 14], ['barrel-water', 30.1, 14.1], ['firewood-pile', 32, 14.2], ['lantern-post', 29, 16.6], ['mailbox', 25.4, 16.4],
   ['axe-stump', 32.2, 16.4], ['bench', 23, 15.6], ['flower-box', 22.6, 14.1],
   // The pond.
-  ['bucket', 34.9, 22.7], ['crate', 38, 22.5], ['willow', 43.8, 29.4], ['reeds-1', 31.6, 25.4], ['reeds-2', 32.2, 28.6], ['reeds-1', 42.8, 25], ['reeds-2', 40, 30], ['rock-2', 33.4, 30], ['rock-1', 43.4, 27], ['bench', 40.6, 22.6],
+  ['bucket', 34.7, 21.9], ['crate', 38, 21.7], ['willow', 45.6, 22.4], ['reeds-1', 31.7, 24.4], ['reeds-2', 32.4, 29], ['reeds-1', 45.6, 25], ['reeds-2', 41.4, 30.2], ['reeds-1', 36.4, 30.2], ['rock-2', 34, 30.3], ['rock-1', 46.1, 28.4], ['bench', 40.8, 21.7],
   // The gate and the roads.
   ['lamp-post', 25.3, 31.7], ['lamp-post', 28.7, 31.7], ['signpost', 28.9, 33.6], ['lamp-post', 36, 33.6], ['road-barrier', 45.2, 35.5], ['crate', 45.4, 36.5], ['rock-6', 45.4, 33.6], ['rock-7', 45.6, 32.4], ['crate-large', 47.6, 34.4],
   ['lamp-post', 28.7, 38.8], ['bush-4', 24.9, 33.4],
@@ -80,10 +84,10 @@ const parts = [
 ];
 export const areas = parts.map((part, index) => ({ ...part, cover: wilderness(part.box, 60 + index) }));
 
-export const lilies = [['lily-1', 38.6, 27.2], ['lily-2', 39.4, 26.5], ['lily-2', 34.2, 27.6], ['lily-1', 40.8, 27.6]];
+export const lilies = [['lily-1', 33.2, 25.4], ['lily-2', 33.9, 26.1], ['lily-2', 33.4, 28.2], ['lily-1', 43.6, 28.2], ['lily-2', 44.4, 27.4], ['lily-1', 42.9, 24], ['lily-2', 38.2, 29.1]];
 /** [kind, x, y, width, height]: animals walk around in a part of the map. */
-export const animals = [['dog', 23.4, 16.8, 2.2, 1.6], ['duck', 31.2, 22.4, 2.6, 1.8], ['duck', 31.2, 22.4, 2.6, 1.8], ['rabbit', 11, 33.4, 9, 2.4]];
-export const butterflies = [['white', 31.4, 17], ['pink', 22.6, 17], ['blue', 30.6, 23.4], ['yellow', 43.6, 23.6], ['white', 15, 34.2]];
+export const animals = [['dog', 23.4, 16.8, 2.2, 1.6], ['duck', 28.8, 22.2, 2, 2.6], ['duck', 28.8, 22.2, 2, 2.6], ['rabbit', 11, 33.4, 9, 2.4]];
+export const butterflies = [['white', 31.4, 17], ['pink', 22.6, 17], ['blue', 30, 23.4], ['yellow', 43, 21.8], ['white', 15, 34.2]];
 
 /** The player starts in front of the door. */
 export const start = { x: 27, y: 15 };
@@ -91,7 +95,7 @@ export const start = { x: 27, y: 15 };
 /** The forest around the plot: left, top, width, height and the distance between the trees. */
 export const woods = [[-0.4, 1.8, 55, 3.6, 2.4], [-0.6, 5, 6, 36, 2.5], [49, 5, 6, 27, 2.5], [50, 41.6, 5, 5, 2.5], [-0.4, 41.4, 25, 5, 2.4], [30.6, 41.9, 19, 5, 2.4]];
 export const treeless = [[20.6, 2.6, 13.4, 9]];
-export const [scatter, glints] = [900, 16];
+export const [scatter, glints] = [900, 34];
 
 /** Walking into the box of an exit leads to a spot on another map. */
 export const exits = [{ box: [25.6, 44.1, 2.8, 1], to: 'village', arrive: [36.4, 3.9], facing: 'front' }];

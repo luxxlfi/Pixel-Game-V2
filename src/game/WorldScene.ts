@@ -42,6 +42,8 @@ const TALL = 130;
 const FADE = 220;
 /** How close to closed land its message shows. */
 const NEAR = 34;
+/** The pictures of a fish: one for every direction in which it can swim. */
+const FISH_TURNS = 16;
 const HOUSES = ['cabin', 'cottage', 'barn', 'silo', 'windmill', 'stall-green', 'stall-red'];
 
 interface Thing {
@@ -59,6 +61,9 @@ export class WorldScene extends Phaser.Scene {
   private animals: Animal[] = [];
   private puffs: { image: Phaser.GameObjects.Image; x: number; y: number; age: number }[] = [];
   private butterflies: { image: Phaser.GameObjects.Sprite; x: number; y: number; phase: number }[] = [];
+  private fish: { image: Phaser.GameObjects.Sprite; round: [number, number, number, number]; phase: number; pace: number }[] = [];
+  /** Seconds until a fish comes to the surface. */
+  private untilSplash = 2;
   private hero: Phaser.GameObjects.Sprite | null = null;
   private heroShadow: Phaser.GameObjects.Image | null = null;
   private readonly spot: WorldSpot;
@@ -99,6 +104,7 @@ export class WorldScene extends Phaser.Scene {
       const image = this.addSprite(name, x, y).setDepth(-1);
       if (image.anims.exists(name)) image.play({ key: name, startFrame: index % 4 });
     });
+    this.fish = worldMap.fish.map((round, index) => ({ image: this.addSprite('fish-0', round[0], round[1]).setDepth(-1.5).setAlpha(0.7), round, phase: index * 2.1, pace: (index % 2 ? -1 : 1) * (0.3 + index * 0.03) }));
     this.things = worldMap.things.map(([name, x, y]) => this.addThing(name, x, y));
     for (const [name, x, y] of this.closed.flatMap(({ cover }) => cover)) {
       this.things.push(this.addThing(name, x, y));
@@ -143,6 +149,7 @@ export class WorldScene extends Phaser.Scene {
     const surroundings: Surroundings = { player: this.hero ? this.spot : null, isSolid: (x, y) => isSolid(this.map, x, y, ANIMAL_FOOT) };
     for (const animal of this.animals) animal.update(seconds, surroundings);
     this.moveAir(seconds);
+    this.moveFish(seconds);
     this.lookAtPlayer();
     this.fadeAndCull(seconds);
   }
@@ -314,6 +321,26 @@ export class WorldScene extends Phaser.Scene {
       const time = this.clock + phase;
       image.setPosition(Math.round(x + Math.sin(time * 0.7) * 52 + Math.sin(time * 2.3) * 12), Math.round(y - 30 + Math.sin(time * 1.1) * 22 + Math.sin(time * 4.1) * 5)).setDepth(y + 30);
     }
+  }
+
+  /** Fish swim their rounds, and now and then one of them comes to the surface. */
+  private moveFish(seconds: number): void {
+    for (const { image, round: [middleX, middleY, reachX, reachY], phase, pace } of this.fish) {
+      const spotAt = (time: number) => ({ x: middleX + Math.cos(time * pace + phase) * reachX, y: middleY + Math.sin(time * pace * 2 + phase) * reachY * 0.5 + Math.sin(time * pace + phase) * reachY * 0.5 });
+      const [now, soon] = [spotAt(this.clock), spotAt(this.clock + 0.2)];
+      const turn = Math.round((Math.atan2((soon.y - now.y) * 1.3, soon.x - now.x) / (Math.PI * 2)) * FISH_TURNS);
+      const frame = image.anims.currentFrame?.index ?? 1;
+      const name = `fish-${(turn + FISH_TURNS) % FISH_TURNS}`;
+      if (image.anims.getName() !== name) image.play({ key: name, startFrame: frame - 1 }).setDisplayOrigin(...this.spriteInfo(name).foot);
+      image.setPosition(Math.round(now.x), Math.round(now.y));
+    }
+    if (!this.fish.length) return;
+    this.untilSplash -= seconds;
+    if (this.untilSplash > 0) return;
+    this.untilSplash = Phaser.Math.FloatBetween(2.5, 5);
+    const { x, y } = Phaser.Math.RND.pick(this.fish).image;
+    const splash = this.addSprite('splash', x, y).setDepth(-0.9).play({ key: 'splash', repeat: 0 });
+    splash.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => splash.destroy());
   }
 
   /** One world pixel covers a whole number of screen pixels, so that the artwork stays sharp. */

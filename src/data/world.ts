@@ -5,6 +5,7 @@ import farm from '../../assets/world/farm.json';
 import garden from '../../assets/world/garden.json';
 import plants from '../../assets/world/plants.json';
 import plot from '../../assets/world/plot.json';
+import plotWater from '../../assets/world/plot-water.json';
 import river from '../../assets/world/river.json';
 import trees from '../../assets/world/trees.json';
 import village from '../../assets/world/village.json';
@@ -61,6 +62,8 @@ export interface WorldMap {
   things: [string, number, number][];
   /** On the water, below everything else. */
   floating: [string, number, number][];
+  /** The rounds that fish swim: the middle, and how far they go to the sides and up and down. */
+  fish: Box[];
   /** Kind, and the part of the map where it walks around. */
   animals: [string, ...Box][];
   butterflies: [string, number, number][];
@@ -70,7 +73,7 @@ export interface WorldMap {
 
 export const worldMaps = { plot, village } as unknown as Record<MapName, WorldMap>;
 /** The sprites in every picture file of assets/world. */
-export const spriteGroups = { trees, plants, cabin, cottage, farm, garden, river, animals } as unknown as Record<string, Record<string, WorldSprite>>;
+export const spriteGroups = { trees, plants, cabin, cottage, farm, garden, river, 'plot-water': plotWater, animals } as unknown as Record<string, Record<string, WorldSprite>>;
 
 export function worldPictureUrl(name: string): string {
   const url = pictureUrls[`../../assets/world/${name}.png`];

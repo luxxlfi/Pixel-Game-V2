@@ -115,3 +115,5 @@ export const laterPaths = [{ points: [[36.4, -1], [36.5, 6], [36.6, 13], [36.9, 
 /** Walking into the box of an exit leads to a spot on another map. */
 export const exits = [{ box: [34.8, 0, 3.2, 2.7], to: 'plot', arrive: [27, 42.9], facing: 'back' }];
 export const [jetties, walls, notices, areas] = [[], [], [], []];
+export const waves = null;
+export const fish = [];

@@ -2,7 +2,7 @@ import { noise, ramps, random, smooth } from './kit.mjs';
 
 const GRASS = ['#6f9745', '#799f4a', '#82a84f', '#8bb156', '#9cbd60'];
 const BLADES = { d: '#4f7a3b', m: '#63893f', l: '#a6c569', y: '#c3d47a' };
-const RIVER = ['#1b5474', '#22668a', '#2b799c', '#3a8dac', '#5fabc0', '#94cfd6', '#d2efec'];
+export const RIVER = ['#1b5474', '#22668a', '#2b799c', '#3a8dac', '#5fabc0', '#94cfd6', '#d2efec'];
 const BANK = ['#2f2220', '#4a342a', '#6a4a36', '#86633f', '#a07c4e'];
 const STONES = ['#c2a164', '#cfb074', '#d9bd80', '#e3ca90'];
 const [STONE_LIGHT, STONE_DARK] = ['#f0dca8', '#a58450'];
@@ -155,7 +155,8 @@ export function paintGround(width, height, layout, seed) {
     }
   }
 
-  // The river, with a bank of earth below the grass on its upper side.
+  // The river, with a bank of earth below the grass on its upper side. surface marks where the water itself shows.
+  const surface = new Uint8Array(width * height);
   for (let y = 0, pixel = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1, pixel += 1) {
       const deep = water[pixel];
@@ -170,6 +171,7 @@ export function paintGround(width, height, layout, seed) {
       } else if (near(-1) || near(1) || near(-2) || near(2)) {
         pixels[pixel] = color(BANK[1]);
       } else {
+        surface[pixel] = 1;
         const foam = deep + (fine(x / 8, y / 8) - 0.5) * 5;
         const flow = middle(x / 30, y / 74) * 0.6 + fine(x / 11, y / 26) * 0.4;
         const shade = deep > 52 ? 0 : deep > 22 ? 1 : 2;
@@ -237,5 +239,5 @@ export function paintGround(width, height, layout, seed) {
       }
     }
   }
-  return { width, height, pixels, palette, water };
+  return { width, height, pixels, palette, water, surface };
 }

@@ -12,9 +12,9 @@ Everything in this folder is drawn by the scripts in `scripts/world/`, in the st
 | `cottage.mjs` | the cottage, the well, lamps, signs, benches, barrels, and flower pots |
 | `farm.mjs` | the barn, the silo, the windmill, hay, and farm tools |
 | `garden.mjs` | crops, fences, scarecrows, market stalls, and baskets |
-| `river.mjs` | the bridge, sparkles and ripples on the water, and butterflies |
+| `river.mjs` | the bridge, sparkles and ripples on the water, and fish, splashes and butterflies |
 | `animals.mjs` | the animals |
-| `map.mjs` | for each map the ground (`plot-ground-0` to `plot-ground-8`) and a list of what stands where (`plot.json`) |
+| `map.mjs` | for each map the ground (`plot-ground-0` to `plot-ground-8`) and a list of what stands where (`plot.json`), and with `waves.mjs` the moving water of the pond (`plot-water`) |
 
 - **To move, add, or remove something:** edit `scripts/world/plot.mjs` or `scripts/world/village.mjs`, then run `node scripts/world/map.mjs`. Positions are in cells of 48 pixels, from the top left.
 - **To change a picture:** edit its script, run it, for example `node scripts/world/trees.mjs`, and then run `map.mjs`, because the map holds the shadows and the parts of the ground that are blocked.

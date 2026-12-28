@@ -130,6 +130,51 @@ const ripple = [
   ['.......ll..ll.....', '....ll........ll..', '..................', '..................'],
 ].map((rows) => drawn(rows, water));
 
+/** The shadow of a fish below the surface, seen from above. turn: where it swims, in sixteenths of a circle from the right. */
+const FISH_TURNS = 16;
+function fish(turn) {
+  const angle = (turn / FISH_TURNS) * Math.PI * 2;
+  return [-1, 0, 1, 0].map((swing) => {
+    const sprite = new Sprite(44, 44);
+    for (let y = 0; y < 44; y += 1) {
+      for (let x = 0; x < 44; x += 1) {
+        // The world is seen from the side of the sky, so everything on the ground is a little flatter.
+        const [dx, dy] = [x - 21.5, (y - 21.5) * 1.3];
+        const along = dx * Math.cos(angle) + dy * Math.sin(angle);
+        const behind = Math.max(0, 5 - along);
+        const across = Math.abs(-dx * Math.sin(angle) + dy * Math.cos(angle) - swing * behind * behind * 0.011);
+        const body = along > -11 && along < 14 ? 5.4 * Math.sqrt(1 - ((along - 1.5) / 12.5) ** 2) : 0;
+        const tail = along <= -9 && along > -18 ? (-along - 8) * 0.55 : 0;
+        const fins = along > 1 && along < 6 ? 5.4 + (6 - along) * 0.7 : 0;
+        if (across < Math.max(body, tail, fins)) sprite.set(x, y, across < body * 0.45 && along > -8 ? '#123f5c' : '#174a68');
+      }
+    }
+    return sprite;
+  });
+}
+
+/** A fish touches the surface: drops jump up and rings run away. */
+const splash = Array.from({ length: 8 }, (_, frame) => {
+  const sprite = new Sprite(72, 56);
+  const ring = (radius, color, gap) => {
+    for (let step = 0; step < 200; step += 1) {
+      const angle = (step / 200) * Math.PI * 2;
+      if (Math.sin(angle * 3 + radius) < gap) continue;
+      sprite.set(Math.round(36 + Math.cos(angle) * radius), Math.round(38 + Math.sin(angle) * radius * 0.45), color);
+    }
+  };
+  if (frame > 0) ring(4 + frame * 4, frame < 5 ? '#e6f6f2' : '#94cfd6', frame < 4 ? -2 : -0.9 + (frame - 3) * 0.34);
+  if (frame > 2) ring(frame * 4 - 6, '#94cfd6', -1.2 + frame * 0.14);
+  if (frame < 5) {
+    for (const [side, high] of [[-9, 17], [-4, 25], [3, 21], [9, 14]]) {
+      const time = (frame + 0.6) / 5;
+      const [x, y] = [Math.round(36 + side * (0.3 + time)), Math.round(37 - high * 4 * time * (1 - time))];
+      sprite.rect(x, y, 2, frame < 3 ? 3 : 2, '#e6f6f2');
+    }
+  }
+  return sprite;
+});
+
 /** Wings open, half closed, closed, half closed. */
 const butterfly = (wing, edge) => [
   ['aa......aa', 'abb....bba', 'abbb.dbbba', '.abbbdbba.', '..abbdba..', '.abb.dbba.', '.aa...aa..'],
@@ -145,6 +190,8 @@ saveGroup('river', [
   { name: 'jetty', sprite: jetty(), foot: [JETTY_WIDE / 2 + 10, 14], deck: [JETTY_WIDE, JETTY_LONG] },
   { name: 'glint', frames: glint, foot: [5, 3], rate: 5 },
   { name: 'ripple', frames: ripple, foot: [10, 3], rate: 3 },
+  { name: 'splash', frames: splash, foot: [36, 38], rate: 9 },
+  ...Array.from({ length: FISH_TURNS }, (_, turn) => ({ name: `fish-${turn}`, frames: fish(turn), foot: [22, 22], rate: 7 })),
   { name: 'butterfly-white', frames: butterfly(ramps.cream[5], ramps.cream[2]), foot: [6, 5], rate: 9 },
   { name: 'butterfly-yellow', frames: butterfly(ramps.yellow[4], ramps.orange[2]), foot: [6, 5], rate: 9 },
   { name: 'butterfly-blue', frames: butterfly(ramps.blue[4], ramps.blue[1]), foot: [6, 5], rate: 9 },
