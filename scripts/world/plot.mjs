@@ -39,7 +39,7 @@ export const meadows = [
 export const things = [
   // The house.
   ['cabin', 40.2, 13.5], ['pot-pink', 39.3, 14], ['pot-yellow', 42.6, 14], ['barrel-water', 44.1, 14.1], ['firewood-pile', 46, 14.2], ['lantern-post', 43, 16.6], ['mailbox', 39.4, 16.4],
-  ['axe-stump', 46.2, 16.4], ['bench', 37, 15.6], ['flower-box', 36.6, 14.1],
+  ['chopping-block', 46.2, 16.4], ['bench', 37, 15.6], ['flower-box', 36.6, 14.1],
   // The pond.
   ['bucket', 48.7, 21.9], ['crate', 52, 21.7], ['willow', 59.6, 22.4], ['reeds-1', 45.7, 24.4], ['reeds-2', 46.4, 29], ['reeds-1', 59.6, 25], ['reeds-2', 55.4, 30.2], ['reeds-1', 50.4, 30.2], ['rock-2', 48, 30.3], ['rock-1', 60.1, 28.4], ['bench', 54.8, 21.7],
   // The gate and the roads.

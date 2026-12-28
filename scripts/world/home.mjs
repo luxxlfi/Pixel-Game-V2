@@ -14,10 +14,13 @@ export const DOORWAY = [228, 320];
 /** [name, x, y] */
 export const furniture = [
   ['stove', 112, 286], ['stove-fire', 90, 287], ['steam', 88, 286.5], ['wardrobe', 226, 266], ['rod-rack', 354, 270],
-  ['bed', 490, 456], ['nightstand', 411, 358], ['chest', 494, 508], ['house-plant', 80, 538],
+  ['bed', 490, 456], ['nightstand', 411, 358], ['chest', 494, 508], ['house-plant', 80, 538], ['chopping-block', 100, 412],
 ];
 /** The three places on the rack, from the left. */
 export const rack = [[326, 270], [354, 270], [382, 270]];
+
+/** The axe of the player is stuck in the block. */
+export const axe = [100, 412];
 
 /** Left, top, width, height: the parts of the ground that count as indoors. */
 export const inside = [[40, 246, 402, 336], [428, 326, 124, 220]];
@@ -34,4 +37,5 @@ export const actions = [
   { kind: 'wardrobe', box: [178, 262, 96, 64], label: 'Buka lemari' },
   { kind: 'rack', box: [306, 262, 94, 64], label: 'Rak pancing' },
   { kind: 'chest', box: [418, 456, 122, 84], label: 'Buka kotak' },
+  { kind: 'axe', box: [56, 350, 140, 120], label: 'Ambil kapak' },
 ];

@@ -15,6 +15,7 @@ import shop from '../../assets/world/shop.json';
 import smithy from '../../assets/world/smithy.json';
 import trees from '../../assets/world/trees.json';
 import village from '../../assets/world/village.json';
+import chopping from '../../assets/world/chopping.json';
 import wolf from '../../assets/world/wolf.json';
 import type { Direction } from '../types/character';
 import type { Tier } from './farm';
@@ -54,7 +55,7 @@ export interface Passage {
 
 /** Something the player can do in a part of the map. */
 export interface WorldAction {
-  kind: 'door' | 'wardrobe' | 'rack' | 'chest' | 'wolf' | 'land' | 'shop';
+  kind: 'door' | 'wardrobe' | 'rack' | 'chest' | 'axe' | 'wolf' | 'land' | 'shop';
   box: Box;
   label: string;
   /** Only there while the plot is below this level. */
@@ -75,6 +76,8 @@ export interface HouseSite {
   /** Where the rods stand, from the simplest to the best. */
   rack: Point[];
   chest: Point;
+  /** The block in which the first axe is stuck. */
+  axe: Point;
 }
 
 /** A part of the player's land that opens with the level of the plot. */
@@ -121,7 +124,7 @@ export interface WorldMap {
 
 export const worldMaps = { plot, village } as unknown as Record<MapName, WorldMap>;
 /** The sprites in every picture file of assets/world. */
-export const spriteGroups = { trees, plants, cabin, cottage, farm, garden, river, 'plot-water': plotWater, house, home, fishing, animals, wolf, shop, smithy, crops } as unknown as Record<string, Record<string, WorldSprite>>;
+export const spriteGroups = { trees, plants, cabin, cottage, farm, garden, river, 'plot-water': plotWater, house, home, fishing, chopping, animals, wolf, shop, smithy, crops } as unknown as Record<string, Record<string, WorldSprite>>;
 
 export function worldPictureUrl(name: string): string {
   const url = pictureUrls[`../../assets/world/${name}.png`];

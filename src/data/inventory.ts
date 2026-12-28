@@ -1,4 +1,4 @@
-import { isRod, RODS, stackLimit, type ItemId, type RodId } from './items';
+import { AXES, isRod, RODS, stackLimit, type AxeId, type ItemId, type RodId } from './items';
 
 export interface Stack {
   id: ItemId;
@@ -26,8 +26,8 @@ export const usedSlots = (slots: Slots) => slots.filter(Boolean).length;
 
 /** What the player carries. New things go into the bag first, and into the bar when the bag is full. */
 export const CARRIED: Place[] = ['bag', 'bar'];
-/** Rods go where the player can take them in the hand. */
-export const RODS_FIRST: Place[] = ['bar', 'bag'];
+/** Rods, axes and seeds go where the player can take them in the hand. */
+export const TOOLS_FIRST: Place[] = ['bar', 'bag'];
 
 /** How many of an item are in these places. */
 export const countItem = (places: Places, id: ItemId, where: Place[] = CARRIED) =>
@@ -35,6 +35,8 @@ export const countItem = (places: Places, id: ItemId, where: Place[] = CARRIED) 
 
 /** The rods in these places, from the simplest to the best. */
 export const rodsIn = (places: Places, where: Place[] = CARRIED): RodId[] => RODS.map(({ id }) => id).filter((id) => countItem(places, id, where) > 0);
+
+export const axesIn = (places: Places, where: Place[] = CARRIED): AxeId[] => AXES.map(({ id }) => id).filter((id) => countItem(places, id, where) > 0);
 
 /** Adds things to the first of these places that has room: on top of the same item, or else in a free slot. left: how many did not fit. */
 export function addItem<T extends Places>(places: T, { id, count }: Stack, where: Place[] = CARRIED): { places: T; left: number } {
@@ -84,7 +86,7 @@ export const settle = <T extends Inventory>(inventory: T): T => (inventory.hand 
 export function moveStack<T extends Inventory>(inventory: T, from: SlotRef, to: SlotRef): T {
   const [moved, there] = [from, to].map(({ place, index }) => inventory[place][index]);
   if (!moved || isSameSlot(from, to)) return inventory;
-  if (there?.id === moved.id && !isRod(moved.id)) {
+  if (there?.id === moved.id && stackLimit(moved.id) > 1) {
     const added = Math.min(moved.count, stackLimit(moved.id) - there.count);
     const rest = moved.count > added ? { ...moved, count: moved.count - added } : null;
     return settle(withSlot(withSlot(inventory, to, { ...there, count: there.count + added }), from, rest));

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { bedKey, bedOf, CELL, deedFor, getCrop, grown, isBed, secondsLeft, staysFor, type CropId, type Deed, type Farm, type Land, type Patch } from '../data/farm';
+import { bedKey, bedOf, CELL, deedFor, getCrop, grown, isBed, removalOf, secondsLeft, woodOn, type CropId, type Deed, type Farm, type Land, type Patch } from '../data/farm';
 import type { ItemId } from '../data/items';
 import type { Direction } from '../types/character';
 import { isInside } from './ground';
@@ -17,6 +17,11 @@ const AROUND = 26;
 const LOOK = 0.4;
 /** From this step on nobody can walk through the trunk of a tree. */
 const TRUNK_STEP = 2;
+
+/** Seconds that a tree needs to fall. */
+const FALL = 0.62;
+/** The axe only gets to a trunk that is this close, in world pixels. */
+const CLOSE = 74;
 
 /** What the player can do right now with one bed. */
 export interface FieldDeed {
@@ -39,6 +44,10 @@ export class FarmField {
   /** Size of the whole garden in cells. */
   private readonly cells: [number, number];
   private readonly plants = new Map<string, Plant>();
+  /** How often the axe has hit a tree. */
+  private readonly cuts = new Map<string, number>();
+  /** The bed whose tree is falling right now. */
+  private falling: string | null = null;
   private farm: Farm = {};
   private untilLook = 0;
   /** Which beds were tilled and wet when the ground was last drawn. */
@@ -110,9 +119,45 @@ export class FarmField {
     return deedFor(this.farm, cell, held, hasRoom, Date.now());
   }
 
-  /** Whether there is a plant that can be pulled out. */
-  canPull(bed: string): boolean {
-    return staysFor(this.farm, bed);
+  /** How the plant on a bed can be taken away from where the player stands. */
+  removal(bed: string, { x, y }: { x: number; y: number }): 'pull' | 'chop' | null {
+    const removal = removalOf(this.farm, bed, Date.now());
+    const trunk = this.middle(bed);
+    return removal === 'chop' && Math.hypot(trunk.x - x, trunk.y + 14 - y) > CLOSE ? null : removal;
+  }
+
+  /** Whether a tree is falling. */
+  get busy(): boolean {
+    return this.falling !== null;
+  }
+
+  /** The axe hits a tree. hits: how often it has to. onDown: the tree lies on the ground. Returns whether it falls. */
+  chop(bed: string, player: { x: number; y: number }, hits: number, onDown: () => void): boolean {
+    const plant = this.plants.get(bed);
+    if (!plant || this.falling) return false;
+    const { image } = plant.thing;
+    const side = player.x > image.x ? -1 : 1;
+    const cuts = (this.cuts.get(bed) ?? 0) + 1;
+    this.cuts.set(bed, cuts);
+    this.sprinkle(image.x - side * 8, image.y - 26, [0xd3b178, 0xbb945c, 0x7d5637], 8, 18, 24);
+    this.dropLeaves(image.x, image.y - image.height * 0.7, image.width * 0.3, 5);
+    if (cuts < hits) {
+      this.scene.tweens.chain({ targets: image, tweens: [{ angle: side * 2.4, duration: 50 }, { angle: side * -1.6, duration: 70 }, { angle: 0, duration: 60 }] });
+      return false;
+    }
+    this.cuts.delete(bed);
+    this.falling = bed;
+    plant.thing.hides = null;
+    plant.shadow.setVisible(false);
+    image.setAlpha(1).setDepth(image.y + 40);
+    this.scene.tweens.add({ targets: image, angle: side * 86, duration: FALL * 1000, ease: 'Quad.easeIn', onComplete: () => {
+      this.falling = null;
+      const wood = woodOn(this.farm, bed, Date.now());
+      for (const along of [0.25, 0.5, 0.8]) this.sprinkle(image.x + side * image.height * along, image.y - 4, [0x6ea34d, 0xa4bf62, 0x4c6b3f], 7, 26);
+      for (let index = 0; index < wood; index += 1) this.throwWood(image.x + side * image.height * (0.2 + index * 0.17), image.y - 8, player, index * 70);
+      onDown();
+    } });
+    return true;
   }
 
   /** Shows which bed is meant. */
@@ -160,6 +205,24 @@ export class FarmField {
     }
   }
 
+  /** A piece of wood jumps to the player. */
+  private throwWood(x: number, y: number, player: { x: number; y: number }, delay: number): void {
+    const piece = this.scene.addSprite('held-wood', x, y).setDepth(player.y + 60);
+    this.scene.tweens.add({ targets: piece, x: player.x, delay: 160 + delay, duration: 380, ease: 'Sine.easeInOut' });
+    this.scene.tweens.chain({ targets: piece, tweens: [
+      { y: Math.min(y, player.y) - 96, delay: 160 + delay, duration: 200, ease: 'Quad.easeOut' },
+      { y: player.y - 44, duration: 180, ease: 'Quad.easeIn' },
+    ], onComplete: () => piece.destroy() });
+  }
+
+  /** Leaves that sail down from the crown. */
+  private dropLeaves(x: number, y: number, wide: number, count: number): void {
+    for (let index = 0; index < count; index += 1) {
+      const leaf = this.scene.add.rectangle(x + Phaser.Math.Between(-wide, wide), y + Phaser.Math.Between(-10, 24), 4, 3, Phaser.Math.RND.pick([0x4e6223, 0x7d8d2e, 0xa4a53a])).setDepth(y + 400);
+      this.scene.tweens.add({ targets: leaf, y: leaf.y + 90, x: leaf.x + Phaser.Math.Between(-22, 22), alpha: { from: 1, to: 0.2 }, duration: Phaser.Math.Between(600, 900), onComplete: () => leaf.destroy() });
+    }
+  }
+
   private middle(cell: string): { x: number; y: number } {
     const { column, row } = bedOf(cell);
     const { size, pitch } = this.land;
@@ -195,7 +258,7 @@ export class FarmField {
 
   private showPlant(cell: string, crop: CropId, step: number): void {
     const before = this.plants.get(cell);
-    if (before?.crop === crop && before.step === step) return;
+    if ((before?.crop === crop && before.step === step) || cell === this.falling) return;
     const { steps, tier } = getCrop(crop);
     const name = `${crop}-${steps[step]}`;
     const { x, y } = this.middle(cell);

@@ -583,7 +583,8 @@ function dryingNet() {
   return sprite;
 }
 
-function axeStump() {
+/** The block on which firewood is split, with or without the axe in it. */
+function choppingBlock(axe) {
   const sprite = new Sprite(88, 96);
   // Roots, then the block, then the sawn top.
   for (const [index, [x, y, wide]] of [[4, 80, 15], [82, 80, 15], [12, 89, 16], [74, 90, 16], [27, 93, 15], [57, 93, 15], [42, 94, 14]].entries()) {
@@ -605,6 +606,10 @@ function axeStump() {
   // Old cuts around the axe.
   for (const [x, y, dx] of [[24, 54, 7], [50, 60, 9], [30, 60, 6]]) sprite.stroke([[x, y], [x + dx, y - 2]], 1.6, STUMP[1]);
   // The axe: the blade is stuck in the wood, the handle points up to the right.
+  if (!axe) {
+    sprite.outline(THING_LINE);
+    return sprite;
+  }
   sprite.stroke([[34, 36], [56, 21], [83, 5]], 8, ramps.beam[0]);
   sprite.stroke([[34, 36], [56, 21], [82, 5.5]], 5.4, (x, y, along, across) => tone(ramps.beam, clamp(0.68 - across * 0.32 + (along > 0.92 ? 0.12 : 0), 0.17)));
   const head = [[28, 28], [38, 24], [43, 34], [46, 44], [54, 55], [24, 56], [30, 46], [30, 36]];
@@ -619,6 +624,13 @@ function axeStump() {
   sprite.stroke([[24, 57], [40, 59], [56, 57]], 2.6, STUMP[0]);
   sprite.outline(THING_LINE);
   return sprite;
+}
+
+/** Only the axe, as it is stuck in the block. */
+function axeInBlock() {
+  const [axe, block] = [choppingBlock(true), choppingBlock(false)];
+  for (let y = 0; y < axe.height; y += 1) for (let x = 0; x < axe.width; x += 1) if (axe.get(x, y) === block.get(x, y)) axe.set(x, y, null);
+  return axe;
 }
 
 /** A piece of split firewood on the ground: bark below, pale wood above, and the sawn end at the near side. */
@@ -788,7 +800,9 @@ const items = [
   { ...standing('drying-net', dryingNet(), 9), shadow: [[-68, -3, 15, 4], [78, -3, 15, 4], [5, -3, 62, 2]] },
   standing('rope-crate', ropeCrate(), 30, { inset: 6 }),
   standing('rope', looseRope(), 0, { inset: 8 }),
-  standing('axe-stump', axeStump(), 24, { inset: 12 }),
+  standing('axe-stump', choppingBlock(true), 24, { inset: 12 }),
+  standing('chopping-block', choppingBlock(false), 24, { inset: 12 }),
+  { name: 'axe-in-block', sprite: axeInBlock(), foot: standing('axe-stump', choppingBlock(true), 24, { inset: 12 }).foot },
   standing('firewood-split', firewoodSplit(), 0),
   standing('firewood-pile', firewoodPile(), 24),
   standing('stakes-1', stakes(48, [[10, 48, 12, 42, 1], [25, 49, 11, 33, 0], [39, 48, 12, 38, -1]], 101), 10),

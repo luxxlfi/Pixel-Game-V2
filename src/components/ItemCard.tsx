@@ -1,6 +1,6 @@
 import { hasRoom, type Place } from '../data/inventory';
 import { cropOfSeed, getCrop, getLand, isCrop, isSeed } from '../data/farm';
-import { getFish, getRod, isRod, itemPictureUrl, labelOf, type ItemId } from '../data/items';
+import { getAxe, getFish, getMaterial, getRod, isAxe, isMaterial, isRod, itemPictureUrl, labelOf, stackLimit, type ItemId } from '../data/items';
 import type { ProgressActions } from '../hooks/useProgress';
 import type { Sorting } from '../hooks/useSorting';
 import type { Progress } from '../storage/progressStorage';
@@ -19,6 +19,8 @@ const SHORTCUTS: Record<Place, [string, string]> = { bar: ['Taruh di bar', 'Bar 
 function describe(id: ItemId) {
   const worth = (price: number) => <><PixelIcon name="coin" />{price}</>;
   if (isRod(id)) return { kind: 'Pancing', about: getRod(id).about };
+  if (isAxe(id)) return { kind: 'Kapak', about: getAxe(id).about };
+  if (isMaterial(id)) return { kind: 'Bahan', about: getMaterial(id).about };
   if (isSeed(id)) return { kind: 'Bibit', about: `Tier ${cropOfSeed(id).tier}. Pegang, terus tanam di ${getLand(cropOfSeed(id).tier).label}.` };
   if (isCrop(id)) return { kind: 'Panen', about: <>Laku {worth(getCrop(id).price)} di Toko Sanverse.</> };
   return { kind: 'Ikan', about: <>Laku {worth(getFish(id).price)} per ekor.</> };
@@ -40,7 +42,7 @@ export function ItemCard({ progress, actions, sorting }: ItemCardProps) {
     <div className="item-card">
       <img src={itemPictureUrl(id)} alt="" />
       <div className="item-about">
-        <p><b>{labelOf(id)}</b><span>{isRod(id) ? kind : `${kind} ×${count}`}</span></p>
+        <p><b>{labelOf(id)}</b><span>{stackLimit(id) === 1 ? kind : `${kind} ×${count}`}</span></p>
         <p>{about}</p>
       </div>
       <div className="item-actions">

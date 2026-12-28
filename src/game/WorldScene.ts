@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
 import { bedOf, cropOfSeed, getCrop, isSeed, LANDS, type CropId, type Deed, type Farm } from '../data/farm';
-import { FISH, itemPictureUrl, type FishId, type ItemId, type RodId } from '../data/items';
+import { FISH, getAxe, isAxe, itemPictureUrl, type FishId, type ItemId, type RodId } from '../data/items';
 import { spriteGroups, worldMaps, worldPictureUrl, type LandArea, type MapName, type Passage, type WorldAction, type WorldMap, type WorldSprite } from '../data/world';
 import type { CharacterAppearance, Direction } from '../types/character';
 import { CharacterPreviewScene } from './CharacterPreviewScene';
 import { drawPose, handAt, shrink, WALK_FRAMES } from './walkFrames';
 import { Animal, type Surroundings } from './Animal';
+import { Axe } from './Axe';
 import { FarmField, type FieldDeed } from './FarmField';
 import { Fishing, type FishingStage } from './Fishing';
 import { House } from './House';
@@ -27,8 +28,8 @@ export interface FarmAction extends FieldDeed {
   kind: 'farm';
   /** null while there is nothing to do but wait. */
   label: string | null;
-  /** Whether the plant can be pulled out. */
-  canPull: boolean;
+  /** How the plant can be taken away. */
+  removal: 'pull' | 'chop' | null;
 }
 
 interface WorldSceneOptions {
@@ -47,6 +48,9 @@ interface WorldSceneOptions {
   onAction: (action: WorldAction | FarmAction | null) => void;
   /** Called when the player taps a cell of the garden. */
   onField: (work: FieldDeed) => void;
+  /** Called when the axe hits a tree of the garden, and when that tree lies on the ground. */
+  onChop: () => void;
+  onFelled: (cell: string) => void;
   /** fish: what hangs on the line, once the player has to land it. */
   onFishing: (stage: FishingStage, fish: FishId | null) => void;
   /** Called when a tap on the water does nothing, with the reason. */
@@ -58,6 +62,8 @@ export interface Gear {
   holding: ItemId | null;
   /** What stands in each place of the rack. */
   onRack: (RodId | null)[];
+  /** The first axe is in its block in the house. */
+  axeAtHome: boolean;
   /** There is no room for another fish. */
   full: boolean;
   farm: Farm;
@@ -121,7 +127,8 @@ export class WorldScene extends Phaser.Scene {
   private notice: string | null = null;
   private clock = 0;
   private fishing: Fishing | null = null;
-  private gear: Gear = { holding: null, onRack: [], full: false, farm: {}, hasRoom: () => true };
+  private axe: Axe | null = null;
+  private gear: Gear = { holding: null, onRack: [], axeAtHome: false, full: false, farm: {}, hasRoom: () => true };
   private house: House | null = null;
   private wolf: Wolf | null = null;
   private action: WorldAction | FarmAction | null = null;
@@ -151,6 +158,7 @@ export class WorldScene extends Phaser.Scene {
     this.puffs = [];
     this.hero = null;
     this.fishing = null;
+    this.axe = null;
     this.cutFrames();
     for (let piece = 0; piece < GROUND_PIECES; piece += 1) {
       this.add.image((piece % 3) * (worldMap.width / 3), Math.floor(piece / 3) * (worldMap.height / 3), this.groundPiece(piece)).setOrigin(0).setDepth(-2);
@@ -175,6 +183,7 @@ export class WorldScene extends Phaser.Scene {
     this.layGardens();
     this.house = worldMap.house && new House(this, worldMap.house, this.addSmoke('cabin-open', worldMap.house.x, worldMap.house.y), this.spot);
     this.house?.setRods(this.gear.onRack);
+    this.house?.setAxe(this.gear.axeAtHome);
     const growing = new Set(this.gardens.flatMap(({ images }) => images));
     this.still = this.children.list.filter((object) => !growing.has(object));
     this.drawMap();
@@ -211,7 +220,9 @@ export class WorldScene extends Phaser.Scene {
   setGear(gear: Gear): void {
     this.gear = gear;
     this.fishing?.setItem(gear.holding);
+    this.axe?.setItem(gear.holding);
     this.house?.setRods(gear.onRack);
+    this.house?.setAxe(gear.axeAtHome);
     for (const garden of this.gardens) garden.set(gear.farm);
   }
 
@@ -240,6 +251,22 @@ export class WorldScene extends Phaser.Scene {
     this.gardenOf(cell)?.show(deed, cell, this.spot, crop);
   }
 
+  /** One swing of the axe at a tree of the garden. */
+  chop(cell: string): void {
+    const { holding } = this.gear;
+    const garden = this.gardenOf(cell);
+    if (!garden || this.busy || this.travelling || holding === null || !isAxe(holding)) return;
+    this.axe?.swing(() => {
+      garden.chop(cell, { ...this.spot }, getAxe(holding).hits, () => this.options.onFelled(cell));
+      this.options.onChop();
+    });
+  }
+
+  /** The player has both hands full and cannot walk. */
+  private get busy(): boolean {
+    return Boolean(this.fishing?.busy || this.axe?.busy || this.gardens.some((garden) => garden.busy));
+  }
+
   /** Opens the door in front of the player. */
   openDoor(): void {
     this.house?.open();
@@ -256,7 +283,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** Tells what the player hits by touching the picture at a spot of the canvas. */
   tap(canvasX: number, canvasY: number): void {
-    if (!this.hero || !this.fishing || this.travelling || this.fishing.busy || this.fishing.isWaiting) return;
+    if (!this.hero || !this.fishing || this.travelling || this.busy || this.fishing.isWaiting) return;
     const { x, y } = this.cameras.main.getWorldPoint(canvasX, canvasY);
     const [garden, cell] = this.findBed((one) => one.bedAt(x, y));
     if (garden && cell) {
@@ -304,7 +331,7 @@ export class WorldScene extends Phaser.Scene {
     const seconds = Math.min(delta, 50) / 1000;
     this.clock += seconds;
     if (this.hero && !this.travelling) this.movePlayer(this.hero, seconds);
-    if (this.hero) this.fishing?.update(seconds, this.hand(this.hero), this.hero, this.spot.facing);
+    if (this.hero) for (const held of [this.fishing, this.axe]) held?.update(seconds, this.hand(this.hero), this.hero, this.spot.facing);
     const surroundings: Surroundings = { player: this.hero ? this.spot : null, isSolid: (x, y) => isSolid(this.map, x, y, ANIMAL_FOOT) };
     for (const animal of this.animals) animal.update(seconds, surroundings);
     this.house?.update(seconds, this.spot);
@@ -435,13 +462,15 @@ export class WorldScene extends Phaser.Scene {
     this.hero = this.add.sprite(this.spot.x, this.spot.y, 'player', `${this.spot.facing}-0`).setDisplayOrigin(Math.floor(HERO_WIDTH / 2), HERO_FEET);
     this.fishing = new Fishing(this, { isWater: (x, y) => isWater(this.map, x, y), onStage: this.options.onFishing });
     this.fishing.setItem(this.gear.holding);
+    this.axe = new Axe(this);
+    this.axe.setItem(this.gear.holding);
     this.movePlayer(this.hero, 0);
   }
 
   private movePlayer(hero: Phaser.GameObjects.Sprite, seconds: number): void {
     const { spot, wish } = this;
     const before = { ...spot };
-    const wants = (wish.x !== 0 || wish.y !== 0) && !this.fishing?.busy;
+    const wants = (wish.x !== 0 || wish.y !== 0) && !this.busy;
     if (wants) {
       if (this.fishing?.isWaiting) this.fishing.reelIn();
       const pace = (SPEED * seconds) / Math.hypot(wish.x, wish.y);
@@ -483,18 +512,18 @@ export class WorldScene extends Phaser.Scene {
     const { holding, hasRoom } = this.gear;
     const [garden, cell] = this.findBed((one) => one.aim(this.spot));
     for (const one of this.gardens) one.mark(one === garden ? cell : null);
-    if (!garden || !cell) return null;
+    if (!garden || !cell || garden.busy) return null;
     const deed = garden.deed(cell, holding, hasRoom);
-    const canPull = garden.canPull(cell);
-    if (deed === 'growing' && !canPull) return null;
+    const removal = garden.removal(cell, this.spot);
+    if (deed === 'growing' && !removal) return null;
     const seed = isSeed(holding) ? `Tanam ${cropOfSeed(holding).label}` : 'Tanam bibit';
     const ripe = this.gear.farm[cell]?.crop;
     const harvest = `Panen ${ripe ? getCrop(ripe).produce : ''}`;
-    return { kind: 'farm', cell, deed, canPull, label: { till: 'Cangkul', plant: seed, 'other-tier': seed, 'no-seed': seed, water: 'Siram', harvest, full: harvest, growing: null }[deed] };
+    return { kind: 'farm', cell, deed, removal, label: { till: 'Cangkul', plant: seed, 'other-tier': seed, 'no-seed': seed, water: 'Siram', harvest, full: harvest, growing: null }[deed] };
   }
 
   private setAction(action: WorldAction | FarmAction | null): void {
-    const [now, before] = [action, this.action].map((one) => (one?.kind === 'farm' ? `${one.cell} ${one.label} ${one.canPull}` : one));
+    const [now, before] = [action, this.action].map((one) => (one?.kind === 'farm' ? `${one.cell} ${one.label} ${one.removal}` : one));
     if (now !== before) this.options.onAction(action);
     this.action = action;
   }

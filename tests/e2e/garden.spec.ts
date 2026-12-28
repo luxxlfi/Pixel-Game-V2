@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import plotData from '../../assets/world/plot.json' with { type: 'json' };
 import villageData from '../../assets/world/village.json' with { type: 'json' };
-import { bedKey, CROPS, deedFor, getCrop, grown, isRipe, LANDS, newBeds, normalizeFarm, pullOut, staysFor, workOn, type CropId, type Farm } from '../../src/data/farm';
+import { bedKey, CROPS, deedFor, getCrop, grown, isRipe, LANDS, newBeds, normalizeFarm, removalOf, woodOn, workOn, type CropId, type Farm } from '../../src/data/farm';
 import type { WorldMap } from '../../src/data/world';
 import { closedAreas, isInside } from '../../src/game/ground';
 import { button, reopenGame } from './characters';
@@ -63,7 +63,7 @@ test('every plant grows from its seed to a harvest, only with water, and gives m
   }
 });
 
-test('every garden only takes the plants of its own tier, and what stays after a harvest can be pulled out', () => {
+test('every garden only takes the plants of its own tier, what stays can be pulled out, and a grown tree has to be felled', () => {
   for (const { tier } of LANDS) {
     const beds = newBeds(tier);
     const bed = Object.keys(beds)[0];
@@ -71,8 +71,10 @@ test('every garden only takes the plants of its own tier, and what stays after a
       expect(deedFor(beds, bed, `seed-${id}`, () => true, 0), `${id} in garden ${tier}`).toBe(own === tier ? 'plant' : 'other-tier');
       if (own !== tier) continue;
       const planted = workOn(beds, bed, 'plant', `seed-${id}`, 0);
-      expect(staysFor(planted, bed), id).toBe(back !== null);
-      expect(pullOut(planted, bed)[bed].crop, id).toBe(back === null ? id : null);
+      expect(removalOf(planted, bed, 0), id).toBe(back === null ? null : 'pull');
+      const old = { [bed]: { ...planted[bed], step: getCrop(id).steps.length - 1 } };
+      expect(removalOf(old, bed, 0), `${id}, grown`).toBe(own === 3 ? 'chop' : back === null ? null : 'pull');
+      expect(woodOn(old, bed, 0) > 0, id).toBe(own === 3);
     }
   }
   expect(LANDS.map(({ tier }) => Object.keys(newBeds(tier)).length)).toEqual([12, 16, 12]);
@@ -192,6 +194,45 @@ test('what has grown while the game was closed gives several pieces, and can be 
   await work(page, 'Tanam Melon').click();
   await expect(work(page, 'Siram')).toBeVisible();
   expect(await cell(page, '2:1,3')).toEqual({ crop: 'melon', step: 0, wet: null });
+});
+
+/** From the door to the bed 5,1 of the trees, looking at it from the right. */
+async function walkToTheTree(page: Page) {
+  await hold(page, 'ArrowDown', ({ y }) => y > 22.4 * CELL);
+  await hold(page, 'ArrowLeft', ({ x }) => x < 34 * CELL);
+  await hold(page, 'ArrowDown', ({ y }) => y > 29.3 * CELL);
+  await hold(page, 'ArrowLeft', ({ x }) => x < 33 * CELL);
+}
+
+test('an axe fells a tree with four blows, which gives wood and room for another tree', async ({ page }) => {
+  const tree = { crop: 'coconut', step: 4, wet: null };
+  await enterWith(page, owner({ level: 4, farm: { '3:5,1': tree }, bar: [seeds('banana', 1), { id: 'axe-old', count: 1 }], hand: 0 }));
+  await walkToTheTree(page);
+  await work(page, 'Tebang').click();
+  await expect(page.getByText('Pegang kapaknya dulu: tekan kotak 2 di bawah.')).toBeVisible();
+  await page.keyboard.press('Digit2');
+  for (let blow = 1; blow <= 4; blow += 1) {
+    expect(await cell(page, '3:5,1'), `before blow ${blow}`).toEqual(tree);
+    await page.keyboard.press('KeyQ');
+    // The next blow only counts when the axe is back.
+    await page.waitForTimeout(700);
+  }
+  await expect(page.getByText('Pohonnya tumbang! Dapat 4 Kayu.')).toBeVisible();
+  await expect(work(page, 'Tebang')).toBeHidden();
+  expect(await cell(page, '3:5,1')).toEqual({ crop: null, step: 0, wet: null });
+  expect(await belongings(page)).toMatchObject({ bag: { 0: 'wood 4' }, bar: { 1: 'axe-old 1' }, hand: 1 });
+  await page.keyboard.press('Digit1');
+  await work(page, 'Tanam Pisang').click();
+  await expect(work(page, 'Siram')).toBeVisible();
+  expect(await cell(page, '3:5,1')).toEqual({ crop: 'banana', step: 0, wet: null });
+});
+
+test('without an axe the game tells where one is', async ({ page }) => {
+  await enterWith(page, owner({ level: 4, farm: { '3:5,1': { crop: 'banana', step: 4, wet: null } } }));
+  await walkToTheTree(page);
+  await work(page, 'Tebang').click();
+  await expect(page.getByText('Butuh kapak buat nebang. Ambil dulu di dalam rumah.')).toBeVisible();
+  expect(await cell(page, '3:5,1')).toMatchObject({ crop: 'banana', step: 4 });
 });
 
 test('new earth can be tilled in the first garden', async ({ page }) => {

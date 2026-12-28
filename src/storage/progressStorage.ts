@@ -1,6 +1,6 @@
 import { accepts, addItem, ALL_PLACES, CARRIED, emptySlots, rodsIn, settle, type Inventory, type Place, type Slots } from '../data/inventory';
 import { cropOfSeed, MAX_LEVEL, normalizeFarm, type Farm } from '../data/farm';
-import { FISH, FIRST_ROD, isItem, isRod, RODS, stackLimit } from '../data/items';
+import { AXES, FISH, FIRST_ROD, isAxe, isItem, isRod, RODS, stackLimit, type ItemId } from '../data/items';
 
 /** What the player owns. Everything that reads or writes it goes through this file, so that it can move to a server later. */
 export interface Progress extends Inventory {
@@ -45,12 +45,12 @@ function fromCounts(saved: Record<string, unknown>): Progress {
 function normalizeProgress(value: unknown): Progress {
   if (!value || typeof value !== 'object') return newProgress();
   const saved = fieldsOf(value);
-  // Every rod is in one place only.
-  const left = new Set(RODS.map(({ id }) => id));
+  // Every rod and every axe is in one place only.
+  const left = new Set<ItemId>([...RODS, ...AXES].map(({ id }) => id));
   const readSlots = (place: Place, slots = saved[place]): Slots => emptySlots(place).map((_empty, index) => {
     const { id, count } = fieldsOf(Array.isArray(slots) ? slots[index] : null);
     const amount = isItem(id) ? Math.min(wholeNumber(count), stackLimit(id)) : 0;
-    return isItem(id) && amount && accepts(place, id) && (!isRod(id) || left.delete(id)) ? { id, count: amount } : null;
+    return isItem(id) && amount && accepts(place, id) && (!(isRod(id) || isAxe(id)) || left.delete(id)) ? { id, count: amount } : null;
   });
   let progress: Progress;
   if (Array.isArray(saved.bag)) {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { accepts, CARRIED, isSameSlot, RODS_FIRST, SLOT_COUNT, type Place, type SlotRef, type Stack } from '../data/inventory';
+import { accepts, CARRIED, isSameSlot, SLOT_COUNT, TOOLS_FIRST, type Place, type SlotRef, type Stack } from '../data/inventory';
 import type { ItemId } from '../data/items';
 import type { Progress } from '../storage/progressStorage';
 import type { ProgressActions } from './useProgress';
@@ -41,7 +41,7 @@ export function useSorting(progress: Progress, actions: ProgressActions, store: 
   const stackIn = ({ place, index }: SlotRef) => progress[place][index];
   const chosen = choice && stackIn(choice) ? choice : null;
   const shortcut = ({ place }: SlotRef): Place[] => {
-    if (place === 'rack') return RODS_FIRST;
+    if (place === 'rack') return TOOLS_FIRST;
     if (place === 'chest') return CARRIED;
     return store ? [store] : place === 'bag' ? ['bar'] : ['bag'];
   };

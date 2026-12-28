@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { playSound } from '../audio/sound';
-import { countItem, hasRoom, RODS_FIRST } from '../data/inventory';
+import { countItem, hasRoom, TOOLS_FIRST } from '../data/inventory';
 import { FISH, itemPictureUrl, RODS, type FishId } from '../data/items';
 import { ownedRods, worthOf, type ProgressActions } from '../hooks/useProgress';
 import type { Progress } from '../storage/progressStorage';
@@ -64,7 +64,7 @@ export function WolfPanel({ progress, actions, onFed, onClose }: WolfPanelProps)
               <li key={id}>
                 <img src={itemPictureUrl(id)} alt="" />
                 <span><b>{label}</b><small>{about}</small></span>
-                <button type="button" className="button green" aria-label={owned ? `${label} sudah punya` : `Beli ${label}`} disabled={owned || progress.coins < price || !hasRoom(progress, id, RODS_FIRST)} onClick={() => actions.buyRod(id)}>{owned ? 'Punya' : <Price coins={price} />}</button>
+                <button type="button" className="button green" aria-label={owned ? `${label} sudah punya` : `Beli ${label}`} disabled={owned || progress.coins < price || !hasRoom(progress, id, TOOLS_FIRST)} onClick={() => actions.buyRod(id)}>{owned ? 'Punya' : <Price coins={price} />}</button>
               </li>
             );
           })}

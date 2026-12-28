@@ -23,6 +23,8 @@ export interface Crop {
   steps: number[];
   /** The step to which it goes back after a harvest. null: it is gone. */
   back: number | null;
+  /** A tree that only an axe brings down: how much wood it gives in every step. 0: it can still be pulled out. */
+  wood?: number[];
 }
 
 const once = { tier: 1 as const, gives: 1, steps: [0, 1, 2], back: null };
@@ -43,8 +45,8 @@ export const CROPS: Crop[] = [
   { id: 'zucchini', label: 'Zukini', produce: 'Zukini', seedPrice: 90, price: 28, seconds: 150, ...again },
   { id: 'melon', label: 'Melon', produce: 'Melon', seedPrice: 140, price: 42, seconds: 200, ...again },
   { id: 'pineapple', label: 'Nanas', produce: 'Nanas', seedPrice: 200, price: 60, seconds: 260, ...again },
-  { id: 'banana', label: 'Pisang', produce: 'Pisang', seedPrice: 400, price: 110, seconds: 300, ...tree },
-  { id: 'coconut', label: 'Kelapa', produce: 'Kelapa', seedPrice: 600, price: 160, seconds: 400, ...tree },
+  { id: 'banana', label: 'Pisang', produce: 'Pisang', seedPrice: 400, price: 110, seconds: 300, ...tree, wood: [0, 0, 1, 2, 2] },
+  { id: 'coconut', label: 'Kelapa', produce: 'Kelapa', seedPrice: 600, price: 160, seconds: 400, ...tree, wood: [0, 0, 2, 4, 4] },
 ];
 
 export const getCrop = (id: CropId) => CROPS.find((crop) => crop.id === id)!;
@@ -151,12 +153,18 @@ export function workOn(farm: Farm, key: string, deed: Work, held: ItemId | null,
   return farm;
 }
 
-/** Whether a plant stays after its harvest. Only those can be pulled out, to make room for something else. */
-export const staysFor = (farm: Farm, key: string) => {
+/** How much wood stands on a bed. */
+export function woodOn(farm: Farm, key: string, now: number): number {
+  const { crop, step } = farm[key] ? grown(farm[key], now) : EMPTY;
+  return crop === null ? 0 : getCrop(crop).wood?.[step] ?? 0;
+}
+/** How a plant that stays after its harvest can be taken away, to make room for something else. null: it cannot, or there is no such plant. */
+export function removalOf(farm: Farm, key: string, now: number): 'pull' | 'chop' | null {
   const crop = farm[key]?.crop;
-  return crop != null && getCrop(crop).back !== null;
-};
-export const pullOut = (farm: Farm, key: string): Farm => (staysFor(farm, key) ? { ...farm, [key]: EMPTY } : farm);
+  if (crop == null || getCrop(crop).back === null) return null;
+  return woodOn(farm, key, now) ? 'chop' : 'pull';
+}
+export const clearBed = (farm: Farm, key: string): Farm => ({ ...farm, [key]: EMPTY });
 
 /**
  * Reads the beds of a plot of this level from a save. Whatever does not make sense is left out.

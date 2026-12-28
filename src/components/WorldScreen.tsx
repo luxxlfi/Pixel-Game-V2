@@ -6,11 +6,11 @@ import { CharacterPreviewScene } from '../game/CharacterPreviewScene';
 import { WorldScene, type FarmAction, type WorldSpot } from '../game/WorldScene';
 import type { FishingStage } from '../game/Fishing';
 import type { FieldDeed } from '../game/FarmField';
-import { cropOfSeed, getCrop, getLand, grown, isSeed, isWork, secondsLeft, type Tier, type Work } from '../data/farm';
-import { FISH, getFish, isRod, itemPictureUrl, labelOf, type FishId, type ItemId } from '../data/items';
-import { ALL_PLACES, countItem, rodsIn } from '../data/inventory';
+import { cropOfSeed, getCrop, getLand, grown, isSeed, isWork, secondsLeft, woodOn, type Tier, type Work } from '../data/farm';
+import { FIRST_AXE, FISH, getFish, isAxe, isRod, itemPictureUrl, labelOf, type FishId, type ItemId } from '../data/items';
+import { ALL_PLACES, countItem, hasRoom, rodsIn } from '../data/inventory';
 import { type MapName, type WorldAction } from '../data/world';
-import { canCarryAnyFish, canHarvest, heldItem, heldRod, type ProgressActions } from '../hooks/useProgress';
+import { canCarryAnyFish, canCarryWood, canHarvest, heldItem, heldRod, type ProgressActions } from '../hooks/useProgress';
 import { useSorting } from '../hooks/useSorting';
 import type { EffectName } from '../audio/effects';
 import { playSound } from '../audio/sound';
@@ -89,6 +89,8 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
   useLayoutEffect(() => moveMiniMap(miniMapRef.current, placeRef.current), [miniature, ready]);
   const { bar, hand, rack, farm, level } = progress;
   const [rods, holding, rod] = [rodsIn(progress), heldItem(progress), heldRod(progress)];
+  /** The first axe: with the player, or not taken yet. Else it lies in the chest. */
+  const [axeCarried, axeAtHome] = [countItem(progress, FIRST_AXE) > 0, countItem(progress, FIRST_AXE, ALL_PLACES) === 0];
   const store = panel === 'chest' || panel === 'rack' ? panel : null;
   /** Something with slots is open, and things can be moved, also in the bar. */
   const sortingOpen = panel === 'bag' || store !== null;
@@ -135,6 +137,32 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
       setMessage({ text: inBar >= 0 ? `Pegang bibitnya dulu: tekan kotak ${inBar + 1} di bawah.` : progress.bag.some((stack) => stack !== null && isSeed(stack.id)) ? 'Bibitnya masih di tas. Pindahin dulu ke bar bawah.' : 'Kamu belum punya bibit. Beli di Toko Sanverse di kampung.' });
     }
   };
+  /** One swing at a tree, or why that does not go. */
+  const chop = (cell: string) => {
+    if (holding === null || !isAxe(holding)) {
+      const inBar = bar.findIndex((stack) => stack !== null && isAxe(stack.id));
+      setMessage({ text: inBar >= 0 ? `Pegang kapaknya dulu: tekan kotak ${inBar + 1} di bawah.` : axeCarried ? 'Kapaknya masih di tas. Pindahin dulu ke bar bawah.' : `Butuh kapak buat nebang. Ambil dulu di ${axeAtHome ? '' : 'kotak '}dalam rumah.`, picture: FIRST_AXE });
+    } else if (!canCarryWood(progress, woodOn(farm, cell, Date.now()))) setMessage({ text: 'Tas sama bar kamu penuh. Simpan dulu barangnya di kotak dalam rumah.' });
+    else sceneRef.current?.chop(cell);
+  };
+  const felled = useRef((_cell: string) => {});
+  felled.current = (cell) => {
+    const wood = woodOn(farm, cell, Date.now());
+    playSound('fall');
+    actions.fell(cell);
+    setMessage({ text: `Pohonnya tumbang! Dapat ${wood} ${labelOf('wood')}.`, picture: 'wood' });
+  };
+  const useAxeBlock = () => {
+    if (axeCarried) {
+      playSound('chop');
+      actions.returnAxe();
+    } else if (!hasRoom(progress, FIRST_AXE)) setMessage({ text: 'Tas sama bar kamu penuh.' });
+    else {
+      playSound('open');
+      actions.takeAxe();
+      setMessage({ text: `Dapat ${labelOf(FIRST_AXE)}! Buat nebang pohon di Kebun Tier 3.`, picture: FIRST_AXE });
+    }
+  };
   const workRef = useRef(work);
   workRef.current = work;
 
@@ -146,6 +174,8 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
     } else if (action?.kind === 'wardrobe') {
       playSound('door');
       onWardrobe();
+    } else if (action?.kind === 'axe') {
+      if (axeCarried || axeAtHome) useAxeBlock();
     } else if (action?.kind === 'rack' || action?.kind === 'chest' || action?.kind === 'wolf' || action?.kind === 'land' || action?.kind === 'shop') {
       playSound(action.kind === 'chest' ? 'door' : 'open');
       if (action.kind === 'land') setLandTier(action.tier ?? 1);
@@ -182,11 +212,12 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
     closePanel();
     setMessage({ text: `${label} kebuka! Kamu dapat ${gift.count} ${labelOf(gift.id)}.`, picture: gift.id });
   };
-  const canPull = action?.kind === 'farm' && action.canPull && fishing.stage === 'ready';
-  /** The first press asks, the second pulls the plant out. */
-  const pull = () => {
-    if (action?.kind !== 'farm' || !canPull) return;
+  const removal = action?.kind === 'farm' && fishing.stage === 'ready' ? action.removal : null;
+  /** Takes a plant away. The axe has to hit a tree several times. Else the first press asks, and the second pulls the plant out. */
+  const remove = () => {
+    if (action?.kind !== 'farm' || !removal) return;
     const { cell } = action;
+    if (removal === 'chop') return chop(cell);
     if (pulling !== cell) return setPulling(cell);
     playSound('dig');
     sceneRef.current?.showWork('pull', cell, null);
@@ -213,8 +244,8 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
     if (!covered) use(index);
     else if (sortingOpen && sorting.chosen) sorting.press({ place: 'bar', index });
   };
-  const keys = useRef({ act, pull, pressNumber, openBag, closePanel, escape, covered, panel });
-  keys.current = { act, pull, pressNumber, openBag, closePanel, escape, covered, panel };
+  const keys = useRef({ act, remove, pressNumber, openBag, closePanel, escape, covered, panel });
+  keys.current = { act, remove, pressNumber, openBag, closePanel, escape, covered, panel };
 
   useEffect(() => {
     const host = hostRef.current;
@@ -226,6 +257,8 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
       onNotice: setNotice,
       onAction: setAction,
       onField: (deed) => workRef.current(deed),
+      onChop: () => playSound('chop'),
+      onFelled: (cell) => felled.current(cell),
       onFishing: (stage, fish) => {
         host.dataset.fishing = stage;
         if (stage === 'casting') playSound('cast');
@@ -273,7 +306,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
   }, []);
 
   const full = !canCarryAnyFish(progress);
-  useEffect(() => sceneRef.current?.setGear({ holding, onRack: rack.map((stack) => (stack && isRod(stack.id) ? stack.id : null)), full, farm, hasRoom: canHarvest(progress) }), [holding, rack, full, farm, progress]);
+  useEffect(() => sceneRef.current?.setGear({ holding, onRack: rack.map((stack) => (stack && isRod(stack.id) ? stack.id : null)), axeAtHome, full, farm, hasRoom: canHarvest(progress) }), [holding, rack, axeAtHome, full, farm, progress]);
   useEffect(() => sceneRef.current?.setLevel(level), [level]);
   useEffect(() => sceneRef.current?.setChest(panel === 'chest'), [panel]);
 
@@ -285,7 +318,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
     };
     const press = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
-      const { act, pull, pressNumber, openBag, closePanel, escape, covered, panel } = keys.current;
+      const { act, remove, pressNumber, openBag, closePanel, escape, covered, panel } = keys.current;
       if (event.code === 'Escape' && !event.repeat) escape();
       else if (event.code === 'KeyI' && panel && !event.repeat) closePanel();
       else if (event.code === 'KeyI' && !covered && !event.repeat) openBag();
@@ -293,7 +326,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
       if (number && !event.repeat) pressNumber(Number(number[1]) - 1);
       if (covered) return;
       if (event.code === 'KeyE' && !event.repeat) act();
-      if (event.code === 'KeyQ' && !event.repeat) pull();
+      if (event.code === 'KeyQ' && !event.repeat) remove();
       if (!KEYS[event.code]) return;
       event.preventDefault();
       held.add(event.code);
@@ -336,7 +369,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
     const box = canvas.getBoundingClientRect();
     sceneRef.current?.tap(((event.clientX - box.left) / box.width) * canvas.width, ((event.clientY - box.top) / box.height) * canvas.height);
   };
-  const offer = fishing.stage === 'waiting' ? 'Tarik kail' : fishing.stage !== 'ready' ? null : action?.label;
+  const offer = fishing.stage === 'waiting' ? 'Tarik kail' : fishing.stage !== 'ready' ? null : action?.kind !== 'axe' ? action?.label : axeCarried ? 'Taruh kapak' : axeAtHome ? action.label : null;
 
   return (
     <section className="world" aria-label="Dunia">
@@ -352,9 +385,9 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
         </div>
       )}
       {ready && <HotBar slots={bar} hand={hand} sorting={sortingOpen ? sorting : null} onUse={use} />}
-      {ready && !covered && (offer || canPull) && (
+      {ready && !covered && (offer || removal) && (
         <div className="world-actions">
-          {canPull && action?.kind === 'farm' && <button type="button" className="button wood" onClick={pull}><kbd>Q</kbd>{pulling === action.cell ? 'Yakin cabut?' : 'Cabut'}</button>}
+          {removal && action?.kind === 'farm' && <button type="button" className="button wood" onClick={remove}><kbd>Q</kbd>{removal === 'chop' ? 'Tebang' : pulling === action.cell ? 'Yakin cabut?' : 'Cabut'}</button>}
           {offer && <button type="button" className="button green world-action" onClick={act}><kbd>E</kbd>{offer}</button>}
         </div>
       )}

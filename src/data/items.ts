@@ -3,6 +3,8 @@ import { cropOfSeed, getCrop, isCrop, isSeed, type CropId, type SeedId } from '.
 const pictureUrls = import.meta.glob('../../assets/items/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
 export type RodId = 'rod-wood' | 'rod-bamboo' | 'rod-steel';
+export type AxeId = 'axe-old';
+export type MaterialId = 'wood';
 export type FishId = 'mujair' | 'lele' | 'nila' | 'gurame' | 'koi';
 
 export interface Rod {
@@ -17,6 +19,14 @@ export interface Rod {
   ease: number;
   /** How much more often rare fish bite. */
   luck: number;
+}
+
+export interface Axe {
+  id: AxeId;
+  label: string;
+  about: string;
+  /** How often it has to hit until a tree falls. */
+  hits: number;
 }
 
 export interface Fish {
@@ -43,6 +53,16 @@ export const RODS: Rod[] = [
 /** The rod that waits on the rack in the house of a new player. */
 export const FIRST_ROD: RodId = 'rod-wood';
 
+/** The first axe is stuck in the block in the house of a new player. */
+export const AXES: Axe[] = [
+  { id: 'axe-old', label: 'Kapak Tua', about: 'Kapak pertama kamu, buat nebang pohon tier 3.', hits: 4 },
+];
+export const FIRST_AXE: AxeId = 'axe-old';
+
+export const MATERIALS: { id: MaterialId; label: string; about: string }[] = [
+  { id: 'wood', label: 'Kayu', about: 'Dari pohon tier 3 yang ditebang. Simpan dulu ya.' },
+];
+
 export const FISH: Fish[] = [
   { id: 'mujair', label: 'Mujair', price: 5, chance: 40, rare: false, hits: 2, width: 0.27, speed: 0.75 },
   { id: 'lele', label: 'Lele', price: 8, chance: 30, rare: false, hits: 2, width: 0.24, speed: 0.85 },
@@ -52,17 +72,22 @@ export const FISH: Fish[] = [
 ];
 
 /** What was harvested has the name of its plant. */
-export type ItemId = RodId | FishId | SeedId | CropId;
+export type ItemId = RodId | AxeId | FishId | MaterialId | SeedId | CropId;
 export const isRod = (id: ItemId): id is RodId => RODS.some((rod) => rod.id === id);
+export const isAxe = (id: ItemId): id is AxeId => AXES.some((axe) => axe.id === id);
+export const isMaterial = (id: ItemId): id is MaterialId => MATERIALS.some((material) => material.id === id);
 export const isFish = (id: ItemId): id is FishId => FISH.some((fish) => fish.id === id);
 export const getRod = (id: RodId) => RODS.find((rod) => rod.id === id)!;
+export const getAxe = (id: AxeId) => AXES.find((axe) => axe.id === id)!;
+export const getMaterial = (id: MaterialId) => MATERIALS.find((material) => material.id === id)!;
 export const getFish = (id: FishId) => FISH.find((fish) => fish.id === id)!;
-export const labelOf = (id: ItemId) => (isSeed(id) ? `Bibit ${cropOfSeed(id).label}` : isCrop(id) ? getCrop(id).produce : (isRod(id) ? getRod(id) : getFish(id)).label);
-export const isItem = (id: unknown): id is ItemId => [...RODS, ...FISH].some((item) => item.id === id) || isCrop(id) || isSeed(id);
+const THINGS = [...RODS, ...AXES, ...FISH, ...MATERIALS];
+export const labelOf = (id: ItemId) => (isSeed(id) ? `Bibit ${cropOfSeed(id).label}` : isCrop(id) ? getCrop(id).produce : THINGS.find((thing) => thing.id === id)!.label);
+export const isItem = (id: unknown): id is ItemId => THINGS.some((thing) => thing.id === id) || isCrop(id) || isSeed(id);
 /** Coins for one piece, from the wolf or in the shop. */
 export const priceOf = (id: FishId | CropId) => (isCrop(id) ? getCrop(id) : getFish(id)).price;
 /** How many of an item fit into one slot. */
-export const stackLimit = (id: ItemId) => (isRod(id) ? 1 : isFish(id) ? 10 : 20);
+export const stackLimit = (id: ItemId) => (isRod(id) || isAxe(id) ? 1 : isFish(id) ? 10 : 20);
 
 /** Which fish bites. roll: a number from 0 to 1. */
 export function fishFor(rod: RodId, roll = Math.random()): FishId {

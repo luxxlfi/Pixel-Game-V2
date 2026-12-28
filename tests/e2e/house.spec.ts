@@ -84,6 +84,24 @@ test('the rack changes rods, and takes nothing else', async ({ page }) => {
   expect(await belongings(page)).toEqual({ coins: 5, hand: null, bag: { 0: 'koi 2' }, bar: { 1: 'rod-bamboo 1' }, chest: {}, rack: { 0: 'rod-wood 1', 1: 'rod-steel 1' } });
 });
 
+test('the axe waits in its block, and there is never a second one', async ({ page }) => {
+  // A save that was changed by hand.
+  await enterWith(page, { schemaVersion: 6, coins: 0, level: 1, farm: {}, bag: [{ id: 'axe-old', count: 3 }], bar: [], chest: [{ id: 'axe-old', count: 1 }], rack: [], hand: null });
+  const all = async () => { const { bag, bar, chest } = await belongings(page); return [bag, bar, chest].flatMap((place) => Object.values(place)); };
+  expect(await all()).toEqual(['axe-old 1']);
+
+  await enterWith(page, {});
+  await goIn(page);
+  await hold(page, 'ArrowLeft', ({ x }) => x < LEFT + 150);
+  await page.getByRole('button', { name: 'Ambil kapak' }).click();
+  await expect(page.getByText(/^Dapat Kapak Tua!/)).toBeVisible();
+  await expect(button(page, 'Lepas Kapak Tua'), 'in the hand right away').toBeVisible();
+  expect(await belongings(page)).toMatchObject({ bar: { 0: 'axe-old 1' }, hand: 0 });
+  await page.getByRole('button', { name: 'Taruh kapak' }).click();
+  await expect(page.getByRole('button', { name: 'Ambil kapak' })).toBeVisible();
+  expect(await belongings(page)).toMatchObject({ bar: {}, bag: {}, hand: null });
+});
+
 test('things go into the chest and come out again, and none of them gets lost', async ({ page }) => {
   // As the version before the chest saved it.
   await enterWith(page, { schemaVersion: 1, coins: 12, fish: { mujair: 3, koi: 1 }, rods: ['rod-wood'], holding: 'rod-wood' });
