@@ -57,7 +57,7 @@ export const RODS: Rod[] = [
 /** The rod that waits on the rack in the house of a new player. */
 export const FIRST_ROD: RodId = 'rod-wood';
 
-/** From the simplest to the best. The first is stuck in the block in the house of a new player, the smith sells the others. */
+/** From the simplest to the best. The first is stuck in the block in front of the house of a new player, the smith sells the others. */
 export const AXES: Axe[] = [
   { id: 'axe-old', label: 'Kapak Tua', about: 'Pohon tier 3 tumbang dalam 4 tebasan.', price: 0, hits: 4, extra: 0 },
   { id: 'axe-iron', label: 'Kapak Besi', about: '3 tebasan, tiap pohon dapat 1 kayu lebih.', price: 400, hits: 3, extra: 1 },

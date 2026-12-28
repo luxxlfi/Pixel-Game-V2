@@ -38,7 +38,7 @@ Everything in this folder is made by the scripts in `scripts/world/`. Most of it
 
 ## Levels of the house
 
-The sign in front of the cabin sells the stone house for the price in `src/data/house.ts`; `src/components/HousePanel.tsx` is what opens. The stone house needs more room, so `plot-2.mjs` takes the layout of `plot.mjs` and moves it apart: 3 cells wider to the left of the house, 5 to the right of the road, and 3 higher. The gardens, the pond, and the forest stay as they are. After a change in `plot.mjs`, run `map.mjs` for both. The player also gets a second chest (`chest2`).
+The sign in front of the cabin sells the stone house for the price in `src/data/house.ts`; `src/components/HousePanel.tsx` is what opens. The stone house needs more room, so `plot-2.mjs` takes the layout of `plot.mjs` and moves it apart: 3 cells wider to the left of the house, 5 to the right of the road, and 5 higher. The gardens, the pond, and the forest stay as they are. After a change in `plot.mjs`, run `map.mjs` for both. The player also gets a second chest (`chest2`).
 
 ## The gardens
 

@@ -235,3 +235,16 @@ test('the player can zoom out twice and zoom in again, and finds the same view l
   await page.mouse.wheel(0, 100);
   await expect(host).toHaveAttribute('data-zoom', '1.25');
 });
+
+test('on a very wide screen, zooming out ends where the map fills it', async ({ page }) => {
+  await page.setViewportSize({ width: 2700, height: 700 });
+  await enterWorld(page);
+  const world = page.locator('.world-host');
+  await page.keyboard.press('-');
+  await expect(world).toHaveAttribute('data-zoom', '0.8');
+  await expect(button(page, 'Zoom out')).toBeDisabled();
+  await page.keyboard.press('-');
+  await expect(world).toHaveAttribute('data-zoom', '0.8');
+  await button(page, 'Zoom in').click();
+  await expect(world).toHaveAttribute('data-zoom', '1');
+});

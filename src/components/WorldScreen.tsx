@@ -49,7 +49,7 @@ const MESSAGE = 3600;
 /** Milliseconds in which the second press has to come that pulls out a plant. */
 const SURE = 3000;
 
-/** How far a wheel has to turn for one step of the zoom: a notch of a mouse. Touchpads send many small turns. */
+/** How far a wheel has to turn for one step of the zoom, in pixels of the screen: a notch of a mouse. Touchpads send many small turns. */
 const NOTCH = 90;
 /** Milliseconds after which a wheel starts again. */
 const WHEEL_PAUSE = 250;
@@ -96,6 +96,8 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
   const [zoom, setZoom] = useState(loadZoom);
   /** For the world, which is only built once. */
   const zoomRef = useRef(zoom);
+  /** Where the map already fills the screen, every zoom below this looks the same. */
+  const [leastZoom, setLeastZoom] = useState(0);
   const fitRef = useRef(() => {});
   const wheel = useRef({ turned: 0, at: 0 });
   const miniMapRef = useRef<HTMLElement>(null);
@@ -184,6 +186,8 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
 
   const act = () => {
     if (fishing.stage === 'waiting') sceneRef.current?.reelIn();
+    // With the line out, there is nothing else to do.
+    else if (fishing.stage !== 'ready') return;
     else if (action?.kind === 'door') {
       playSound('door');
       sceneRef.current?.openDoor();
@@ -196,7 +200,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
       playSound(action.kind === 'chest' ? 'door' : 'open');
       if (action.kind === 'land') setLandTier(action.tier ?? 1);
       setPanel(action.kind);
-    } else if (action?.kind === 'farm' && fishing.stage === 'ready') work(action);
+    } else if (action?.kind === 'farm') work(action);
   };
   /** The line is out and something happens on it: the rod stays in the hand and the bag stays closed. */
   const engaged = fishing.stage === 'casting' || fishing.stage === 'bite';
@@ -266,13 +270,21 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
     if (!covered) use(index);
     else if (sortingOpen && sorting.chosen) sorting.press({ place: 'bar', index });
   };
+  const canZoomOut = zoom > 0 && ZOOMS[zoom] > leastZoom;
   /** Makes the world larger with 1, and smaller with -1. */
-  const zoomBy = (steps: number) => setZoom((step) => Math.max(0, Math.min(ZOOMS.length - 1, step + steps)));
+  const zoomBy = (steps: 1 | -1) => {
+    if (steps < 0) {
+      if (canZoomOut) setZoom(zoom - 1);
+      return;
+    }
+    const larger = ZOOMS.findIndex((one, index) => index > zoom && one > leastZoom);
+    if (larger > 0) setZoom(larger);
+  };
   const turnWheel = ({ deltaY, deltaMode, ctrlKey, timeStamp }: WheelEvent) => {
     // With Ctrl the browser enlarges the page.
     if (ctrlKey || covered) return;
     const { turned, at } = wheel.current;
-    const sum = (timeStamp - at > WHEEL_PAUSE || turned * deltaY < 0 ? 0 : turned) + deltaY * (deltaMode === 0 ? 1 : NOTCH / 3);
+    const sum = (timeStamp - at > WHEEL_PAUSE || turned * deltaY < 0 ? 0 : turned) + deltaY * (deltaMode === 0 ? window.devicePixelRatio : NOTCH / 3);
     wheel.current = { turned: Math.abs(sum) < NOTCH ? sum : 0, at: timeStamp };
     if (Math.abs(sum) >= NOTCH) zoomBy(sum < 0 ? 1 : -1);
   };
@@ -301,6 +313,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
       },
       onNoCast: (reason) => noCast.current(reason),
       onReady: () => setReady(true),
+      onFit: setLeastZoom,
       onMap: (name, map, picture) => setMiniature({ name, map, picture }),
       onMove: (place, walking) => {
         Object.assign(host.dataset, { map: place.map, x: String(Math.round(place.x)), y: String(Math.round(place.y)), facing: place.facing, walking: String(walking) });
@@ -419,7 +432,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
         <div className="world-corner">
           <div className="world-map">
             {miniature && <MiniMap {...miniature} ref={miniMapRef} />}
-            <button type="button" className="zoom-button out" aria-label="Zoom out" title="Zoom out (-)" disabled={zoom === 0} onClick={() => zoomBy(-1)}><PixelIcon name="minus" /></button>
+            <button type="button" className="zoom-button out" aria-label="Zoom out" title="Zoom out (-)" disabled={!canZoomOut} onClick={() => zoomBy(-1)}><PixelIcon name="minus" /></button>
             <button type="button" className="zoom-button in" aria-label="Zoom in" title="Zoom in (+)" disabled={zoom === ZOOMS.length - 1} onClick={() => zoomBy(1)}><PixelIcon name="plus" /></button>
           </div>
           <div className="world-status">

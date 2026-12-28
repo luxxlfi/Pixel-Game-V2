@@ -40,6 +40,8 @@ interface WorldSceneOptions {
   /** The level of the player's house, which decides how wide the plot is. */
   houseLevel: number;
   onReady: () => void;
+  /** Called with the zoom at which the map fills the screen: a smaller one changes nothing. */
+  onFit: (leastZoom: number) => void;
   /** Called with a small picture of every map that the player comes to. */
   onMap: (name: MapName, map: WorldMap, picture: string) => void;
   /** Called while the player walks, and once when it stops. */
@@ -261,11 +263,9 @@ export class WorldScene extends Phaser.Scene {
     } });
   }
 
-  /** The house has this level now. On the plot, the player comes to stand in front of the new one. */
+  /** The house has this level now: update brings the player to the plot that belongs to it. */
   setHouse(level: number): void {
-    if (level === this.houseLevel) return;
     this.houseLevel = level;
-    if (this.spot.map === 'plot' && !this.travelling) this.goTo('plot', () => this.map.start, 'back');
   }
 
   /** The player has done something on a bed of a garden. crop: what was harvested. */
@@ -354,6 +354,8 @@ export class WorldScene extends Phaser.Scene {
     const seconds = Math.min(delta, 50) / 1000;
     this.clock += seconds;
     if (this.hero && !this.travelling) this.movePlayer(this.hero, seconds);
+    // In front of a new house, the player looks at it.
+    if (this.hero && !this.travelling && this.map !== mapOf(this.spot.map, this.houseLevel)) this.goTo('plot', () => this.map.start, 'back');
     if (this.hero) for (const held of [this.fishing, this.axe]) held?.update(seconds, this.hand(this.hero), this.hero, this.spot.facing);
     const surroundings: Surroundings = { player: this.hero ? this.spot : null, isSolid: (x, y) => isSolid(this.map, x, y, ANIMAL_FOOT) };
     for (const animal of this.animals) animal.update(seconds, surroundings);
@@ -637,7 +639,9 @@ export class WorldScene extends Phaser.Scene {
     const { width, height, zoom } = this.view;
     const usual = Math.max(1, Math.round(Math.min(width / 600, height / 900)), Math.round(window.devicePixelRatio * 0.65));
     // Zooming out ends where the map fills the screen.
-    const scale = Math.max(usual * zoom, Math.min(usual, Math.max(width / this.map.width, height / this.map.height)));
+    const least = Math.min(usual, Math.max(width / this.map.width, height / this.map.height));
+    const scale = Math.max(usual * zoom, least);
+    this.options.onFit(least / usual);
     let whole = Math.ceil(scale);
     while (whole > 1 && whole !== scale && width * height * (whole / scale) ** 2 > MOST_PIXELS) whole -= 1;
     const [wide, high] = [width, height].map((size) => Math.max(1, Math.round((size * whole) / scale)));

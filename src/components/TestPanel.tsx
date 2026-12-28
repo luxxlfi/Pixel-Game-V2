@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { getCrop, grown, type Farm } from '../data/farm';
-import { addItem } from '../data/inventory';
+import { STONE_HOUSE } from '../data/house';
+import { addItem, sendAll } from '../data/inventory';
 import type { ProgressActions } from '../hooks/useProgress';
 import { newProgress, writeProgress, type Progress } from '../storage/progressStorage';
 import { PixelIcon } from './PixelIcon';
@@ -27,6 +28,8 @@ export default function TestPanel({ progress, actions, onClose }: TestPanelProps
   const plants = Object.values(progress.farm).filter(({ crop }) => crop !== null).length;
   const addCoins = (coins: number) => actions.change((now) => ({ ...now, coins: now.coins + coins }));
   const growBy = (steps: number) => actions.change((now) => ({ ...now, farm: grow(now.farm, steps) }));
+  /** Back in the cabin, the things from the second chest go where the player can find them, as far as there is room. */
+  const changeHouse = () => actions.change((now) => (now.house > 1 ? { ...sendAll(sendAll(now, 'chest2', 'chest'), 'chest2', 'bag'), house: 1 } : { ...now, house: STONE_HOUSE.level }));
   const restart = () => {
     if (!sure) return setSure(true);
     writeProgress(newProgress());
@@ -49,7 +52,7 @@ export default function TestPanel({ progress, actions, onClose }: TestPanelProps
         <h3>Kayu</h3>
         <div><button type="button" className="button green" onClick={() => actions.change((now) => addItem(now, { id: 'wood', count: 10 }).places)}>+10 Kayu</button></div>
         <h3>Rumah <small>level {progress.house}</small></h3>
-        <div><button type="button" className="button green" onClick={() => actions.change((now) => ({ ...now, house: now.house > 1 ? 1 : 2 }))}>{progress.house > 1 ? 'Balik ke rumah kayu' : 'Jadi rumah batu'}</button></div>
+        <div><button type="button" className="button green" onClick={changeHouse}>{progress.house > 1 ? 'Balik ke rumah kayu' : 'Jadi rumah batu'}</button></div>
         <h3>Mulai lagi <small>koin, barang, dan kebun hilang, karakter tetap</small></h3>
         <div><button type="button" className="button wood" onClick={restart}>{sure ? 'Yakin? Tekan sekali lagi' : 'Ulang dari pemain baru'}</button></div>
       </div>

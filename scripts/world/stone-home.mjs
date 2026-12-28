@@ -4,12 +4,14 @@
 
 /** The name in front of the sprites of this house, and the sprite that says how much of the ground it covers. */
 export const [look, building] = ['stone', 'stone-open'];
+/** The rooms reach further than the roof, so they only show while that is open. */
+export const wideRooms = true;
 /** The spot of the picture that stands on the map: the middle of the door. */
 export const FOOT = [374, 788];
 /** Left, top, width and height: the leaf of the door, the frame around it, the steps in front of it, and the fire in the stove. */
 export const LEAF = [330, 637, 89, 140];
 export const FRAME = { lintel: [308, 633, 134, 29], posts: [[311, 660, 22, 130], [419, 660, 22, 130]] };
-export const STEPS = [300, 790, 151, 37];
+export const STEPS = [300, 785, 151, 42];
 export const FIRE = [159, 255, 49, 32];
 /** The shed at the side stands further back than the front of the house, so it is a sprite of its own: its corner, and its foot. */
 export const SHED = { left: 689, top: 484, foot: [749, 741] };
@@ -28,15 +30,15 @@ export const lids = [['stone-lid', 584, 387], ['stone-lid', 640, 387]];
 
 /** Left, top, width, height: the parts of the ground that count as indoors. */
 export const inside = [
-  [52, 255, 325, 455], [377, 536, 295, 174], [397, 244, 275, 151], [443, 382, 94, 163], [527, 538, 260, 43], [326, 701, 99, 79],
+  [52, 255, 325, 455], [377, 536, 295, 174], [397, 244, 275, 151], [443, 382, 94, 163], [527, 538, 260, 43], [326, 701, 99, 88],
 ];
 /** Nobody can walk here. */
 export const walls = [
-  // The walls at the back with everything that stands in front of them, the walls between the rooms, and the ones around the house.
-  [7, -34, 370, 323], [377, -34, 20, 577], [397, -34, 146, 302], [543, -34, 112, 373], [655, -34, 60, 289], [670, -34, 45, 432],
+  // The walls at the back with everything that stands in front of them, as far up as the roof hides who walks behind the house, the walls between the rooms, and the ones around the house.
+  [7, 150, 370, 139], [377, 150, 20, 393], [397, 150, 146, 118], [543, 150, 112, 189], [655, 150, 60, 105], [670, 150, 45, 248],
   [377, 382, 79, 161], [524, 382, 289, 161], [566, 486, 101, 76], [667, 434, 114, 143], [774, 382, 39, 255], [663, 576, 150, 61],
   [670, 575, 39, 213],
-  [7, -34, 49, 822], [22, 703, 310, 85], [420, 703, 289, 85],
+  [7, 150, 49, 638], [22, 703, 310, 85], [420, 703, 289, 85],
   // The kitchen, the workshop, the living room, and the bedroom.
   [324, 239, 60, 198], [62, 306, 90, 106], [62, 322, 153, 90], [220, 346, 39, 48], [86, 390, 39, 47], [148, 390, 42, 47],
   [61, 439, 52, 58],

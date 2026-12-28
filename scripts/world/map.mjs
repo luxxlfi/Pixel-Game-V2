@@ -116,7 +116,7 @@ function buildMap(mapName, layout) {
   const moved = ([left, top, ...size]) => [left + toX, top + toY, ...size];
   const movedThing = ([name, ...spot]) => [name, ...moved(spot)];
   const indoors = home ? layout.house.furniture.map(([name, x, y]) => ({ name, x: x + toX, y: y + toY, ...sprites[name] })) : [];
-  const house = home && { look: layout.house.look, x: home.x, y: home.y, inside: layout.house.inside.map(moved), door: moved(layout.house.door), rack: layout.house.rack.map(moved), lids: layout.house.lids.map(movedThing), fading: layout.house.fading.map(movedThing) };
+  const house = home && { look: layout.house.look, wideRooms: layout.house.wideRooms, x: home.x, y: home.y, inside: layout.house.inside.map(moved), door: moved(layout.house.door), rack: layout.house.rack.map(moved), lids: layout.house.lids.map(movedThing), fading: layout.house.fading.map(movedThing) };
 
   // The bridge: its back edge is where it is sorted, the railing in front has its own place.
   const { length, depth, rise } = sprites.bridge;

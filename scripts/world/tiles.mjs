@@ -23,7 +23,9 @@ export function lightGrass(x, y, covered) {
   // The hole in the middle of the picture is a missing corner. It takes the whole square, or only a quarter if there is an edge as well.
   const inside = left && right && up && down;
   const near = ([dx, dy]) => (dx < 0 ? left && u < HALF : right && u >= HALF) && (dy < 0 ? up && v < HALF : down && v >= HALF);
-  const corner = [[1, 1], [-1, 1], [1, -1], [-1, -1]].find((way) => !covered(column + way[0], row + way[1]) && (inside || near(way)));
+  // Where two patches only touch with their corners, two of them are missing, and each takes its own quarter.
+  const missing = [[1, 1], [-1, 1], [1, -1], [-1, -1]].filter((way) => !covered(column + way[0], row + way[1]));
+  const corner = missing.find((way) => (inside && missing.length === 1) || near(way));
   if (corner) return light.hole.pixels[((corner[1] < 0 ? TILE : 0) + v) * light.hole.width + (corner[0] < 0 ? TILE : 0) + u];
   return light.whole.pixels[((!up ? 0 : !down ? 2 : 1) * TILE + v) * light.whole.width + (!left ? 0 : !right ? 2 : 1) * TILE + u];
 }

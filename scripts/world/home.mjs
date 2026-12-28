@@ -3,6 +3,8 @@
 
 /** The name in front of the sprites of this house, and the sprite that says how much of the ground it covers. */
 export const [look, building] = ['cabin', 'cabin'];
+/** The roof covers the room, which shows through the open door. */
+export const wideRooms = false;
 /** The spot of the picture that stands on the map. */
 export const FOOT = [236, 590];
 /** The room behind the door: its floor, from the wall at the back to the wall in front, and the top of the wall at the back. */

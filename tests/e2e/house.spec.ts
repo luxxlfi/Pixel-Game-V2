@@ -12,6 +12,15 @@ const rug = (page: Page) => page.locator('.world-host canvas').evaluate((element
   return count;
 });
 
+/** Pixels of grass in the open doorway of the cabin, above the green mat behind the door. A new player stands in front of it. */
+const grassInDoor = (page: Page) => page.locator('.world-host canvas').evaluate((element) => {
+  const canvas = element as HTMLCanvasElement;
+  const { data } = canvas.getContext('2d')!.getImageData(canvas.width / 2 - 36, canvas.height / 2 - 140, 72, 44);
+  let count = 0;
+  for (let index = 0; index < data.length; index += 4) if (data[index + 1] > data[index] + 30 && data[index + 1] > data[index + 2] + 30) count += 1;
+  return count;
+});
+
 test.beforeEach(({ page }) => {
   page.on('pageerror', (error) => { throw error; });
 });
@@ -30,6 +39,15 @@ test('the closed door stops the player, and the roof opens up while the player i
   await expect.poll(() => rug(page)).toBe(0);
   await hold(page, 'ArrowUp', ({ y }) => y < house!.y + 60);
   await expect(page.getByRole('button', { name: 'Buka pintu' }), 'the door has closed again').toBeVisible();
+});
+
+test('the room shows through the open door', async ({ page }) => {
+  await enterWith(page, {});
+  await page.getByRole('button', { name: 'Buka pintu' }).click();
+  await expect(page.getByRole('button', { name: 'Buka pintu' })).toBeHidden();
+  // Until the door has turned.
+  await page.waitForTimeout(900);
+  expect(await grassInDoor(page)).toBe(0);
 });
 
 /** From the front of the house to the rack, and opens it. */

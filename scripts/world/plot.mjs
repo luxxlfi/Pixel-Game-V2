@@ -117,7 +117,7 @@ export const [scatter, glints] = [1130, 34];
 /** Walking into the box of an exit leads to another map. */
 export const exits = [{ box: [39.6, 44.1, 2.8, 1], to: 'village', facing: 'front' }];
 /** Where the player stands who comes from that map. */
-export const arrivals = { village: [41, 42.9] };
+export const arrivals = { village: [41, 40.9] };
 /** A message that shows while the player is in the box. */
 export const notices = [{ box: [54.6, 33.4, 4.8, 3.4], text: 'Jalan ke kota belum dibuka.' }];
 /** Closed for the player, besides everything that is solid itself. */

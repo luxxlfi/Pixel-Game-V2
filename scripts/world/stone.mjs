@@ -44,6 +44,27 @@ function room() {
   return sprite;
 }
 
+/** Takes away loose spots that were left over when the house was cut out. */
+function tidy(sprite) {
+  const seen = new Uint8Array(width * height);
+  for (let start = 0; start < seen.length; start += 1) {
+    if (seen[start] || sprite.pixels[start] < 0) continue;
+    const spots = [start];
+    seen[start] = 1;
+    for (let next = 0; next < spots.length; next += 1) {
+      const [x, y] = [spots[next] % width, Math.floor(spots[next] / width)];
+      for (const [u, v] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+        const at = v * width + u;
+        if (u < 0 || v < 0 || u >= width || v >= height || seen[at] || sprite.pixels[at] < 0) continue;
+        seen[at] = 1;
+        spots.push(at);
+      }
+    }
+    if (spots.length < 30) for (const at of spots) sprite.set(at % width, Math.floor(at / width), null);
+  }
+  return sprite;
+}
+
 /** The house without the shed and the bench. Behind the door, the dark room shows. */
 function open(indoors) {
   const sprite = whole();
@@ -52,13 +73,13 @@ function open(indoors) {
   for (let y = BENCH[1]; y < BENCH[1] + BENCH[3]; y += 1) for (let x = BENCH[0]; x < BENCH[0] + BENCH[2]; x += 1) if (onBench(x, y)) sprite.set(x, y, null);
   const [left, top, wide, high] = LEAF;
   sprite.rect(left, top, wide, high, (x, y, u, v) => shaded(indoors.get(x, y) ?? ramps.beam[1], clamp(0.3 + v * 0.45 - (u < 0.05 ? 0.15 : 0))));
-  return sprite;
+  return tidy(sprite);
 }
 
 function shed() {
   const sprite = whole();
   copy(outside, sprite, [SHED.left, SHED.top, width - SHED.left, height - SHED.top]);
-  return sprite;
+  return tidy(sprite);
 }
 
 function bench() {
@@ -134,7 +155,7 @@ saveGroup('stone', [
   { name: 'stone-room', sprite: rooms2, foot: FOOT },
   { name: 'stone-front', sprite: front(), foot: FOOT },
   { name: 'stone-shed', sprite: shed(), foot: SHED.foot },
-  { name: 'stone-door', frames: door(), foot: [FOOT[0] - LEAF[0], LEAF[3]], rate: 14 },
+  { name: 'stone-door', frames: door(), foot: [FOOT[0] - LEAF[0], FOOT[1] - LEAF[1]], rate: 14 },
   { name: 'stone-fire', frames: fire(), foot: [Math.round(FIRE[2] / 2), FIRE[3]], rate: 7 },
   { name: 'stone-lid', sprite: lid(), foot: [27, 70] },
   { name: 'stone-bench', sprite: bench(), foot: [29, 125], solid: [[-24, -74, 50, 72]], shadow: [[4, -6, 26, 10]] },

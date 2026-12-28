@@ -174,7 +174,12 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .zoom-button.in { right: -6px; }
 .zoom-button:hover:enabled { filter: brightness(1.15); }
 .zoom-button:disabled { color: #8d7358; opacity: 1; }
-@media (max-width: 620px), (pointer: coarse) { .zoom-button.out { left: -14px; } .zoom-button.in { right: -10px; } }
+/* On a phone, the ring is too small for them: they stand beside it. */
+@media (max-width: 620px), (pointer: coarse) {
+  .world-map { padding-left: 46px; }
+  .zoom-button.in { top: 12px; right: auto; bottom: auto; left: 0; }
+  .zoom-button.out { top: 60px; bottom: auto; left: 0; }
+}
 .world-status { display: flex; align-items: center; gap: 10px; pointer-events: auto; }
 /* The small map: the whole map with the player on it */
 /* The round map: --size is the ring, --rim how far from the middle a mark can go. The ring is drawn above the picture. */
@@ -424,7 +429,8 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .guide .with-touch { display: block; }
   .world kbd { display: none; }
   .world-actions { right: max(18px, env(safe-area-inset-right)); bottom: 128px; left: auto; flex-direction: column; align-items: flex-end; transform: none; }
-  .world-message { top: 132px; }
+  /* In the middle, and never as far as the small map with its zoom buttons. */
+  .world-message { top: 132px; max-width: calc(100% - 400px); }
   .catch { align-items: center; padding-bottom: 32vh; }
   .catch-help .with-keys { display: none; }
   .catch-help .with-touch { display: inline; }
@@ -484,7 +490,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .world-corner { flex-direction: column; align-items: flex-end; }
   .mini-map { --size: 128px; --rim: 51px; }
   .mini-map::after { background-image: url("../assets/ui/panels/ring-small.png"); }
-  .world .world-message, .world .world-note { top: 246px; bottom: auto; }
+  .world .world-message, .world .world-note { top: 246px; bottom: auto; max-width: calc(100% - 28px); }
   .hot-bar { --slot: 64px; }
   .slot-grid { --slot: clamp(40px, calc((100vw - 100px) / 5), 60px); }
   .slot-grid.bag, .chest-sides .slot-grid.bag { --slot: clamp(36px, calc((100vw - 106px) / 6), 60px); --columns: 6; }

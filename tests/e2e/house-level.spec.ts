@@ -29,16 +29,16 @@ test.beforeEach(async ({ page }) => {
   await openGame(page);
 });
 
-test('on the wide plot everything can be reached on foot, the gardens are the same, and nobody gets behind the house', () => {
+test('on the wide plot everything can be reached on foot, the gardens are the same, and the walls of the house are closed', () => {
   const closed = (x: number, y: number) => closedAreas(wide, 1).some(({ box }) => isInside(box, x, y));
   const open = reach(wide, closed);
   for (const { kind, tier, box: [left, top, width, height] } of wide.actions) {
     const spots = [0.2, 0.5, 0.8].flatMap((u) => [0.2, 0.5, 0.8].map((v) => open((left + width * u) / CELL, (top + height * v) / CELL)));
     expect(spots.some(Boolean), `${kind} ${tier ?? ''}`).toBe(true);
   }
-  const places: Record<string, [number, number]> = { jetty: [58, 26.6], gate: [44, 36], village: [44, 47.2], 'road to the city': [65.6, 38], kitchen: [41, 11], bedroom: [46, 7.9], 'right of the house': [54, 14], 'left of the house': [34, 14] };
+  const places: Record<string, [number, number]> = { jetty: [58, 28.6], gate: [44, 38], village: [44, 49.2], 'road to the city': [65.6, 40], kitchen: [41, 13], bedroom: [46, 9.9], 'right of the house': [54, 16], 'left of the house': [34, 16] };
   for (const [name, [x, y]] of Object.entries(places)) expect(open(x, y), name).toBe(true);
-  for (const [name, [x, y]] of Object.entries({ pond: [60.6, 30], 'behind the house': [44, 1.6], 'behind the barrier': [72, 38] })) expect(open(x, y), name).toBe(false);
+  for (const [name, [x, y]] of Object.entries({ pond: [60.6, 32], 'in the wall at the back': [44, 6.5], 'behind the barrier': [72, 40] })) expect(open(x, y), name).toBe(false);
   const arrive = wide.arrivals.village!;
   expect(isSolid(wide, ...arrive, PLAYER_FOOT) || wide.exits.some(({ box }) => isInside(box, ...arrive))).toBe(false);
   expect(wide.actions.some(({ kind }) => kind === 'house'), 'the sign that sells the house').toBe(false);
@@ -91,6 +91,21 @@ test('without the coins the house stays as it is, and there is one chest', async
   await page.getByRole('button', { name: 'Baca papan' }).click();
   await expect(page.getByRole('button', { name: 'Upgrade rumah' })).toBeDisabled();
   await expect(page.getByText('kurang 1 lagi.')).toBeVisible();
+});
+
+test('while the line is out, the key for the sign does nothing', async ({ page }) => {
+  await enterWith(page, owner({ coins: 10_400, bar: [{ id: 'rod-steel', count: 1 }], hand: 0 }));
+  await hold(page, 'ArrowDown', ({ y }) => y > 19 * CELL);
+  await hold(page, 'ArrowRight', ({ x }) => x > 44.6 * CELL);
+  await expect(page.getByRole('button', { name: 'Baca papan' })).toBeVisible();
+  const world = page.locator('.world-host');
+  const { x, y } = await player(page);
+  const { width, height } = (await world.boundingBox())!;
+  // Into the pond, below on the right.
+  await world.click({ position: { x: width / 2 + 48 * CELL - x, y: height / 2 + 50 + 25.4 * CELL - y } });
+  await expect(world).toHaveAttribute('data-fishing', /casting|waiting/);
+  await page.keyboard.press('KeyE');
+  await expect(page.getByRole('dialog', { name: 'Rumah Batu' })).toBeHidden();
 });
 
 test('the road leads from the wide plot to the village and back', async ({ page }) => {

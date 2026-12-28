@@ -66,6 +66,8 @@ export interface WorldAction {
 export interface HouseSite {
   /** The first part of the names of its sprites. */
   look: string;
+  /** The rooms are larger than the roof, so they only show while that is see-through. */
+  wideRooms: boolean;
   /** The foot of the house. */
   x: number;
   y: number;

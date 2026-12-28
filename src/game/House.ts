@@ -11,7 +11,7 @@ const LEAVES = 110;
 export class House {
   private isOpen: boolean;
   private indoors: boolean;
-  /** The rooms, seen from above. They may be larger than the roof, so they only show while that is see-through. */
+  /** The rooms, seen from above. */
   readonly room: Phaser.GameObjects.Sprite;
   private readonly roof: Phaser.GameObjects.Sprite;
   private readonly door: Phaser.GameObjects.Sprite;
@@ -85,6 +85,6 @@ export class House {
     const goal = this.indoors ? 0 : 1;
     const alpha = Math.abs(goal - this.roof.alpha) < 0.02 ? goal : this.roof.alpha + (goal - this.roof.alpha) * part;
     for (const image of this.fading) image.setAlpha(alpha);
-    this.room.setVisible(alpha < 1).setAlpha(Math.min(1, (1 - alpha) * 2));
+    if (this.site.wideRooms) this.room.setVisible(alpha < 1).setAlpha(Math.min(1, (1 - alpha) * 2));
   }
 }
