@@ -3,10 +3,12 @@ import cabin from '../../assets/world/cabin.json';
 import cottage from '../../assets/world/cottage.json';
 import farm from '../../assets/world/farm.json';
 import garden from '../../assets/world/garden.json';
-import map from '../../assets/world/map.json';
 import plants from '../../assets/world/plants.json';
+import plot from '../../assets/world/plot.json';
 import river from '../../assets/world/river.json';
 import trees from '../../assets/world/trees.json';
+import village from '../../assets/world/village.json';
+import type { Direction } from '../types/character';
 
 const pictureUrls = import.meta.glob('../../assets/world/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
@@ -30,12 +32,29 @@ export interface WorldSprite {
   hub?: Point;
 }
 
+export type MapName = 'plot' | 'village';
+
+/** A part of the player's land that opens with the level of the plot. */
+export interface LandArea {
+  box: Box;
+  level: number;
+  /** The message for a player who stands in front of it while it is closed. */
+  text: string;
+  /** What grows there until it opens. */
+  cover: [string, number, number][];
+}
+
 export interface WorldMap {
   width: number;
   height: number;
   start: Point;
   /** x is its middle, top its back edge. It is higher in the middle than at its ends. */
-  bridge: { x: number; top: number; length: number; depth: number; rise: number };
+  bridge: { x: number; top: number; length: number; depth: number; rise: number } | null;
+  /** Walking into a box leads to a spot on another map. */
+  exits: { box: Box; to: MapName; arrive: Point; facing: Direction }[];
+  /** Messages that show while the player is in a box. */
+  notices: { box: Box; text: string }[];
+  areas: LandArea[];
   /** Width of the squares in solid. */
   step: number;
   /** Name of a sprite and the spot where it stands, from the top of the map to the bottom. */
@@ -49,7 +68,7 @@ export interface WorldMap {
   solid: string[];
 }
 
-export const worldMap = map as unknown as WorldMap;
+export const worldMaps = { plot, village } as unknown as Record<MapName, WorldMap>;
 /** The sprites in every picture file of assets/world. */
 export const spriteGroups = { trees, plants, cabin, cottage, farm, garden, river, animals } as unknown as Record<string, Record<string, WorldSprite>>;
 

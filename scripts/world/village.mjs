@@ -2,7 +2,8 @@
 export const CELL = 48;
 export const [COLUMNS, ROWS] = [64, 48];
 
-export const river = { points: [[15.2, -2], [14.2, 4], [11, 10], [8.7, 17], [8.9, 24], [9.4, 28.5], [10.5, 34], [9.2, 41], [7.4, 50]], width: 4.5 };
+/** The river. */
+export const water = [{ points: [[15.2, -2], [14.2, 4], [11, 10], [8.7, 17], [8.9, 24], [9.4, 28.5], [10.5, 34], [9.2, 41], [7.4, 50]], width: 4.5 }];
 /** The bridge starts and ends on land. y is its middle. */
 export const bridge = { x: 9.4, y: 28.6 };
 
@@ -22,7 +23,7 @@ export const paths = [
 
 /** Tilled earth: x, y, width, height. */
 export const fields = [[18.2, 33.5, 5, 8.2], [25.8, 33.5, 5, 8.2], [48.6, 9.7, 4.6, 5.4]];
-const crops = [
+const rows = [
   [18.7, 34.4, 5, ['corn', 'corn', 'tomato', 'tomato', 'cabbage', 'carrot', 'lettuce', 'beet']],
   [26.3, 34.4, 5, ['sunflower', 'wheat', 'wheat', 'wheat', 'pumpkin', 'cabbage', 'carrot', 'pumpkin']],
   [49.1, 10.8, 4, ['wheat', 'wheat', 'wheat', 'wheat', 'wheat']],
@@ -82,13 +83,11 @@ export const butterflies = [
   ['white', 29.6, 20.4], ['yellow', 28.8, 21.6], ['blue', 4.2, 31.6], ['pink', 46.4, 18.8], ['white', 33.4, 17.2], ['yellow', 23, 43.8], ['pink', 38.8, 39.4], ['blue', 20.4, 20.4], ['white', 45.2, 14], ['yellow', 58.8, 20], ['pink', 15.6, 40.4],
 ];
 
-/** The player starts in front of the door of the cabin. */
+/** In front of the door of the cabin. Players start on their plot, this is only used without a known spot. */
 export const start = { x: 24.3, y: 15.9 };
 
 /** Rows of a crop with a plant in every cell. */
-export function plantedCrops() {
-  return crops.flatMap(([left, top, count, kinds]) => kinds.flatMap((kind, row) => Array.from({ length: count }, (_, column) => [`${kind}-${1 + ((row + column) % 2)}`, left + column, top + row])));
-}
+export const crops = rows.flatMap(([left, top, count, kinds]) => kinds.flatMap((kind, row) => Array.from({ length: count }, (_, column) => [`${kind}-${1 + ((row + column) % 2)}`, left + column, top + row])));
 
 /** A fence around a rectangle of cells, with an opening of one cell in its upper side. */
 export function fenceAround(left, top, columns, rows, opening) {
@@ -103,3 +102,16 @@ export function fenceAround(left, top, columns, rows, opening) {
   return pieces;
 }
 export const fences = [...fenceAround(17.5, 32.6, 14, 10, 24.5), ...fenceAround(45.5, 35.5, 15, 9, 54.5)];
+
+/** The forest around the village: left, top, width, height and the distance between the trees. */
+export const woods = [[-0.4, 1.6, 65, 3.4, 2.5], [-0.6, 5, 2.4, 43, 2.5], [62.6, 5, 2.2, 43, 2.5], [-0.4, 48.4, 65, 3.4, 2.3], [2, 5, 4, 6.5, 2.7], [15.6, 5.4, 1.6, 4.4, 2.4], [30, 5, 7, 2, 2.8], [47.8, 4.6, 5, 2.6, 2.8]];
+/** No trees behind the cabin, where they would not be seen. */
+export const treeless = [[18.4, 3.2, 10.2, 10.8]];
+/** How often a small plant is tried at a random spot, and the number of sparkles on the water. */
+export const [scatter, glints] = [1500, 90];
+
+/** The road from the player's plot, made after the village was finished. */
+export const laterPaths = [{ points: [[36.4, -1], [36.5, 6], [36.6, 13], [36.9, 17], [38.2, 20], [39.4, 21.8]], width: 1.4 }];
+/** Walking into the box of an exit leads to a spot on another map. */
+export const exits = [{ box: [34.8, 0, 3.2, 2.7], to: 'plot', arrive: [27, 42.9], facing: 'back' }];
+export const [jetties, walls, notices, areas] = [[], [], [], []];

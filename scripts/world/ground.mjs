@@ -24,7 +24,7 @@ const CLOVER = [['.mm..mm.', 'mllmmllm', 'mlmddmlm', '.d.mm.d.', '..mllm..', '..
 
 /**
  * Paints the ground of the whole map. A ground is { width, height, pixels }, with a place in the palette for every pixel.
- * layout (in world pixels): river, paths and squares: lists of { points, width }, fields: [x, y, width, height],
+ * layout (in world pixels): water and paths: lists of { points, width }, fields: [x, y, width, height],
  * meadows: [x, y, radius x, radius y, colours], and shadows: [x, y, radius x, radius y].
  */
 export function paintGround(width, height, layout, seed) {
@@ -78,7 +78,7 @@ export function paintGround(width, height, layout, seed) {
     }));
   }
 
-  const water = depthOf([layout.river], { rough: 13 });
+  const water = depthOf(layout.water, { rough: 13 });
   const path = depthOf(layout.paths, { rough: 9 });
 
   // Grass, in large soft patches.

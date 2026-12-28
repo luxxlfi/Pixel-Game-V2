@@ -1,4 +1,6 @@
-# The village
+# The world
+
+There are two maps: `plot`, the land of the player with the house and the pond, and `village`. The road out of the gate leads to the village.
 
 Everything in this folder is drawn by the scripts in `scripts/world/`, in the style of the reference pictures. Do not edit the PNG or JSON files by hand: change a script and run it again from the project folder.
 
@@ -12,13 +14,19 @@ Everything in this folder is drawn by the scripts in `scripts/world/`, in the st
 | `garden.mjs` | crops, fences, scarecrows, market stalls, and baskets |
 | `river.mjs` | the bridge, sparkles and ripples on the water, and butterflies |
 | `animals.mjs` | the animals |
-| `map.mjs` | the ground (`ground-0` to `ground-8`) and `map.json`, which lists what stands where |
+| `map.mjs` | for each map the ground (`plot-ground-0` to `plot-ground-8`) and a list of what stands where (`plot.json`) |
 
-- **To move, add, or remove something:** edit `scripts/world/village.mjs`, then run `node scripts/world/map.mjs`. Positions are in cells of 48 pixels, from the top left.
+- **To move, add, or remove something:** edit `scripts/world/plot.mjs` or `scripts/world/village.mjs`, then run `node scripts/world/map.mjs`. Positions are in cells of 48 pixels, from the top left.
 - **To change a picture:** edit its script, run it, for example `node scripts/world/trees.mjs`, and then run `map.mjs`, because the map holds the shadows and the parts of the ground that are blocked.
 
-Sizes follow the character, who is 116 pixels tall in the village at medium height: a third of the size in the creator. Doors are a little higher than that.
+## Levels of the plot
+
+`areas` in `plot.mjs` are the parts of the land that open with a level. Until then they are covered with bushes and nobody can walk there. The current level is `START_LEVEL` in `src/App.tsx`: every player is at level 1 until upgrades are built.
+
+## Sizes and sprites
+
+Sizes follow the character, who is 116 pixels tall in the world at medium height: a third of the size in the creator. Doors are a little higher than that.
 
 Every sprite in a JSON file has a `foot`, the spot in the picture that stands on the map, and `solid`, the parts of the ground that nobody can walk through, measured from that foot.
 
-The walking pictures of the character are not stored here. `src/game/walkFrames.ts` bends the standing pictures from the creator into steps when the player enters the village, so new hair and clothes can walk right away.
+The walking pictures of the character are not stored here. `src/game/walkFrames.ts` bends the standing pictures from the creator into steps when the player enters the world, so new hair and clothes can walk right away.

@@ -1,13 +1,14 @@
 import Phaser from 'phaser';
-import { spriteGroups, worldMap, worldPictureUrl, type WorldSprite } from '../data/world';
+import { spriteGroups, worldMaps, worldPictureUrl, type LandArea, type MapName, type WorldMap, type WorldSprite } from '../data/world';
 import type { CharacterAppearance, Direction } from '../types/character';
 import { CharacterPreviewScene } from './CharacterPreviewScene';
 import { drawPose, shrink, WALK_FRAMES } from './walkFrames';
 import { Animal, type Surroundings } from './Animal';
-import { isSolid, PLAYER_FOOT } from './ground';
+import { closedAreas, isInside, isSolid, PLAYER_FOOT } from './ground';
 
 /** Where the player stands, so that coming back to the world continues there. */
 export interface WorldSpot {
+  map: MapName;
   x: number;
   y: number;
   facing: Direction;
@@ -16,11 +17,17 @@ export interface WorldSpot {
 interface WorldSceneOptions {
   appearance: CharacterAppearance;
   spot: WorldSpot | null;
+  /** The level of the player's plot, which decides how much of its land is open. */
+  plotLevel: number;
   onReady: () => void;
   /** Called while the player walks, and once when it stops. */
   onMove: (spot: WorldSpot, walking: boolean) => void;
+  /** Called with what there is to say about the place where the player is, or null. */
+  onNotice: (text: string | null) => void;
 }
 
+/** The colour behind the world and between two maps, as in WorldScreen. */
+const DARK = [28, 42, 34] as const;
 const DIRECTIONS: Direction[] = ['front', 'right', 'back', 'left'];
 const GROUND_PIECES = 9;
 /** World pixels per second. */
@@ -31,6 +38,10 @@ const HERO_FRAMES = 2 + WALK_FRAMES;
 const [HERO_WIDTH, HERO_HEIGHT, HERO_FEET] = [125, 146, 143];
 /** A thing that is higher than this turns see-through while the player is behind it. */
 const TALL = 130;
+/** Milliseconds in which the screen gets dark on the way to another map, and light again. */
+const FADE = 220;
+/** How close to closed land its message shows. */
+const NEAR = 34;
 const HOUSES = ['cabin', 'cottage', 'barn', 'silo', 'windmill', 'stall-green', 'stall-red'];
 
 interface Thing {
@@ -41,7 +52,7 @@ interface Thing {
   hides: 'box' | 'crown' | null;
 }
 
-/** The village: draws the map, moves the player over it, and lets the animals walk around. */
+/** The world: draws the map the player is on, moves the player over it, and lets the animals walk around. */
 export class WorldScene extends Phaser.Scene {
   private readonly sprites = new Map<string, { group: string; sprite: WorldSprite }>();
   private things: Thing[] = [];
@@ -53,39 +64,60 @@ export class WorldScene extends Phaser.Scene {
   private readonly spot: WorldSpot;
   private wish = { x: 0, y: 0 };
   private walking = false;
+  private map: WorldMap;
+  private closed: LandArea[] = [];
+  private travelling = false;
+  private notice: string | null = null;
   private clock = 0;
 
   constructor(private readonly options: WorldSceneOptions) {
     super({ key: 'WorldScene' });
-    const [x, y] = worldMap.start;
-    this.spot = { ...(options.spot ?? { x, y, facing: 'front' }) };
+    const [x, y] = worldMaps.plot.start;
+    this.spot = { ...(options.spot ?? { map: 'plot', x, y, facing: 'front' }) };
+    this.map = worldMaps[this.spot.map];
     for (const [group, sprites] of Object.entries(spriteGroups)) {
       for (const [name, sprite] of Object.entries(sprites)) this.sprites.set(name, { group, sprite });
     }
   }
 
   preload(): void {
-    for (const group of Object.keys(spriteGroups)) this.load.image(group, worldPictureUrl(group));
-    for (let piece = 0; piece < GROUND_PIECES; piece += 1) this.load.image(`ground-${piece}`, worldPictureUrl(`ground-${piece}`));
+    // Phaser skips the pictures that it already has from an earlier map.
+    const pieces = Array.from({ length: GROUND_PIECES }, (_, piece) => this.groundPiece(piece));
+    for (const name of [...Object.keys(spriteGroups), ...pieces]) if (!this.textures.exists(name)) this.load.image(name, worldPictureUrl(name));
   }
 
   create(): void {
+    const worldMap = this.map;
+    this.closed = closedAreas(worldMap, this.options.plotLevel);
+    this.puffs = [];
+    this.hero = null;
     this.cutFrames();
     for (let piece = 0; piece < GROUND_PIECES; piece += 1) {
-      this.add.image((piece % 3) * (worldMap.width / 3), Math.floor(piece / 3) * (worldMap.height / 3), `ground-${piece}`).setOrigin(0).setDepth(-2);
+      this.add.image((piece % 3) * (worldMap.width / 3), Math.floor(piece / 3) * (worldMap.height / 3), this.groundPiece(piece)).setOrigin(0).setDepth(-2);
     }
     worldMap.floating.forEach(([name, x, y], index) => {
       const image = this.addSprite(name, x, y).setDepth(-1);
       if (image.anims.exists(name)) image.play({ key: name, startFrame: index % 4 });
     });
     this.things = worldMap.things.map(([name, x, y]) => this.addThing(name, x, y));
+    for (const [name, x, y] of this.closed.flatMap(({ cover }) => cover)) {
+      this.things.push(this.addThing(name, x, y));
+      for (const [left, top, radiusX, radiusY] of this.spriteInfo(name).shadow) this.addShadow(radiusX, radiusY).setPosition(x + left, y + top).setDepth(-0.5);
+    }
     this.animals = worldMap.animals.map(([kind, ...area], index) => new Animal(this, kind, area, index));
     this.butterflies = worldMap.butterflies.map(([color, x, y], index) => ({ image: this.addSprite(`butterfly-${color}`, x, y).play({ key: `butterfly-${color}`, startFrame: index % 4 }), x, y, phase: index * 1.7 }));
     this.cameras.main.setBounds(0, 0, worldMap.width, worldMap.height);
+    this.cameras.main.fadeIn(FADE, ...DARK);
     this.scale.on(Phaser.Scale.Events.RESIZE, this.fitView, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, this.fitView, this));
     this.fitView();
     this.lookAtPlayer();
 
+    this.travelling = false;
+    if (this.textures.exists('player')) {
+      this.placePlayer();
+      return;
+    }
     // The character is dressed on the stage of the creator, which stays invisible here.
     const stage = this.scene.get('CharacterPreviewScene') as CharacterPreviewScene;
     stage.setAppearance(this.options.appearance);
@@ -107,16 +139,21 @@ export class WorldScene extends Phaser.Scene {
     // After a pause, for example in another browser tab, nothing may jump.
     const seconds = Math.min(delta, 50) / 1000;
     this.clock += seconds;
-    if (this.hero) this.movePlayer(this.hero, seconds);
-    const surroundings: Surroundings = { player: this.hero ? this.spot : null, isSolid: (x, y) => isSolid(worldMap, x, y, ANIMAL_FOOT) };
+    if (this.hero && !this.travelling) this.movePlayer(this.hero, seconds);
+    const surroundings: Surroundings = { player: this.hero ? this.spot : null, isSolid: (x, y) => isSolid(this.map, x, y, ANIMAL_FOOT) };
     for (const animal of this.animals) animal.update(seconds, surroundings);
     this.moveAir(seconds);
     this.lookAtPlayer();
     this.fadeAndCull(seconds);
   }
 
-  /** Tells Phaser where every sprite is in its picture file, and makes the animations. */
+  private groundPiece(piece: number): string {
+    return `${this.spot.map}-ground-${piece}`;
+  }
+
+  /** Tells Phaser where every sprite is in its picture file, and makes the animations. Once is enough for all maps. */
   private cutFrames(): void {
+    if (this.anims.exists('smoke')) return;
     for (const [name, { group, sprite }] of this.sprites) {
       sprite.frames.forEach(([x, y, width, height], index) => this.textures.get(group).add(`${name}-${index}`, 0, x, y, width, height));
       if (sprite.frames.length === 1) continue;
@@ -181,6 +218,10 @@ export class WorldScene extends Phaser.Scene {
       this.anims.create({ key: `walk-${direction}`, frames: frames(Array.from({ length: WALK_FRAMES }, (_, step) => step + 2)), frameRate: 16, repeat: -1 });
     });
     sheet.refresh();
+    this.placePlayer();
+  }
+
+  private placePlayer(): void {
     this.heroShadow = this.addShadow(24, 8);
     this.hero = this.add.sprite(this.spot.x, this.spot.y, 'player', `${this.spot.facing}-0`).setDisplayOrigin(Math.floor(HERO_WIDTH / 2), HERO_FEET);
     this.movePlayer(this.hero, 0);
@@ -206,12 +247,38 @@ export class WorldScene extends Phaser.Scene {
     this.heroShadow?.setPosition(x + 4, y - 2).setDepth(spot.y - 0.1);
     if (walking || this.walking || seconds === 0 || spot.facing !== before.facing) this.options.onMove(spot, walking);
     this.walking = walking;
+    this.lookAround();
+  }
+
+  /** Whether the player has reached another map, or something there is to say about. */
+  private lookAround(): void {
+    const { x, y } = this.spot;
+    const exit = this.map.exits.find(({ box }) => isInside(box, x, y));
+    if (exit) {
+      this.travel(exit);
+      return;
+    }
+    const closed = this.closed.find(({ box: [left, top, width, height] }) => isInside([left - NEAR, top - NEAR, width + NEAR * 2, height + NEAR * 2], x, y));
+    const text = closed?.text ?? this.map.notices.find(({ box }) => isInside(box, x, y))?.text ?? null;
+    if (text !== this.notice) this.options.onNotice(text);
+    this.notice = text;
+  }
+
+  private travel({ to, arrive: [x, y], facing }: WorldMap['exits'][number]): void {
+    this.travelling = true;
+    this.cameras.main.fadeOut(FADE, ...DARK);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      Object.assign(this.spot, { map: to, x, y, facing });
+      this.map = worldMaps[to];
+      this.scene.restart();
+    });
   }
 
   /** Moves the player, sliding along walls and slipping around their corners. */
   private step(dx: number, dy: number): void {
     const { spot } = this;
-    const free = (x: number, y: number) => !isSolid(worldMap, x, y, PLAYER_FOOT) && !this.animals.some((animal) => animal.blocks(spot, x, y, PLAYER_FOOT.halfWidth));
+    const isClosed = (x: number, y: number) => this.closed.some(({ box: [left, top, width, height] }) => isInside([left - PLAYER_FOOT.halfWidth, top, width + PLAYER_FOOT.halfWidth * 2, height + PLAYER_FOOT.depth], x, y));
+    const free = (x: number, y: number) => !isSolid(this.map, x, y, PLAYER_FOOT) && !isClosed(x, y) && !this.animals.some((animal) => animal.blocks(spot, x, y, PLAYER_FOOT.halfWidth));
     const goesX = dx !== 0 && free(spot.x + dx, spot.y);
     if (goesX) spot.x += dx;
     const goesY = dy !== 0 && free(spot.x, spot.y + dy);
@@ -230,7 +297,8 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private heightOfBridge(x: number, y: number): number {
-    const { bridge } = worldMap;
+    const { bridge } = this.map;
+    if (!bridge) return 0;
     const side = Math.abs(x - bridge.x) / (bridge.length / 2);
     return side < 1 && y > bridge.top && y < bridge.top + bridge.depth ? bridge.rise * (1 - side * side) : 0;
   }

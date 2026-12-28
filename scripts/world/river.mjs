@@ -80,6 +80,35 @@ function bridgeFront() {
   return sprite;
 }
 
+/** Boards from the shore into a pond, seen from above. The foot is the middle of its upper edge. */
+const [JETTY_WIDE, JETTY_LONG] = [84, 116];
+function jetty() {
+  const sprite = new Sprite(JETTY_WIDE + 20, JETTY_LONG + 44);
+  const [left, top] = [10, 14];
+  const next = random(31);
+  const grain = noise(32);
+  // The piles below the front edge stand in the water.
+  for (const x of [left + 9, left + JETTY_WIDE - 9]) {
+    sprite.rect(x - 6, top + JETTY_LONG, 12, 20, (px, py, u, v) => tone(wood, 0.5 - u * 0.3 - v * 0.2));
+    sprite.ellipse(x, top + JETTY_LONG + 20, 11, 3.4, '#94cfd6');
+    sprite.ellipse(x, top + JETTY_LONG + 19, 8, 2.4, '#22668a');
+  }
+  for (let y = top; y < top + JETTY_LONG; ) {
+    const tall = Math.min(12 + Math.floor(next() * 4), top + JETTY_LONG - y);
+    const [own, out] = [0.56 + (next() - 0.5) * 0.18, Math.floor(next() * 4)];
+    sprite.rect(left + out, y, JETTY_WIDE - out - Math.floor(next() * 4), tall, (px, py, u, v) => {
+      if (py === y + tall - 1) return wood[1];
+      return tone(wood, own + (py === y ? 0.16 : 0) + (grain(px / 19, py / 2.2) - 0.5) * 0.3);
+    });
+    for (const x of [left + 10, left + JETTY_WIDE - 12]) sprite.rect(x, y + Math.floor(tall / 2) - 1, 2, 2, wood[0]);
+    y += tall;
+  }
+  sprite.rect(left, top + JETTY_LONG, JETTY_WIDE, 6, (px, py, u, v) => tone(wood, 0.4 - v * 0.2));
+  for (const [index, y] of [top + 46, top + JETTY_LONG + 2].entries()) for (const [side, x] of [left + 2, left + JETTY_WIDE - 2].entries()) post(sprite, x, y, 26, 50 + index * 2 + side);
+  sprite.outline(THING_LINE);
+  return sprite;
+}
+
 /** Pictures made of rows of letters, one letter for each colour. */
 function drawn(rows, colors) {
   const sprite = new Sprite(rows[0].length + 2, rows.length + 2);
@@ -113,6 +142,7 @@ saveGroup('river', [
   // The deck belongs to the ground: it is sorted by its back edge, the railing in front by its front edge.
   { name: 'bridge', sprite: bridgeDeck(), foot: [WIDTH / 2, TOP], length: LENGTH, depth: DEPTH, rise: RISE },
   { name: 'bridge-front', sprite: bridgeFront(), foot: [WIDTH / 2, RAIL + RISE + 20] },
+  { name: 'jetty', sprite: jetty(), foot: [JETTY_WIDE / 2 + 10, 14], deck: [JETTY_WIDE, JETTY_LONG] },
   { name: 'glint', frames: glint, foot: [5, 3], rate: 5 },
   { name: 'ripple', frames: ripple, foot: [10, 3], rate: 3 },
   { name: 'butterfly-white', frames: butterfly(ramps.cream[5], ramps.cream[2]), foot: [6, 5], rate: 9 },

@@ -4,7 +4,10 @@ import { CharacterCreator } from './components/CharacterCreator';
 import { useCharacterCreator } from './hooks/useCharacterCreator';
 import type { WorldSpot } from './game/WorldScene';
 
-// The village is only loaded when the player goes there.
+/** Every plot starts with the house and the pond. Upgrades will raise its level. */
+const START_LEVEL = 1;
+
+// The world is only loaded when the player goes there.
 const WorldScreen = lazy(() => import('./components/WorldScreen'));
 
 export default function App() {
@@ -19,10 +22,11 @@ export default function App() {
       else if (clickedOn.current !== creator.screen) event.stopPropagation();
     }}>
       {creator.screen === 'world' ? (
-        <Suspense fallback={<p className="world-note" role="status">Memuat desa…</p>}>
+        <Suspense fallback={<p className="world-note" role="status">Memuat…</p>}>
           <WorldScreen
             appearance={creator.appearance}
             spot={spot.current}
+            plotLevel={START_LEVEL}
             onSpotChange={(place) => { spot.current = place; }}
             onBack={creator.leaveWorld}
           />

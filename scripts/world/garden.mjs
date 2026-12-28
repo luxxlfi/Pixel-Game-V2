@@ -1093,6 +1093,21 @@ function wateringCan() {
   return sprite;
 }
 
+/** Two striped boards on posts, with a lamp on each post, to close a road. */
+function roadBarrier() {
+  const sprite = new Sprite(116, 88);
+  const [white, red] = [ramps.cream, ramps.red];
+  for (const x of [20, 96]) {
+    piece(sprite, THING_LINE, (part) => part.rect(x - 14, 78, 28, 6, (px, py, u, v) => tone(ramps.beam, 0.7 - v * 0.4 - u * 0.2)));
+    piece(sprite, THING_LINE, (part) => part.rect(x - 4, 18, 8, 62, (px, py, u) => tone(ramps.beam, 0.86 - u * 0.5)));
+    piece(sprite, THING_LINE, (part) => part.ellipse(x, 12, 6, 6.5, (px, py, u, v) => ramps.yellow[hypot(u + 0.35, v + 0.35) < 0.45 ? 5 : u + v > 0.6 ? 2 : 4]));
+  }
+  for (const y of [27, 51]) {
+    piece(sprite, THING_LINE, (part) => part.rect(5, y, 106, 15, (px, py, u, v) => (((px + py) / 13) % 2 < 1 ? red : white)[v < 0.15 ? 5 : v > 0.8 ? 2 : py % 5 ? 4 : 3]));
+  }
+  return sprite;
+}
+
 // ---------------------------------------------------------------- the list
 
 /** Something that stands on the ground with its foot at the bottom of its picture. */
@@ -1134,5 +1149,6 @@ saveGroup('garden', [
   thing('basket-vegetables', vegetableBasket(), [[-28, -14, 56, 15]], [[4, -3, 32, 8]]),
   thing('basket-fruit', fruitBasket(), [[-24, -12, 48, 13]], [[4, -3, 28, 7]]),
   thing('basket-empty', emptyBasket(), [[-21, -11, 42, 12]], [[4, -3, 25, 7]]),
+  thing('road-barrier', roadBarrier(), [[-54, -12, 108, 13]], [[5, -3, 56, 8]]),
   thing('watering-can', wateringCan(), [[-12, -8, 24, 9]], [[4, -2, 20, 5]]),
 ]);

@@ -1,5 +1,12 @@
 import type { WorldMap } from '../data/world';
 
+type Box = [number, number, number, number];
+
+/** The parts of the land that are still closed on a plot of this level. */
+export const closedAreas = ({ areas }: Pick<WorldMap, 'areas'>, level: number) => areas.filter((area) => area.level > level);
+
+export const isInside = ([left, top, width, height]: Box, x: number, y: number) => x > left && x < left + width && y > top && y < top + height;
+
 /** The part of the ground that the player takes up. Its spot is the middle of the front edge. */
 export const PLAYER_FOOT = { halfWidth: 13, depth: 10 };
 

@@ -16,16 +16,18 @@ interface WorldScreenProps {
   /** Where the player was when it left the world, or null for the first visit. */
   spot: WorldSpot | null;
   onSpotChange: (spot: WorldSpot) => void;
+  plotLevel: number;
   onBack: () => void;
 }
 
-export default function WorldScreen({ appearance, spot, onSpotChange, onBack }: WorldScreenProps) {
+export default function WorldScreen({ appearance, spot, plotLevel, onSpotChange, onBack }: WorldScreenProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<WorldScene | null>(null);
   // The world is built once, with what it is given at that moment.
-  const entry = useRef({ appearance, spot, onSpotChange });
+  const entry = useRef({ appearance, spot, plotLevel, onSpotChange });
   const [ready, setReady] = useState(false);
   const [walked, setWalked] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -33,12 +35,13 @@ export default function WorldScreen({ appearance, spot, onSpotChange, onBack }: 
     const scene = new WorldScene({
       appearance: entry.current.appearance,
       spot: entry.current.spot,
+      plotLevel: entry.current.plotLevel,
+      onNotice: setNotice,
       onReady: () => setReady(true),
       onMove: (place, walking) => {
-        Object.assign(host.dataset, { x: String(Math.round(place.x)), y: String(Math.round(place.y)), facing: place.facing, walking: String(walking) });
-        if (!walking) return;
-        setWalked(true);
+        Object.assign(host.dataset, { map: place.map, x: String(Math.round(place.x)), y: String(Math.round(place.y)), facing: place.facing, walking: String(walking) });
         entry.current.onSpotChange({ ...place });
+        if (walking) setWalked(true);
       },
     });
     sceneRef.current = scene;
@@ -48,7 +51,7 @@ export default function WorldScreen({ appearance, spot, onSpotChange, onBack }: 
       type: Phaser.CANVAS,
       ...size(),
       parent: host,
-      backgroundColor: '#3f6b3a',
+      backgroundColor: '#1c2a22',
       pixelArt: true,
       antialias: false,
       banner: false,
@@ -103,9 +106,9 @@ export default function WorldScreen({ appearance, spot, onSpotChange, onBack }: 
     <section className="world" aria-label="Dunia">
       <div className="world-host" ref={hostRef} data-ready={ready} />
       <button type="button" className="button wood world-back" onClick={onBack}><PixelIcon name="back" />Kembali</button>
-      {!(ready && walked) && (
+      {(!ready || !walked || notice) && (
         <p className="world-note" role="status">
-          {ready ? <><span className="with-keys">Jalan pakai tombol panah atau WASD.</span><span className="with-touch">Tahan tombol panah buat jalan.</span></> : 'Memuat desa…'}
+          {notice && walked ? notice : ready ? <><span className="with-keys">Jalan pakai tombol panah atau WASD.</span><span className="with-touch">Tahan tombol panah buat jalan.</span></> : 'Memuat…'}
         </p>
       )}
       {ready && <WalkPad onWalk={(x, y) => sceneRef.current?.walk(x, y)} />}
