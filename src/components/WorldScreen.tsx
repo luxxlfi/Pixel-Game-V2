@@ -1,4 +1,4 @@
-import { lazy, type PointerEvent, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, type PointerEvent, Suspense, useEffect, useLayoutEffect, useRef, useState, type WheelEvent } from 'react';
 import Phaser from 'phaser';
 import bagUrl from '../../assets/ui/panels/bag.png';
 import coinUrl from '../../assets/ui/panels/coin.png';
@@ -15,6 +15,7 @@ import { useSorting } from '../hooks/useSorting';
 import type { EffectName } from '../audio/effects';
 import { playSound } from '../audio/sound';
 import type { Progress } from '../storage/progressStorage';
+import { loadZoom, saveZoom, ZOOMS } from '../storage/zoomStorage';
 import type { CharacterAppearance } from '../types/character';
 import { BagPanel } from './BagPanel';
 import { ChestPanel } from './ChestPanel';
@@ -45,6 +46,11 @@ const MESSAGE = 3600;
 
 /** Milliseconds in which the second press has to come that pulls out a plant. */
 const SURE = 3000;
+
+/** How far a wheel has to turn for one step of the zoom: a notch of a mouse. Touchpads send many small turns. */
+const NOTCH = 90;
+/** Milliseconds after which a wheel starts again. */
+const WHEEL_PAUSE = 250;
 
 const WORK_SOUNDS: Record<Work, EffectName> = { till: 'dig', plant: 'plant', water: 'water', harvest: 'catch' };
 
@@ -84,6 +90,11 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
   /** The bed whose plant goes out with the next press. */
   const [pulling, setPulling] = useState<string | null>(null);
   const [miniature, setMiniature] = useState<{ map: MapName; picture: string } | null>(null);
+  const [zoom, setZoom] = useState(loadZoom);
+  /** For the world, which is only built once. */
+  const zoomRef = useRef(zoom);
+  const fitRef = useRef(() => {});
+  const wheel = useRef({ turned: 0, at: 0 });
   const miniMapRef = useRef<HTMLElement>(null);
   /** Where the player is right now. */
   const placeRef = useRef({ x: 0, y: 0 });
@@ -245,8 +256,18 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
     if (!covered) use(index);
     else if (sortingOpen && sorting.chosen) sorting.press({ place: 'bar', index });
   };
-  const keys = useRef({ act, remove, pressNumber, openBag, closePanel, escape, covered, panel });
-  keys.current = { act, remove, pressNumber, openBag, closePanel, escape, covered, panel };
+  /** Makes the world larger with 1, and smaller with -1. */
+  const zoomBy = (steps: number) => setZoom((step) => Math.max(0, Math.min(ZOOMS.length - 1, step + steps)));
+  const turnWheel = ({ deltaY, deltaMode, ctrlKey, timeStamp }: WheelEvent) => {
+    // With Ctrl the browser enlarges the page.
+    if (ctrlKey || covered) return;
+    const { turned, at } = wheel.current;
+    const sum = (timeStamp - at > WHEEL_PAUSE || turned * deltaY < 0 ? 0 : turned) + deltaY * (deltaMode === 0 ? 1 : NOTCH / 3);
+    wheel.current = { turned: Math.abs(sum) < NOTCH ? sum : 0, at: timeStamp };
+    if (Math.abs(sum) >= NOTCH) zoomBy(sum < 0 ? 1 : -1);
+  };
+  const keys = useRef({ act, remove, pressNumber, openBag, closePanel, escape, zoomBy, covered, panel });
+  keys.current = { act, remove, pressNumber, openBag, closePanel, escape, zoomBy, covered, panel };
 
   useEffect(() => {
     const host = hostRef.current;
@@ -279,11 +300,12 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
       },
     });
     sceneRef.current = scene;
-    // The canvas has as many pixels as the screen, also where the browser enlarges pages.
-    const size = () => ({ width: Math.max(1, Math.round(host.clientWidth * window.devicePixelRatio)), height: Math.max(1, Math.round(host.clientHeight * window.devicePixelRatio)) });
+    // In the pixels of the screen, also where the browser enlarges pages.
+    const fit = () => scene.setView(Math.max(1, Math.round(host.clientWidth * window.devicePixelRatio)), Math.max(1, Math.round(host.clientHeight * window.devicePixelRatio)), ZOOMS[zoomRef.current]);
+    fitRef.current = fit;
+    fit();
     const game = new Phaser.Game({
       type: Phaser.CANVAS,
-      ...size(),
       parent: host,
       backgroundColor: '#1c2a22',
       pixelArt: true,
@@ -294,10 +316,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
       input: { mouse: false, touch: false, keyboard: false, gamepad: false },
       scene: [scene, new CharacterPreviewScene()],
     });
-    const observer = new ResizeObserver(() => {
-      const { width, height } = size();
-      if (game.isBooted && (width !== game.scale.width || height !== game.scale.height)) game.scale.resize(width, height);
-    });
+    const observer = new ResizeObserver(fit);
     observer.observe(host);
     return () => {
       sceneRef.current = null;
@@ -305,6 +324,12 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
       game.destroy(true);
     };
   }, []);
+
+  useEffect(() => {
+    zoomRef.current = zoom;
+    fitRef.current();
+    saveZoom(zoom);
+  }, [zoom]);
 
   const full = !canCarryAnyFish(progress);
   useEffect(() => sceneRef.current?.setGear({ holding, onRack: rack.map((stack) => (stack && isRod(stack.id) ? stack.id : null)), axeAtHome, full, farm, hasRoom: canHarvest(progress) }), [holding, rack, axeAtHome, full, farm, progress]);
@@ -319,7 +344,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
     };
     const press = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
-      const { act, remove, pressNumber, openBag, closePanel, escape, covered, panel } = keys.current;
+      const { act, remove, pressNumber, openBag, closePanel, escape, zoomBy, covered, panel } = keys.current;
       if (event.code === 'Escape' && !event.repeat) escape();
       else if (event.code === 'KeyI' && panel && !event.repeat) closePanel();
       else if (event.code === 'KeyI' && !covered && !event.repeat) openBag();
@@ -328,6 +353,8 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
       if (covered) return;
       if (event.code === 'KeyE' && !event.repeat) act();
       if (event.code === 'KeyQ' && !event.repeat) remove();
+      if (event.key === '+' || event.key === '=') zoomBy(1);
+      if (event.key === '-' || event.key === '_') zoomBy(-1);
       if (!KEYS[event.code]) return;
       event.preventDefault();
       held.add(event.code);
@@ -374,11 +401,15 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
 
   return (
     <section className="world" aria-label="Dunia">
-      <div className="world-host" ref={hostRef} data-ready={ready} onPointerDown={tapWorld} />
+      <div className="world-host" ref={hostRef} data-ready={ready} data-zoom={ZOOMS[zoom]} onPointerDown={tapWorld} onWheel={turnWheel} />
       <button type="button" className="menu-button" aria-label="Menu" title="Menu (Esc)" aria-expanded={panel === 'menu'} aria-controls="world-menu" onClick={() => openPanel('menu')}><PixelIcon name="menu" /></button>
       {ready && (
         <div className="world-corner">
-          {miniature && <MiniMap {...miniature} ref={miniMapRef} />}
+          <div className="world-map">
+            {miniature && <MiniMap {...miniature} ref={miniMapRef} />}
+            <button type="button" className="zoom-button out" aria-label="Zoom out" title="Zoom out (-)" disabled={zoom === 0} onClick={() => zoomBy(-1)}><PixelIcon name="minus" /></button>
+            <button type="button" className="zoom-button in" aria-label="Zoom in" title="Zoom in (+)" disabled={zoom === ZOOMS.length - 1} onClick={() => zoomBy(1)}><PixelIcon name="plus" /></button>
+          </div>
           <div className="world-status">
             <span className="world-coins" aria-label={`Koin: ${progress.coins}`}><img src={coinUrl} alt="" />{progress.coins}</span>
             <button type="button" className="bag-button" aria-label="Tas" title="Tas (I)" onClick={openBag}><img src={bagUrl} alt="" /><kbd>I</kbd></button>

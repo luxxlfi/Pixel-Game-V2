@@ -37,9 +37,10 @@ export function GuidePanel({ about = false, onClose }: { about?: boolean; onClos
           <div><dt><kbd>Q</kbd></dt><dd>Cabut tanaman tier 2 dan 3, tebang pohon tier 3</dd></div>
           <div><dt><kbd>I</kbd></dt><dd>Buka tas</dd></div>
           <div><dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Pegang barang di bar bawah</dd></div>
+          <div><dt><kbd>+</kbd><kbd>-</kbd></dt><dd>Zoom in dan zoom out, bisa juga pakai roda mouse</dd></div>
           <div><dt><kbd>Esc</kbd></dt><dd>Buka menu, atau tutup jendela</dd></div>
         </dl>
-        <p className="with-touch">Jalan pakai tombol panah di kiri bawah. Tombol lain muncul sendiri kalau kamu dekat pintu, rak, serigala, toko, pandai besi, atau di kebun.</p>
+        <p className="with-touch">Jalan pakai tombol panah di kiri bawah. Tombol lain muncul sendiri kalau kamu dekat pintu, rak, serigala, toko, pandai besi, atau di kebun. Zoom pakai tombol + dan - di peta kecil.</p>
         {about && <p className="guide-version">Versi {version}</p>}
       </div>
     </WorldPanel>

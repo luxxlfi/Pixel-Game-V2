@@ -206,3 +206,32 @@ test('there is no touch pad on a computer', async ({ page }) => {
   await enterWorld(page);
   await expect(page.getByRole('group', { name: 'Tombol jalan' })).toBeHidden();
 });
+
+test('the player can zoom out twice and zoom in again, and finds the same view later', async ({ page }) => {
+  await enterWorld(page);
+  const host = page.locator('.world-host');
+  const [out, closer] = [button(page, 'Zoom out'), button(page, 'Zoom in')];
+  /** How many world pixels fit next to each other on the screen, compared with the usual view. */
+  const canvasWidth = () => host.locator('canvas').evaluate((canvas) => (canvas as HTMLCanvasElement).width);
+  const usual = await canvasWidth();
+  await expect(host).toHaveAttribute('data-zoom', '1');
+  await page.keyboard.press('-');
+  await expect(host).toHaveAttribute('data-zoom', '0.8');
+  expect(await canvasWidth()).toBe(Math.round(usual / 0.8));
+  await page.mouse.move(400, 400);
+  await page.mouse.wheel(0, 100);
+  await expect(host).toHaveAttribute('data-zoom', '0.64');
+  expect(await canvasWidth()).toBe(Math.round(usual / 0.64));
+  await expect(out).toBeDisabled();
+  await reopenGame(page);
+  await enterWorld(page);
+  await expect(host).toHaveAttribute('data-zoom', '0.64');
+  for (const zoom of ['0.8', '1', '1.25', '1.6']) {
+    await closer.click();
+    await expect(host).toHaveAttribute('data-zoom', zoom);
+  }
+  await expect(closer).toBeDisabled();
+  await page.mouse.move(400, 400);
+  await page.mouse.wheel(0, 100);
+  await expect(host).toHaveAttribute('data-zoom', '1.25');
+});

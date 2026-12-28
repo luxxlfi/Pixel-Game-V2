@@ -89,6 +89,8 @@ const FADE = 220;
 const NEAR = 34;
 /** The pictures of a fish: one for every direction in which it can swim. */
 const FISH_TURNS = 16;
+/** The canvas gets at most about this many pixels when the picture has to be made smaller or larger. */
+const MOST_PIXELS = 6.5e6;
 const HOUSES = ['cabin', 'smithy', 'shop', 'barn', 'silo', 'windmill', 'stall-green', 'stall-red'];
 
 export interface Thing {
@@ -134,6 +136,8 @@ export class WorldScene extends Phaser.Scene {
   private wolf: Wolf | null = null;
   private action: WorldAction | FarmAction | null = null;
   private stretch = 1;
+  /** The pixels of the screen, and how large the player wants to see the world: 1 is the usual size. */
+  private view = { width: 1, height: 1, zoom: 1 };
 
   constructor(private readonly options: WorldSceneOptions) {
     super({ key: 'WorldScene' });
@@ -193,10 +197,7 @@ export class WorldScene extends Phaser.Scene {
     this.animals = worldMap.animals.map(([kind, ...area], index) => new Animal(this, kind, area, index));
     this.butterflies = worldMap.butterflies.map(([color, x, y], index) => ({ image: this.addSprite(`butterfly-${color}`, x, y).play({ key: `butterfly-${color}`, startFrame: index % 4 }), x, y, phase: index * 1.7 }));
     this.cameras.main.fadeIn(FADE, ...DARK);
-    this.scale.on(Phaser.Scale.Events.RESIZE, this.fitView, this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, this.fitView, this));
     this.fitView();
-    this.lookAtPlayer();
 
     this.travelling = false;
     if (this.textures.exists('player')) {
@@ -218,6 +219,12 @@ export class WorldScene extends Phaser.Scene {
   /** Sets where the player wants to go: -1, 0 or 1 to the right and down. */
   walk(x: number, y: number): void {
     this.wish = { x, y };
+  }
+
+  setView(width: number, height: number, zoom: number): void {
+    this.view = { width, height, zoom };
+    // Before the map is there, create does it.
+    if (this.sys.isActive()) this.fitView();
   }
 
   setGear(gear: Gear): void {
@@ -605,10 +612,22 @@ export class WorldScene extends Phaser.Scene {
     this.splash(x, y);
   }
 
-  /** One world pixel covers a whole number of screen pixels, so that the artwork stays sharp. */
+  /**
+   * One world pixel always covers a whole number of pixels of the canvas, so that nothing tears or flickers. In the usual size
+   * these are the pixels of the screen. In every other size the canvas has more or fewer of them, and the browser fits it to the screen.
+   */
   private fitView(): void {
-    const { width, height } = this.scale;
-    this.cameras.main.setZoom(Math.max(1, Math.round(Math.min(width / 600, height / 900)), Math.round(window.devicePixelRatio * 0.65)));
+    const { width, height, zoom } = this.view;
+    const usual = Math.max(1, Math.round(Math.min(width / 600, height / 900)), Math.round(window.devicePixelRatio * 0.65));
+    // Zooming out ends where the map fills the screen.
+    const scale = Math.max(usual * zoom, Math.min(usual, Math.max(width / this.map.width, height / this.map.height)));
+    let whole = Math.ceil(scale);
+    while (whole > 1 && whole !== scale && width * height * (whole / scale) ** 2 > MOST_PIXELS) whole -= 1;
+    const [wide, high] = [width, height].map((size) => Math.max(1, Math.round((size * whole) / scale)));
+    if (wide !== this.scale.width || high !== this.scale.height) this.scale.resize(wide, high);
+    this.game.canvas.style.imageRendering = whole === scale ? '' : 'auto';
+    this.cameras.main.setZoom(whole);
+    this.lookAtPlayer();
   }
 
   private lookAtPlayer(): void {

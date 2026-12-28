@@ -27,6 +27,8 @@ const icons = {
   basket: ['..XXXXXX..', '.XX....XX.', '.X......X.', 'XXXXXXXXXX', 'XXXXXXXXXX', '.X.XX.XX.X', '.XXXXXXXX.', '.X.XX.XX.X', '.XXXXXXXX.', '..XXXXXX..'],
   hammer: ['..XXXXXXX.', '.XXXXXXXXX', '.XXXXXXXXX', '..XXXXXXX.', '....XX....', '....XX....', '....XX....', '....XX....', '....XX....', '....XX....'],
   down: ['...XXXX...', '...XXXX...', '...XXXX...', '...XXXX...', 'XXXXXXXXXX', '.XXXXXXXX.', '..XXXXXX..', '...XXXX...', '....XX....', '..........'],
+  plus: ['..........', '....XX....', '....XX....', '....XX....', '.XXXXXXXX.', '.XXXXXXXX.', '....XX....', '....XX....', '....XX....', '..........'],
+  minus: ['..........', '..........', '..........', '..........', '.XXXXXXXX.', '.XXXXXXXX.', '..........', '..........', '..........', '..........'],
   full: ['XXXX..XXXX', 'XX......XX', 'X........X', 'X........X', '..........', '..........', 'X........X', 'X........X', 'XX......XX', 'XXXX..XXXX'],
 } as const;
 

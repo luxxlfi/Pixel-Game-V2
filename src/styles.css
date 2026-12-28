@@ -167,6 +167,14 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .walk-arrow.left { transform: translateX(-54px) rotate(-90deg); }
 .world kbd { display: inline-grid; min-width: 24px; height: 24px; padding: 0 5px; border: 2px solid var(--bark); border-radius: 5px; color: var(--ink); background: var(--paper); font: 700 13px "Trebuchet MS", sans-serif; text-shadow: none; place-items: center; }
 .world-corner { position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 12px; pointer-events: none; }
+.world-map { position: relative; pointer-events: auto; }
+/* In the free corners below the ring. */
+.zoom-button { position: absolute; z-index: 4; bottom: 18px; display: grid; width: 40px; height: 40px; padding: 0; border: 8px solid transparent; border-image: url("../assets/ui/panels/dark.png") 4 fill; background: linear-gradient(#3a2417, #3a2417) center / calc(100% + 4px) calc(100% + 4px) no-repeat; color: var(--cream); font-size: 18px; image-rendering: pixelated; place-items: center; }
+.zoom-button.out { left: -6px; }
+.zoom-button.in { right: -6px; }
+.zoom-button:hover:enabled { filter: brightness(1.15); }
+.zoom-button:disabled { color: #8d7358; opacity: 1; }
+@media (max-width: 620px), (pointer: coarse) { .zoom-button.out { left: -14px; } .zoom-button.in { right: -10px; } }
 .world-status { display: flex; align-items: center; gap: 10px; pointer-events: auto; }
 /* The small map: the whole map with the player on it */
 /* The round map: --size is the ring, --rim how far from the middle a mark can go. The ring is drawn above the picture. */
