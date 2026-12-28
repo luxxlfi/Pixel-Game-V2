@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import type { WorldMap } from '../../src/data/world';
 import { isSolid, PLAYER_FOOT } from '../../src/game/ground';
-import { button, openCatalogue, reopenGame } from './characters';
+import { button, reopenGame } from './characters';
 
 /** World pixels in a square of the maps. */
 export const CELL = 48;
@@ -12,8 +12,11 @@ export const OFTEN = { intervals: [40] };
 
 export const worldReady = (page: Page) => expect(page.locator('.world-host')).toHaveAttribute('data-ready', 'true', LOADING);
 
+/** From the creator through the start menu, or straight from there. */
 export async function enterWorld(page: Page) {
-  await button(page, 'Masuk dunia').click();
+  const save = button(page, 'Simpan dan lanjut');
+  if (await save.isVisible()) await save.click();
+  await button(page, 'Mulai Game').click();
   await worldReady(page);
 }
 
@@ -45,7 +48,6 @@ export async function enterWith(page: Page, progress: object) {
   await page.goto('/');
   await page.evaluate(([key, value]) => localStorage.setItem(key, value), [PROGRESS, JSON.stringify(progress)]);
   await reopenGame(page);
-  await openCatalogue(page, 'Baju');
   await enterWorld(page);
 }
 

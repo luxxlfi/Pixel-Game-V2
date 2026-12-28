@@ -30,12 +30,11 @@ interface CharacterCreatorProps {
   onRandomize: () => void;
   onReset: () => void;
   onConfirm: () => void;
-  /** Where the way back leads. */
-  cameFrom: 'title' | 'world';
-  onBack: () => void;
+  /** Leaves without saving. */
+  onCancel: () => void;
 }
 
-/** The character's own looks. Clothes, hats and accessories come after it, in the catalogue. */
+/** The character's own looks. Clothes, hats and accessories are only changed in the game, at the wardrobe in the house. */
 export function CharacterCreator(props: CharacterCreatorProps) {
   const { appearance } = props;
   const { cosmetics } = appearance;
@@ -62,7 +61,7 @@ export function CharacterCreator(props: CharacterCreatorProps) {
         appearance={appearance}
         onDirectionChange={props.onDirectionChange}
         actions={<>
-          <button type="button" className="button wood" onClick={props.onBack}><PixelIcon name="back" />{props.cameFrom === 'world' ? 'Dunia' : 'Menu'}</button>
+          <button type="button" className="button wood" onClick={props.onCancel}><PixelIcon name="back" />Batal</button>
           <button type="button" className="button green" onClick={props.onReset}><PixelIcon name="reset" />Reset</button>
           <button type="button" className="button blue" onClick={props.onRandomize}><PixelIcon name="dice" />Acak</button>
         </>}
@@ -114,7 +113,7 @@ export function CharacterCreator(props: CharacterCreatorProps) {
             <button type="button" className="button wood" onClick={props.onLoad}><PixelIcon name="load" />Muat</button>
           </div>
           <button type="button" className="button blue" onClick={props.onSave}><PixelIcon name="save" />Simpan</button>
-          <button type="button" className="button green" onClick={props.onConfirm}><PixelIcon name="check" />Lanjut ke katalog</button>
+          <button type="button" className="button green" onClick={props.onConfirm}><PixelIcon name="check" />Simpan dan lanjut</button>
         </footer>
         <div className="status" aria-live="polite">{props.status}</div>
       </section>

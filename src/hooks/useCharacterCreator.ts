@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { cosmeticsFor, getCosmetic, hairFor } from '../data/assetCatalog';
 import { HAIR_COLORS, HAIR_HIGHLIGHTS, SKIN_COLORS } from '../data/hairColors';
-import { makeDefaultAppearance, readCharacterSlot, writeCharacterSlot, type CharacterSlot } from '../storage/characterStorage';
+import { makeDefaultAppearance, readCharacterSlot, readLastCharacter, writeCharacterSlot, writeLastSlot, type CharacterSlot } from '../storage/characterStorage';
 import type { CharacterAppearance, CosmeticCategory, Direction, Gender, Height } from '../types/character';
 
-export type Screen = 'title' | 'creator' | 'catalog' | 'world';
+export type Screen = 'title' | 'creator' | 'world' | 'wardrobe';
 
 const START_STATUS = 'Pilih opsi untuk menyusun karaktermu.';
 
@@ -17,18 +17,14 @@ function switchGender(current: CharacterAppearance, gender: Gender): CharacterAp
 }
 
 export function useCharacterCreator() {
-  // Continue with the character in the first slot that has one. Going to the catalogue saves in the chosen slot, which would otherwise
-  // overwrite it with a new one.
-  const [found] = useState(() => ([1, 2, 3] as const).map((slot) => ({ slot, saved: readCharacterSlot(slot) })).find(({ saved }) => saved));
-  const [appearance, setAppearance] = useState<CharacterAppearance>(() => found?.saved ?? makeDefaultAppearance());
-  /** Whether the player already made a character, and can go straight to the world. */
-  const [made, setMade] = useState(found !== undefined);
+  const [found] = useState(readLastCharacter);
+  const [appearance, setAppearance] = useState<CharacterAppearance>(() => found?.appearance ?? makeDefaultAppearance());
+  /** The character that is in use, as it was last saved: what the creator goes back to. Null while the player has not made one. */
+  const [kept, setKept] = useState(found);
+  /** Whether the browser refused to save the character. */
+  const [unsaved, setUnsaved] = useState(false);
   const [screen, setScreen] = useState<Screen>('title');
-  /** Where the way back from the creator leads. */
-  const [creatorFrom, setCreatorFrom] = useState<'title' | 'world'>('title');
   const [activeCatalogCategory, setActiveCatalogCategory] = useState<CosmeticCategory>('shirt');
-  /** Whether the catalogue was opened at the wardrobe in the house. */
-  const [atWardrobe, setAtWardrobe] = useState(false);
   const [activeSlot, setActiveSlot] = useState<CharacterSlot>(found?.slot ?? 1);
   const [status, setStatus] = useState(START_STATUS);
 
@@ -103,8 +99,14 @@ export function useCharacterCreator() {
     setStatus('Tampilan karakter diacak.');
   }, []);
 
+  /** Back to the looks that everybody starts with. The clothes stay: they are only changed at the wardrobe. */
   const reset = useCallback(() => {
-    setAppearance(makeDefaultAppearance());
+    setAppearance((previous) => {
+      const fresh = makeDefaultAppearance();
+      const { outfits, cosmetics, equipped } = switchGender(previous, fresh.gender);
+      const { hair, eyes, mouth } = fresh.cosmetics;
+      return { ...fresh, outfits, equipped, cosmetics: { ...cosmetics, hair, eyes, mouth } };
+    });
     setStatus('Tampilan karakter dikembalikan ke awal.');
   }, []);
 
@@ -127,11 +129,20 @@ export function useCharacterCreator() {
     setStatus('Item outfit dikosongkan.');
   }, []);
 
-  const save = useCallback(() => {
+  /** Saves the character as it is now, and uses it from here on, also if the browser does not allow saving. */
+  const keep = useCallback(() => {
     const success = writeCharacterSlot(activeSlot, appearance);
-    setStatus(success ? `Karakter tersimpan di slot ${activeSlot}.` : 'Browser tidak mengizinkan penyimpanan karakter.');
+    writeLastSlot(activeSlot);
+    setKept({ slot: activeSlot, appearance });
+    setUnsaved(!success);
     return success;
   }, [activeSlot, appearance]);
+
+  const save = useCallback(() => {
+    const success = keep();
+    setStatus(success ? `Karakter tersimpan di slot ${activeSlot}.` : 'Browser tidak mengizinkan penyimpanan karakter.');
+    return success;
+  }, [activeSlot, keep]);
 
   const load = useCallback(() => {
     const saved = readCharacterSlot(activeSlot);
@@ -144,59 +155,49 @@ export function useCharacterCreator() {
     return true;
   }, [activeSlot]);
 
-  /** Back from the catalogue, whose last message may be about clothes that the creator does not offer. */
-  const edit = useCallback(() => {
-    setScreen('creator');
-    setStatus(START_STATUS);
-  }, []);
-
+  /** Saves the finished character, which then waits at the start menu. */
   const confirm = useCallback(() => {
-    const success = writeCharacterSlot(activeSlot, appearance);
-    setMade(true);
-    setAtWardrobe(false);
-    setScreen('catalog');
-    setStatus(success ? `Karakter dikonfirmasi dan disimpan di slot ${activeSlot}.` : 'Karakter dipakai, tapi browser tidak mengizinkan penyimpanan.');
-    return success;
-  }, [activeSlot, appearance]);
+    keep();
+    setScreen('title');
+  }, [keep]);
 
-  /** Saves like the way to the catalogue does, so that the clothes from there are kept as well. */
-  const enterWorld = useCallback(() => {
-    writeCharacterSlot(activeSlot, appearance);
-    setMade(true);
-    setAtWardrobe(false);
-    setScreen('world');
-  }, [activeSlot, appearance]);
+  /** Leaves the creator without saving. Somebody who is still making the first character finds it unfinished the next time. */
+  const cancel = useCallback(() => {
+    if (kept) {
+      setAppearance(kept.appearance);
+      setActiveSlot(kept.slot);
+    }
+    setScreen('title');
+  }, [kept]);
 
-  const customize = useCallback((from: 'title' | 'world') => {
-    setCreatorFrom(from);
+  const customize = useCallback(() => {
     setStatus(START_STATUS);
     setScreen('creator');
   }, []);
 
   /** The big button of the start menu: new players make their character first. */
   const start = useCallback(() => {
-    if (made) setScreen('world');
-    else customize('title');
-  }, [made, customize]);
-
-  /** Back to where the creator was opened. A character that is already in use keeps its new looks; an unfinished one is not saved yet. */
-  const leaveCreator = useCallback(() => {
-    if (made) writeCharacterSlot(activeSlot, appearance);
-    setScreen(creatorFrom);
-  }, [made, activeSlot, appearance, creatorFrom]);
+    if (kept) setScreen('world');
+    else customize();
+  }, [kept, customize]);
 
   const openTitle = useCallback(() => setScreen('title'), []);
 
   const openWardrobe = useCallback(() => {
-    setAtWardrobe(true);
-    setScreen('catalog');
+    setScreen('wardrobe');
     setStatus('Pilih pakaiannya, terus balik ke rumah.');
   }, []);
+
+  const closeWardrobe = useCallback(() => {
+    keep();
+    setScreen('world');
+  }, [keep]);
 
   return {
     appearance,
     screen,
-    atWardrobe,
+    made: kept !== null,
+    unsaved,
     activeCatalogCategory,
     setActiveCatalogCategory,
     activeSlot,
@@ -215,14 +216,12 @@ export function useCharacterCreator() {
     resetOutfit,
     save,
     load,
-    edit,
     confirm,
-    enterWorld,
-    creatorFrom,
+    cancel,
     customize,
     start,
-    leaveCreator,
     openTitle,
     openWardrobe,
+    closeWardrobe,
   };
 }

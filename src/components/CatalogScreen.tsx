@@ -19,32 +19,23 @@ interface CatalogScreenProps {
   onCategoryChange: (category: CosmeticCategory) => void;
   onDirectionChange: (direction: Direction) => void;
   onSelectItem: (category: CosmeticCategory, id: string | null) => void;
-  onEdit: () => void;
   onReset: () => void;
   onSave: () => void;
-  onEnterWorld: () => void;
-  /** Opened from the wardrobe in the house, where the only way leads back. */
-  atWardrobe: boolean;
+  onClose: () => void;
 }
 
+/** The wardrobe in the house: the only place where the character changes clothes. */
 export function CatalogScreen(props: CatalogScreenProps) {
-  const { appearance, activeCategory, atWardrobe } = props;
+  const { appearance, activeCategory } = props;
   const { categories } = tabs.find((tab) => tab.id === activeCategory) ?? tabs[0];
   const worn = categories.some((category) => getCosmetic(category, appearance.cosmetics[category], appearance.gender));
   return (
     <div className="studio">
       <CharacterStage
-        title={atWardrobe ? 'Lemari' : 'Katalog'}
+        title="Lemari"
         appearance={appearance}
         onDirectionChange={props.onDirectionChange}
-        actions={atWardrobe ? (
-          <button type="button" className="button green" onClick={props.onEnterWorld}><PixelIcon name="check" />Kembali ke rumah</button>
-        ) : (
-          <>
-            <button type="button" className="button wood" onClick={props.onEdit}><PixelIcon name="back" />Edit karakter</button>
-            <button type="button" className="button green" onClick={props.onEnterWorld}><PixelIcon name="world" />Masuk dunia</button>
-          </>
-        )}
+        actions={<button type="button" className="button green" onClick={props.onClose}><PixelIcon name="check" />Kembali ke rumah</button>}
       />
       <section className="book" aria-label="Katalog item">
         <nav className="tabs" aria-label="Kategori">

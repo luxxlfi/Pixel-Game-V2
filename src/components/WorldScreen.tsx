@@ -46,14 +46,13 @@ interface WorldScreenProps {
   plotLevel: number;
   progress: Progress;
   actions: ProgressActions;
-  onCustomize: () => void;
   /** Called when the player goes back to the start menu. */
   onTitle: () => void;
   /** Called when the player opens the wardrobe to change clothes. */
   onWardrobe: () => void;
 }
 
-export default function WorldScreen({ appearance, spot, plotLevel, progress, actions, onSpotChange, onCustomize, onTitle, onWardrobe }: WorldScreenProps) {
+export default function WorldScreen({ appearance, spot, plotLevel, progress, actions, onSpotChange, onTitle, onWardrobe }: WorldScreenProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<WorldScene | null>(null);
   // The world is built once, with what it is given at that moment.
@@ -281,7 +280,7 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
       {panel === 'bag' && <BagPanel progress={progress} actions={actions} sorting={sorting} onClose={closePanel} />}
       {panel === 'rack' && <RackPanel progress={progress} actions={actions} sorting={sorting} onClose={closePanel} />}
       {panel === 'chest' && <ChestPanel progress={progress} actions={actions} sorting={sorting} onClose={closePanel} />}
-      {panel === 'menu' && <WorldMenu onClose={closePanel} onCustomize={onCustomize} onGuide={() => setPanel('guide')} onSettings={() => setPanel('settings')} onTitle={onTitle} />}
+      {panel === 'menu' && <WorldMenu onClose={closePanel} onGuide={() => setPanel('guide')} onSettings={() => setPanel('settings')} onTitle={onTitle} />}
       {panel === 'guide' && <GuidePanel onClose={closePanel} />}
       {panel === 'settings' && <SettingsPanel onClose={closePanel} />}
       {panel === 'shop' && <ShopPanel progress={progress} actions={actions} onClose={closePanel} />}

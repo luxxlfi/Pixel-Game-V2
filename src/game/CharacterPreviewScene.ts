@@ -63,7 +63,8 @@ export class CharacterPreviewScene extends Phaser.Scene {
   private paintedKeys = new Set<string>();
   private ready = false;
 
-  constructor() {
+  /** onReady: called once, when the character can be drawn. */
+  constructor(private readonly onReady?: () => void) {
     super({ key: 'CharacterPreviewScene' });
   }
 
@@ -106,6 +107,7 @@ export class CharacterPreviewScene extends Phaser.Scene {
 
     this.ready = true;
     if (this.appearance) this.applyAppearance(this.appearance);
+    this.onReady?.();
   }
 
   setAppearance(appearance: CharacterAppearance): void {

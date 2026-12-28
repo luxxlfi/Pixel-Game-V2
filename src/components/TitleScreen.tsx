@@ -7,14 +7,20 @@ import { useSound } from '../hooks/useSound';
 import { GuidePanel } from './GuidePanel';
 import { PixelIcon, type PixelIconName } from './PixelIcon';
 import { SettingsPanel } from './SettingsPanel';
+import { TitleCharacter } from './TitleCharacter';
 import { TitleScenery } from './TitleScenery';
+import type { CharacterAppearance } from '../types/character';
 
 interface TitleScreenProps {
+  /** The character that the player made, or null if there is none yet. */
+  character: CharacterAppearance | null;
+  /** The browser did not save it. */
+  unsaved: boolean;
   onStart: () => void;
   onCustomize: () => void;
 }
 
-export function TitleScreen({ onStart, onCustomize }: TitleScreenProps) {
+export function TitleScreen({ character, unsaved, onStart, onCustomize }: TitleScreenProps) {
   const [open, setOpen] = useState<'settings' | 'about' | 'bye' | null>(null);
   const sound = useSound();
   const [music, effects] = [sound.musicOn && sound.music > 0, sound.effectsOn && sound.effects > 0];
@@ -52,7 +58,7 @@ export function TitleScreen({ onStart, onCustomize }: TitleScreenProps) {
           <button type="button" className="title-button" onClick={() => setOpen(null)}><PixelIcon name="back" /><span>Balik ke menu</span></button>
         </div>
       ) : (
-        <div className="title-front">
+        <div className={`title-front ${character ? 'made' : ''}`}>
           <h1><img className="title-logo" src={logoUrl} alt="Sanverse, Santai Universe" /></h1>
           <nav className="title-menu" aria-label="Menu utama">
             <div className="title-start">
@@ -62,6 +68,7 @@ export function TitleScreen({ onStart, onCustomize }: TitleScreenProps) {
             </div>
             {entries.map(({ icon, label, go }) => <button key={label} type="button" className="title-button" onClick={go}><PixelIcon name={icon} /><span>{label}</span></button>)}
           </nav>
+          {character && <TitleCharacter appearance={character} />}
         </div>
       )}
       <div className="title-toggles">
@@ -69,6 +76,7 @@ export function TitleScreen({ onStart, onCustomize }: TitleScreenProps) {
         <button type="button" className={`title-toggle ${effects ? '' : 'off'}`} aria-pressed={effects} aria-label="Efek suara" title={effects ? 'Matikan efek suara' : 'Nyalakan efek suara'} onClick={() => changeSound({ effectsOn: !effects })}><PixelIcon name="sound" /></button>
       </div>
       <span className="title-version">v{version}</span>
+      {unsaved && <p className="bye-note title-notice" role="status">Browser ini tidak mengizinkan penyimpanan.</p>}
       {open === 'settings' && <SettingsPanel onClose={() => setOpen(null)} />}
       {open === 'about' && <GuidePanel about onClose={() => setOpen(null)} />}
     </section>

@@ -30,7 +30,7 @@ export default function App() {
       if ((event.target as Element).closest('button:not(.slot-box)')) playSound('click');
     }}>
       {creator.screen === 'title' ? (
-        <TitleScreen onStart={creator.start} onCustomize={() => creator.customize('title')} />
+        <TitleScreen character={creator.made ? creator.appearance : null} unsaved={creator.unsaved} onStart={creator.start} onCustomize={creator.customize} />
       ) : creator.screen === 'world' ? (
         <Suspense fallback={<p className="world-note" role="status">Memuat…</p>}>
           <WorldScreen
@@ -40,7 +40,6 @@ export default function App() {
             progress={progress}
             actions={progressActions}
             onSpotChange={(place) => { spot.current = place; }}
-            onCustomize={() => creator.customize('world')}
             onTitle={creator.openTitle}
             onWardrobe={creator.openWardrobe}
           />
@@ -63,8 +62,7 @@ export default function App() {
           onRandomize={creator.randomize}
           onReset={creator.reset}
           onConfirm={creator.confirm}
-          cameFrom={creator.creatorFrom}
-          onBack={creator.leaveCreator}
+          onCancel={creator.cancel}
         />
       ) : (
         <CatalogScreen
@@ -74,11 +72,9 @@ export default function App() {
           onCategoryChange={creator.setActiveCatalogCategory}
           onDirectionChange={creator.selectDirection}
           onSelectItem={creator.selectCosmetic}
-          onEdit={creator.edit}
           onReset={creator.resetOutfit}
           onSave={creator.save}
-          onEnterWorld={creator.enterWorld}
-          atWardrobe={creator.atWardrobe}
+          onClose={creator.closeWardrobe}
         />
       )}
     </main>

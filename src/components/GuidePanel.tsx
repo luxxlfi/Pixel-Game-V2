@@ -19,6 +19,7 @@ export function GuidePanel({ about = false, onClose }: { about?: boolean; onClos
           <li>Pas ikannya nyambar, tekan waktu garisnya di hijau.</li>
           <li>Jual ikannya ke <b>Pak Jala</b> di pasar kampung.</li>
         </ol>
+        <p>Mau ganti baju, topi, atau aksesori? Buka <b>lemari</b> di dalam rumah.</p>
         <dl className="with-keys">
           <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Jalan, bisa juga pakai tombol panah</dd></div>
           <div><dt><kbd>E</kbd></dt><dd>Buka pintu, ambil, ngobrol</dd></div>

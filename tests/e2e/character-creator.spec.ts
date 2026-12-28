@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { openGame } from './characters';
+import { enterWorld } from './walking';
+import { openClothes, openCreator, openWardrobe } from './wardrobe';
 
 test('creator renders the original UI and Phaser previews the existing PNG assets', async ({ page }) => {
   const pageErrors: string[] = [];
@@ -29,12 +31,12 @@ test('creator renders the original UI and Phaser previews the existing PNG asset
   expect(consoleErrors).toEqual([]);
 });
 
-test('the creator only has hair, skin colour, eyes and mouth; clothes, hats and accessories come in the catalogue', async ({ page }) => {
+test('the creator only has hair, skin colour, eyes and mouth; clothes, hats and accessories are in the wardrobe of the house', async ({ page }) => {
   await openGame(page);
   await expect(page.getByRole('region', { name: 'Pilihan tampilan' }).getByRole('heading')).toHaveText(['Gaya Rambut', 'Warna Rambut', 'Kilau Rambut', 'Warna Kulit', 'Mata', 'Mulut']);
   await expect(page.getByRole('navigation')).toHaveCount(0);
 
-  await page.getByRole('button', { name: /Lanjut ke katalog/ }).click();
+  await openWardrobe(page);
   const tabs = page.getByRole('navigation', { name: 'Kategori' }).getByRole('button');
   await expect(tabs).toHaveText(['Topi', 'Baju', 'Celana', 'Sepatu', 'Aksesori']);
   await tabs.filter({ hasText: 'Aksesori' }).click();
@@ -44,7 +46,7 @@ test('the creator only has hair, skin colour, eyes and mouth; clothes, hats and 
   await page.getByRole('button', { name: 'Kupluk Inggris', exact: true }).click();
   await expect(page.locator('.status')).toContainText('Klik lagi untuk melepas.');
   // In the creator there is nothing to click for that.
-  await page.getByRole('button', { name: /Edit karakter/ }).click();
+  await openCreator(page);
   await expect(page.locator('.status')).toHaveText('Pilih opsi untuk menyusun karaktermu.');
 });
 
@@ -77,16 +79,16 @@ test('three slots save and reload independently and legacy slot data remains rea
 
   await page.getByRole('button', { name: /Cewek/ }).click();
   await page.getByRole('button', { name: 'Pendek', exact: true }).click();
-  await page.getByRole('button', { name: 'Simpan' }).click();
+  await page.getByRole('button', { name: 'Simpan', exact: true }).click();
 
   await page.getByRole('button', { name: '2', exact: true }).click();
   await page.getByRole('button', { name: /Cowok/ }).click();
   await page.getByRole('button', { name: 'Tinggi', exact: true }).click();
-  await page.getByRole('button', { name: 'Simpan' }).click();
+  await page.getByRole('button', { name: 'Simpan', exact: true }).click();
 
   await page.getByRole('button', { name: '3', exact: true }).click();
   await page.getByRole('button', { name: 'Sedang', exact: true }).click();
-  await page.getByRole('button', { name: 'Simpan' }).click();
+  await page.getByRole('button', { name: 'Simpan', exact: true }).click();
 
   const savedSlots = await page.evaluate(() => [1, 2, 3].map((slot) => localStorage.getItem(`pixel-world:character-slot:${slot}`)));
   expect(savedSlots.every(Boolean)).toBe(true);
@@ -117,13 +119,13 @@ test('three slots save and reload independently and legacy slot data remains rea
   await expect(page.getByRole('button', { name: /Cewek/ })).toHaveClass(/active/);
   await expect(page.getByRole('button', { name: 'Pendek', exact: true })).toHaveClass(/active/);
   await expect(page.getByRole('button', { name: /Berkilau/ })).toHaveClass(/active/);
-  await page.getByRole('button', { name: 'Simpan' }).click();
+  await page.getByRole('button', { name: 'Simpan', exact: true }).click();
   const migrated = await page.evaluate(() => JSON.parse(localStorage.getItem('pixel-world:character-slot:2') ?? 'null'));
   expect(migrated.schemaVersion).toBe(2);
   expect(migrated.equipped.keepThis).toBe('legacy-value');
 });
 
-test('randomize, reset, and confirm preserve the catalog flow without inventing items', async ({ page }) => {
+test('randomize, reset, and confirm lead to the start menu without inventing clothes', async ({ page }) => {
   await openGame(page);
   await page.getByRole('button', { name: 'Acak' }).click();
   await expect(page.locator('.status')).toContainText('diacak');
@@ -131,11 +133,10 @@ test('randomize, reset, and confirm preserve the catalog flow without inventing 
   await expect(page.getByRole('button', { name: /Cewek/ })).toHaveClass(/active/);
   await expect(page.getByRole('button', { name: 'Sedang', exact: true })).toHaveClass(/active/);
 
-  await page.getByRole('button', { name: /Lanjut ke katalog/ }).click();
-  await expect(page.getByRole('heading', { name: 'Katalog' })).toBeVisible();
-  await page.getByRole('navigation', { name: 'Kategori' }).getByRole('button', { name: 'Topi' }).click();
+  await page.getByRole('button', { name: 'Simpan dan lanjut' }).click();
+  await expect(page.getByRole('img', { name: 'Karakter kamu' })).toBeVisible();
+  await enterWorld(page);
+  await openClothes(page, 'Topi');
   await expect(page.getByRole('region', { name: 'Topi' }).getByRole('button')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByRole('button', { name: /Pakai item/ })).toBeDisabled();
-  await page.getByRole('button', { name: /Edit karakter/ }).click();
-  await expect(page.getByRole('heading', { name: 'Buat Karakter' })).toBeVisible();
 });

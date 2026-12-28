@@ -3,7 +3,7 @@ import plotData from '../../assets/world/plot.json' with { type: 'json' };
 import villageData from '../../assets/world/village.json' with { type: 'json' };
 import type { WorldMap } from '../../src/data/world';
 import { closedAreas, isInside, isWater } from '../../src/game/ground';
-import { button, openCatalogue, reopenGame } from './characters';
+import { button, reopenGame } from './characters';
 import { belongings, CELL, enterWith, enterWorld, hold, reach, slot } from './walking';
 
 const [plot, village] = [plotData, villageData] as unknown as WorldMap[];
@@ -85,7 +85,6 @@ test('a fish that is pulled in goes into the bag, and one that gets away does no
   await expect(page.getByText(/^Dapat /)).toBeVisible();
   expect(await belongings(page)).toMatchObject({ bag: { 0: expect.stringMatching(/ 1$/) }, bar: { 0: 'rod-wood 1' }, hand: 0 });
   await reopenGame(page);
-  await openCatalogue(page, 'Baju');
   await enterWorld(page);
   await button(page, 'Tas').click();
   await expect(slot(page, 'bag', 0).locator('img')).toBeVisible();

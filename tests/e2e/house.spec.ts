@@ -1,18 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import plotData from '../../assets/world/plot.json' with { type: 'json' };
-import type { WorldMap } from '../../src/data/world';
 import { button } from './characters';
 import { belongings, enterWith, hold, player, slot } from './walking';
-
-const { house } = plotData as unknown as WorldMap;
-/** Where the sprites of the house have their upper left corner: the scripts that draw it count from there. */
-const [LEFT, TOP] = [house!.x - 236, house!.y - 590];
-
-/** From the front of the house to the middle of the room. */
-async function goIn(page: Page) {
-  await page.getByRole('button', { name: 'Buka pintu' }).click();
-  await hold(page, 'ArrowUp', ({ y }) => y < TOP + 480);
-}
+import { goIn, house, LEFT, TOP } from './wardrobe';
 
 /** Pixels of the rug in the room, which the roof covers while the player is outside. */
 const rug = (page: Page) => page.locator('.world-host canvas').evaluate((element) => {

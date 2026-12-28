@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { button, openCatalogue, openGame, press, reopenGame } from './characters';
+import { button, openGame, press, reopenGame } from './characters';
+import { openClothes } from './wardrobe';
 
 const picture = (page: Page) => page.locator('.phaser-host canvas').evaluate((element) => (element as HTMLCanvasElement).toDataURL());
 
@@ -97,7 +98,7 @@ test('the scalp between the braids follows the skin, not the hair', async ({ pag
   }
 });
 
-test('a custom skin colour survives saving and loading, and the catalogue shows it', async ({ page }) => {
+test('a custom skin colour survives saving and loading, and the wardrobe shows it', async ({ page }) => {
   await open(page);
   const original = await picture(page);
   await page.getByLabel('Warna kulit: pilih warna sendiri').fill('#7ec8a9');
@@ -114,7 +115,7 @@ test('a custom skin colour survives saving and loading, and the catalogue shows 
   await press(page, 'Reset');
   await press(page, 'Muat');
   await expect.poll(async () => (await picture(page)) === styled).toBe(true);
-  await openCatalogue(page, 'Baju');
+  await openClothes(page, 'Baju');
   await expect.poll(async () => (await picture(page)) === styled).toBe(true);
 });
 

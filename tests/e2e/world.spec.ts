@@ -3,8 +3,9 @@ import plotData from '../../assets/world/plot.json' with { type: 'json' };
 import villageData from '../../assets/world/village.json' with { type: 'json' };
 import type { WorldMap } from '../../src/data/world';
 import { closedAreas, isInside, isSolid, PLAYER_FOOT } from '../../src/game/ground';
-import { button, openCatalogue, openGame, reopenGame } from './characters';
+import { button, openGame, reopenGame } from './characters';
 import { CELL, enterWorld, hold, OFTEN, player, reach, worldReady } from './walking';
+import { leaveWardrobe, openClothes, TOP } from './wardrobe';
 
 const [plot, village] = [plotData, villageData] as unknown as WorldMap[];
 
@@ -64,7 +65,6 @@ test('on the plot the house, the pond and the gate are open, and the rest waits 
 });
 
 test('the road leads to the village and back, and the land that is still closed says so', async ({ page }) => {
-  await openCatalogue(page, 'Baju');
   await enterWorld(page);
   expect((await player(page)).map).toBe('plot');
   await hold(page, 'ArrowDown', ({ y }) => y > 19.6 * CELL);
@@ -83,7 +83,6 @@ test('the road leads to the village and back, and the land that is still closed 
 });
 
 test('the player walks in every direction with the arrows and with WASD, and stops when the key is let go', async ({ page }) => {
-  await openCatalogue(page, 'Baju');
   await enterWorld(page);
   await expect(page.getByText('Jalan pakai tombol panah atau WASD.')).toBeVisible();
   // Away from the lantern next to the door, where there is room on all sides.
@@ -101,7 +100,6 @@ test('the player walks in every direction with the arrows and with WASD, and sto
 });
 
 test('the cabin stops the player, who keeps standing in front of the door', async ({ page }) => {
-  await openCatalogue(page, 'Baju');
   await enterWorld(page);
   const { y: wall } = plot.house!;
   await page.keyboard.down('ArrowUp');
@@ -115,36 +113,33 @@ test('the cabin stops the player, who keeps standing in front of the door', asyn
 });
 
 test('the player comes back to the place where it left the village', async ({ page }) => {
-  await openCatalogue(page, 'Baju');
   await enterWorld(page);
   await walk(page, 'ArrowDown', 90);
   const left = await walk(page, 'ArrowRight', 30);
-  await button(page, 'Menu').click();
-  await button(page, 'Ubah karakter').click();
-  await expect(page.getByRole('heading', { name: 'Buat Karakter' })).toBeVisible();
-  await button(page, 'Dunia').click();
-  await worldReady(page);
-  expect(await player(page)).toEqual(left);
   await button(page, 'Menu').click();
   await button(page, 'Menu awal').click();
   await button(page, 'Mulai Game').click();
   await worldReady(page);
   expect(await player(page)).toEqual(left);
+  await button(page, 'Menu').click();
+  await button(page, 'Menu awal').click();
+  await button(page, 'Kustomisasi Karakter').click();
+  await enterWorld(page);
+  expect(await player(page)).toEqual(left);
 });
 
-test('the player wears what was chosen in the catalogue, and the choice is saved', async ({ page }) => {
+test('the player wears what was chosen at the wardrobe, and the choice is saved', async ({ page }) => {
   const sweater: [number, number, number] = [65, 96, 158];
-  await openCatalogue(page, 'Baju');
   await enterWorld(page);
   expect(await pixelsLike(page, sweater)).toBeLessThan(10);
-  await button(page, 'Menu').click();
-  await button(page, 'Ubah karakter').click();
-  await openCatalogue(page, 'Baju');
+  await openClothes(page, 'Baju');
   await page.getByRole('button', { name: 'Sweater 97' }).click();
-  await enterWorld(page);
+  await leaveWardrobe(page);
+  // Seen from the front, the sweater is larger.
+  await hold(page, 'ArrowDown', ({ y }) => y > TOP + 400);
   await expect.poll(() => pixelsLike(page, sweater)).toBeGreaterThan(150);
   await reopenGame(page);
-  await openCatalogue(page, 'Baju');
+  await openClothes(page, 'Baju');
   await expect(page.getByRole('button', { name: 'Sweater 97' })).toHaveAttribute('aria-pressed', 'true');
 });
 
@@ -152,7 +147,6 @@ test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   test('the round arrows move the player, also when the finger slides to another arrow', async ({ page }) => {
-    await openCatalogue(page, 'Baju');
     await enterWorld(page);
     await expect(page.getByText('Tahan tombol panah buat jalan.')).toBeVisible();
     const pad = (await page.getByRole('group', { name: 'Tombol jalan' }).boundingBox())!;
@@ -170,7 +164,6 @@ test.describe('on a phone', () => {
 });
 
 test('there is no touch pad on a computer', async ({ page }) => {
-  await openCatalogue(page, 'Baju');
   await enterWorld(page);
   await expect(page.getByRole('group', { name: 'Tombol jalan' })).toBeHidden();
 });

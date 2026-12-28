@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import { button, HAIRSTYLES, openCatalogue, openCreator, openGame, press, reopenGame } from './characters';
+import { button, HAIRSTYLES, openGame, press, reopenGame } from './characters';
+import { openClothes, openCreator } from './wardrobe';
 
 /**
- * The clothes: who wears them, their tab in the catalogue, a colour that nothing else on the character has, and the middle of
+ * The clothes: who wears them, their tab in the wardrobe, a colour that nothing else on the character has, and the middle of
  * that colour in each direction at medium height. ownLeft: the left view is not the mirrored right one, a 97 stays readable.
  */
 const CLOTHES = [
@@ -65,10 +66,10 @@ async function open(page: Page, gender: string) {
   await expect.poll(async () => (await pixelsOf(page, 'base clothes')).length).toBeGreaterThan(3_000);
 }
 
-/** Opens the tab of an item in the catalogue. */
-const find = (page: Page, name: string) => openCatalogue(page, CLOTHES.find((item) => item.name === name)!.tab);
+/** Opens the tab of an item in the wardrobe. */
+const find = (page: Page, name: string) => openClothes(page, CLOTHES.find((item) => item.name === name)!.tab);
 
-/** Puts clothes on, and stays in the catalogue. */
+/** Puts clothes on, and stays at the wardrobe. */
 async function wear(page: Page, names: string[]) {
   for (const name of names) {
     await find(page, name);
@@ -81,7 +82,7 @@ for (const { gender, name, tab, color, middles } of CLOTHES) {
     await open(page, gender);
     for (const [height, stretch] of Object.entries(HEIGHTS)) {
       await press(page, height);
-      await openCatalogue(page, tab);
+      await openClothes(page, tab);
       for (const [index, direction] of DIRECTIONS.entries()) {
         await press(page, `Tampak ${direction}`);
         expect(await pixelsOf(page, color)).toEqual([]);
@@ -170,7 +171,7 @@ for (const gender of ['Cowok', 'Cewek']) {
     const seen: Record<string, string[]> = {};
     for (const [height, lift] of Object.entries(LIFTS)) {
       await press(page, height);
-      await openCatalogue(page, 'Topi');
+      await openClothes(page, 'Topi');
       for (const direction of DIRECTIONS) {
         await press(page, `Tampak ${direction}`);
         const without = await picture(page);
@@ -202,7 +203,7 @@ for (const gender of ['Cowok', 'Cewek']) {
 for (const [gender, styles] of Object.entries(HAIRSTYLES)) {
   test(`no hairstyle of ${gender} sticks out above the hat, in its own colour or in another`, async ({ page }) => {
     await open(page, gender);
-    await openCatalogue(page, 'Topi');
+    await openClothes(page, 'Topi');
     await press(page, HAT.name);
     await openCreator(page);
     for (const color of ['Warna asli', 'Biru']) {
@@ -220,9 +221,9 @@ for (const [gender, styles] of Object.entries(HAIRSTYLES)) {
 
 test('clothes cut for one character are only offered to them, and stay on while the other one is on stage', async ({ page }) => {
   await open(page, 'Cewek');
-  await openCatalogue(page, 'Aksesori');
+  await openClothes(page, 'Aksesori');
   await expect(page.getByRole('region', { name: 'Aksesori' })).toContainText('Khusus Cowok');
-  await openCatalogue(page, 'Baju');
+  await openClothes(page, 'Baju');
   await expect(button(page, 'Hoodie Hitam')).toHaveCount(0);
   await wear(page, ['Jeans Pendek']);
   const woman = await picture(page);
@@ -231,7 +232,7 @@ test('clothes cut for one character are only offered to them, and stay on while 
   await press(page, 'Cowok');
   await expect(page.locator('.status')).toHaveText('Karakter Cowok dipilih.');
   expect((await pixelsOf(page, 'base clothes')).length).toBeGreaterThan(3_000);
-  await openCatalogue(page, 'Celana');
+  await openClothes(page, 'Celana');
   await expect(button(page, 'Jeans Pendek')).toHaveCount(0);
   await wear(page, ['Hoodie Hitam']);
   const man = await picture(page);
@@ -289,22 +290,24 @@ test('the man keeps his clothes from an old save that has the woman on stage', a
   await expect(button(page, 'Kemeja Dasi')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('a double click on "Edit karakter" does not press what is under it on the next page', async ({ page }) => {
+test('a double click in the start menu does not press what is under it in the creator', async ({ page }) => {
   await open(page, 'Cewek');
-  await wear(page, ['Kemeja Dasi']);
-  const dressed = await picture(page);
-  // Reset is under the left part of the button, Acak under the right part.
-  for (const share of [0.2, 0.8]) {
-    await openCatalogue(page, 'Baju');
-    const edit = page.getByRole('button', { name: /Edit karakter/ });
-    const { width, height } = (await edit.boundingBox())!;
-    await edit.dblclick({ position: { x: width * share, y: height / 2 } });
+  const before = await picture(page);
+  let covered = 0;
+  // Along the button there are hairstyles and colours below it.
+  for (const share of [0.1, 0.3, 0.5, 0.7, 0.9]) {
+    await press(page, 'Simpan dan lanjut');
+    const customize = button(page, 'Kustomisasi Karakter');
+    const { x, y, width, height } = (await customize.boundingBox())!;
+    await customize.dblclick({ position: { x: width * share, y: height / 2 } });
     await expect(page.getByRole('heading', { name: 'Buat Karakter' })).toBeVisible();
-    await expect.poll(async () => await picture(page) === dressed).toBe(true);
+    await expect.poll(async () => await picture(page) === before).toBe(true);
+    if (await page.evaluate(([left, top]) => Boolean(document.elementFromPoint(left, top)?.closest('button')), [x + width * share, y + height / 2])) covered += 1;
   }
+  expect(covered).toBeGreaterThan(0);
   // The next click counts again.
-  await press(page, 'Reset');
-  await expect.poll(async () => (await pixelsOf(page, 'base clothes')).length).toBeGreaterThan(3_000);
+  await press(page, 'Tinggi');
+  await expect(button(page, 'Tinggi')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('a click on an item counts even when the mouse moves a little', async ({ page }) => {
@@ -318,18 +321,19 @@ test('a click on an item counts even when the mouse moves a little', async ({ pa
   await expect(button(page, 'Kemeja Dasi')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('clothes are saved, and the catalogue can take them off and put them on', async ({ page }) => {
-  const [{ name, color }] = CLOTHES;
-  await open(page, 'Cowok');
+test('clothes stay on in the creator, and the wardrobe can take them off and put them on', async ({ page }) => {
+  const { name, color } = CLOTHES.find((item) => item.gender === 'Cewek')!;
+  await open(page, 'Cewek');
   await wear(page, [name]);
-  await press(page, 'Simpan outfit');
   await openCreator(page);
+  // Reset is for what the creator offers: the hair, the face and the body.
+  await press(page, 'Tinggi');
   await press(page, 'Reset');
-  await expect.poll(async () => (await pixelsOf(page, color)).length).toBe(0);
-  await press(page, 'Muat');
-  await expect.poll(async () => (await pixelsOf(page, color)).length).toBeGreaterThan(20);
+  await expect(button(page, 'Sedang')).toHaveAttribute('aria-pressed', 'true');
+  await expect(button(page, HAIRSTYLES.Cewek[0])).toHaveAttribute('aria-pressed', 'true');
+  expect((await pixelsOf(page, color)).length).toBeGreaterThan(20);
 
-  await page.getByRole('button', { name: /Lanjut ke katalog/ }).click();
+  await openClothes(page, 'Baju');
   await expect(page.getByRole('region', { name: 'Baju' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Pakai item/ })).toBeEnabled();
   await expect(button(page, name)).toHaveAttribute('aria-pressed', 'true');

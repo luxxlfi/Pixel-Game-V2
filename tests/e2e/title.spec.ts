@@ -1,11 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
-import { button, openCatalogue, openGame } from './characters';
+import { button, openGame } from './characters';
 import { enterWorld, hold, player, worldReady } from './walking';
 
 const scenery = (page: Page) => page.locator('.title-scenery canvas');
 /** The moving picture behind the menu, as it is at this moment. */
 const picture = (page: Page) => scenery(page).evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL());
 const heading = (page: Page) => page.getByRole('heading', { name: 'Buat Karakter' });
+/** The player's character next to the menu. */
+const character = (page: Page) => page.getByRole('img', { name: 'Karakter kamu' });
+/** How it looks, once it stands there. */
+async function looks(page: Page) {
+  await expect(character(page)).toHaveAttribute('data-ready', 'true');
+  return character(page).evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL());
+}
 
 test.beforeEach(({ page }) => {
   page.on('pageerror', (error) => { throw error; });
@@ -15,29 +22,52 @@ test('a new player makes a character first, and later starts right in the world'
   await page.goto('/');
   await expect(page).toHaveTitle('Sanverse — Santai Universe');
   await expect(page.getByRole('img', { name: 'Sanverse, Santai Universe' })).toBeVisible();
+  await expect(character(page)).toHaveCount(0);
   await button(page, 'Mulai Game').click();
   await expect(heading(page)).toBeVisible();
   // Going back without having finished the character does not count as having one.
-  await button(page, 'Menu').click();
+  await button(page, 'Batal').click();
+  await expect(character(page)).toHaveCount(0);
   await button(page, 'Mulai Game').click();
-  await openCatalogue(page, 'Baju');
-  await enterWorld(page);
+  await button(page, 'Simpan dan lanjut').click();
+  await looks(page);
+  await button(page, 'Mulai Game').click();
+  await worldReady(page);
   await page.reload();
+  await looks(page);
   await button(page, 'Mulai Game').click();
   await worldReady(page);
 });
 
-test('new looks from the start menu are kept without passing through the catalogue', async ({ page }) => {
+test('the start menu shows the character that was saved last, and forgets what was cancelled', async ({ page }) => {
+  // The character does not breathe then, so that its pictures can be compared.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await openGame(page);
-  await openCatalogue(page, 'Baju');
-  await page.goto('/');
+  await button(page, 'Simpan dan lanjut').click();
+  const first = await looks(page);
   await button(page, 'Kustomisasi Karakter').click();
+  await button(page, '2').click();
   await button(page, 'Kuncir Dua').click();
-  await button(page, 'Menu').click();
-  await expect(button(page, 'Mulai Game')).toBeVisible();
+  await button(page, 'Simpan dan lanjut').click();
+  const second = await looks(page);
+  expect(second === first).toBe(false);
+  await button(page, 'Kustomisasi Karakter').click();
+  await button(page, 'Bob Sebahu').click();
+  await button(page, '3').click();
+  await button(page, 'Batal').click();
+  expect(await looks(page) === second).toBe(true);
   await page.reload();
+  expect(await looks(page) === second).toBe(true);
   await button(page, 'Kustomisasi Karakter').click();
   await expect(button(page, 'Kuncir Dua')).toHaveAttribute('aria-pressed', 'true');
+  await expect(button(page, '2')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('the character on the start menu breathes', async ({ page }) => {
+  await openGame(page);
+  await button(page, 'Simpan dan lanjut').click();
+  const first = await looks(page);
+  await expect.poll(async () => (await looks(page)) !== first, { intervals: [150] }).toBe(true);
 });
 
 test('leaves and birds move behind the menu', async ({ page }) => {
@@ -88,7 +118,6 @@ test('about, and leaving the game', async ({ page }) => {
 
 test('the menu in the world stops the player and leads on', async ({ page }) => {
   await openGame(page);
-  await openCatalogue(page, 'Baju');
   await enterWorld(page);
   const menu = page.getByRole('navigation', { name: 'Menu', exact: true });
   await page.keyboard.down('ArrowDown');
@@ -98,10 +127,11 @@ test('the menu in the world stops the player and leads on', async ({ page }) => 
   await expect.poll(async () => (await player(page)).walking).toBe(false);
   await page.keyboard.up('ArrowDown');
   const before = await player(page);
+  await expect(menu.getByRole('button')).toHaveText(['Lanjut main', 'Cara main', 'Pengaturan', 'Menu awal']);
   // The arrows go through the menu now, not through the world.
   await expect(menu.getByRole('button', { name: 'Lanjut main' })).toBeFocused();
   await page.keyboard.press('ArrowDown');
-  await expect(menu.getByRole('button', { name: 'Ubah karakter' })).toBeFocused();
+  await expect(menu.getByRole('button', { name: 'Cara main' })).toBeFocused();
   expect(await player(page)).toEqual(before);
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
@@ -120,19 +150,35 @@ test('the menu in the world stops the player and leads on', async ({ page }) => 
   await hold(page, 'ArrowDown', ({ y }) => y > before.y + 40);
 });
 
+/** Whether all buttons are on the screen, and nothing covers another. Returns their places, with what else was asked for. */
+async function checkButtons(page: Page, viewport: { width: number; height: number }, others = '') {
+  const boxes = await page.locator(`${others}.title-screen button`).evaluateAll((elements) => elements.map((element) => {
+    const { left, top, right, bottom } = element.getBoundingClientRect();
+    return { left, top, right, bottom, button: element.tagName === 'BUTTON' };
+  }));
+  expect(boxes.filter((box) => box.button)).toHaveLength(7);
+  for (const [index, box] of boxes.entries()) {
+    if (box.button) {
+      expect(Math.min(box.left, box.top, viewport.width - box.right, viewport.height - box.bottom)).toBeGreaterThanOrEqual(0);
+      expect(box.bottom - box.top).toBeGreaterThanOrEqual(44);
+    }
+    for (const other of boxes.slice(index + 1)) expect(box.right <= other.left || other.right <= box.left || box.bottom <= other.top || other.bottom <= box.top).toBe(true);
+  }
+  return boxes.sort((one, other) => Number(one.button) - Number(other.button));
+}
+
 for (const [name, viewport] of Object.entries({ 'an upright phone': { width: 360, height: 640 }, 'a phone on its side': { width: 740, height: 360 }, 'a small window': { width: 1024, height: 600 } })) {
   test(`every button of the start menu is in reach on ${name}`, async ({ page }) => {
     await page.setViewportSize(viewport);
-    await page.goto('/');
-    const boxes = await page.locator('.title-screen button').evaluateAll((buttons) => buttons.map((element) => {
-      const { left, top, right, bottom } = element.getBoundingClientRect();
-      return { left, top, right, bottom };
-    }));
-    expect(boxes).toHaveLength(7);
-    for (const [index, box] of boxes.entries()) {
-      expect(Math.min(box.left, box.top, viewport.width - box.right, viewport.height - box.bottom)).toBeGreaterThanOrEqual(0);
-      expect(box.bottom - box.top).toBeGreaterThanOrEqual(44);
-      for (const other of boxes.slice(index + 1)) expect(box.right <= other.left || other.right <= box.left || box.bottom <= other.top || other.bottom <= box.top).toBe(true);
-    }
+    await openGame(page);
+    await button(page, 'Batal').click();
+    await checkButtons(page, viewport);
+    await openGame(page);
+    await button(page, 'Simpan dan lanjut').click();
+    await looks(page);
+    const [stands] = await checkButtons(page, viewport, '.title-character, ');
+    expect((stands.left + stands.right) / 2, 'the character is on the left').toBeLessThan(viewport.width * 0.35);
+    expect(stands.bottom - stands.top).toBeGreaterThan(130);
+    expect(stands.bottom).toBeLessThanOrEqual(viewport.height);
   });
 }

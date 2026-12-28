@@ -4,6 +4,7 @@ import { COSMETIC_CATEGORIES, type CharacterAppearance, type CharacterCosmetics,
 
 export const CHARACTER_SLOT_PREFIX = 'pixel-world:character-slot:';
 export const CHARACTER_SCHEMA_VERSION = 2;
+const LAST_SLOT_KEY = 'pixel-world:last-character-slot';
 export type CharacterSlot = 1 | 2 | 3;
 
 export interface StoredCharacter {
@@ -139,4 +140,24 @@ export function writeCharacterSlot(slot: CharacterSlot, appearance: CharacterApp
   } catch {
     return false;
   }
+}
+
+/** The character that was used last. Without a note about that: the one in the first slot that has one. */
+export function readLastCharacter(): { slot: CharacterSlot; appearance: CharacterAppearance } | null {
+  let last: string | null = null;
+  try {
+    last = window.localStorage.getItem(LAST_SLOT_KEY);
+  } catch { /* Then the slots cannot be read either. */ }
+  const slots: CharacterSlot[] = [1, 2, 3];
+  for (const slot of [...slots.filter((one) => String(one) === last), ...slots]) {
+    const appearance = readCharacterSlot(slot);
+    if (appearance) return { slot, appearance };
+  }
+  return null;
+}
+
+export function writeLastSlot(slot: CharacterSlot): void {
+  try {
+    window.localStorage.setItem(LAST_SLOT_KEY, String(slot));
+  } catch { /* The game goes on without it. */ }
 }

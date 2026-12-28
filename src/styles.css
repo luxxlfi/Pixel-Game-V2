@@ -333,8 +333,12 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .title-toggle.off .pixel-icon { opacity: .45; }
 .title-toggle.off::after { position: absolute; width: 4px; height: 32px; background: #ff7d6b; box-shadow: 0 0 0 1.5px #1c2148; content: ""; rotate: 45deg; }
 .title-version { --fill: #44588b; --line: 2px; position: absolute; bottom: max(calc(20 * var(--u)), env(safe-area-inset-bottom)); left: max(calc(22 * var(--u)), env(safe-area-inset-left)); padding: 0 2px 2px; border: 10px solid transparent; border-image: url("../assets/ui/panels/button-navy.png") 5 fill; color: #fff; font-size: 15px; font-weight: 700; line-height: 1; image-rendering: pixelated; }
+/* The player's character, on the meadow to the left of the buttons. --c is one of its own pixels. */
+.title-character { --c: calc(1.5 * var(--u)); position: absolute; bottom: calc(12 * var(--u)); left: max(50% - 430 * var(--u), 172 * var(--u)); width: calc(240 * var(--c)); height: calc(404 * var(--c)); opacity: 0; background: radial-gradient(closest-side, #17331f8c 97%, transparent) 50% 100% / 54% 6% no-repeat; image-rendering: pixelated; pointer-events: none; transition: opacity .35s; translate: -50% 0; }
+.title-character[data-ready] { opacity: 1; }
 .title-front.bye { gap: 18px; }
 .bye-note { width: min(420px, 100% - 32px); margin: 0; padding: 4px 12px; border: 10px solid transparent; border-image: url("../assets/ui/panels/box.png") 5 fill; font-size: 18px; font-weight: 700; line-height: 1.4; text-align: center; image-rendering: pixelated; }
+.title-notice { position: absolute; bottom: 10px; left: 50%; width: max-content; max-width: calc(100% - 24px); font-size: 15px; translate: -50% 0; }
 @keyframes title-float { 50% { transform: translateY(calc(5 * var(--u))); } }
 @keyframes title-rays { 0%, 100% { opacity: 1; } 50% { opacity: .55; transform: translateX(calc(5 * var(--b))); } }
 @media (prefers-reduced-motion: reduce) {
@@ -345,6 +349,10 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .title-screen { --u: min(100vh / 1050, 100vw / 860, 1.5px); --b: min(100vh / 1000, 100vw / 560, 1.4px); --line: 3px; }
   .title-front { justify-content: center; padding: 0 0 6vh; }
   .title-menu { gap: calc(9 * var(--b)); margin-top: 2.5vh; }
+  /* The character stands below the buttons, so these move up. */
+  .title-front.made { --u: min(100vh / 1780, 100vw / 860, 1.5px); --b: max(.55px, min(100vh / 1130, 100vw / 560, 1.4px)); justify-content: flex-start; padding: calc(max(10px, env(safe-area-inset-top)) + 56px) 0 max(12px, env(safe-area-inset-bottom)); }
+  .title-character { position: static; flex: 1 1 0; align-self: flex-start; width: auto; min-height: 0; max-height: 340px; margin: auto 0 0 4vw; translate: none; }
+  .title-front.made ~ .title-version { right: max(12px, env(safe-area-inset-right)); left: auto; }
 }
 /* A phone on its side: the logo next to the buttons */
 @media (max-height: 520px) and (min-aspect-ratio: 4/5) {
@@ -353,6 +361,9 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .title-menu { margin: 0; }
   .title-toggles { right: auto; left: max(12px, env(safe-area-inset-left)); gap: 10px; }
   .title-front.bye { flex-direction: column; gap: 10px; }
+  .title-front.made { --u: min(100vw / 2500, 100vh / 480); gap: calc(24 * var(--b)); }
+  .title-character { position: static; flex: none; order: -1; align-self: flex-end; width: auto; height: min(300px, 100vh - 76px); margin: 0 -1.5vw 8px -1vw; translate: none; }
+  .title-front.made ~ .title-version { left: 23vw; }
 }
 
 @media (pointer: coarse) {

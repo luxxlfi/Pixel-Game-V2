@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { HAIRSTYLES, openGame, reopenGame } from './characters';
+import { openClothes } from './wardrobe';
 
 const canvas = (page: Page) => page.locator('.phaser-host canvas');
 
@@ -58,7 +59,7 @@ test('a custom colour and highlight survive saving and loading', async ({ page }
   await page.getByRole('button', { name: 'Pink muda' }).click();
   await expect.poll(async () => (await readCharacter(page, ['#12ab9c'])).counts['#12ab9c']).toBeGreaterThan(1_000);
   const styled = await readCharacter(page);
-  await page.getByRole('button', { name: 'Simpan' }).click();
+  await page.getByRole('button', { name: 'Simpan', exact: true }).click();
   await page.getByRole('button', { name: 'Reset' }).click();
   await expect(page.getByRole('button', { name: 'Warna asli' })).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(async () => (await readCharacter(page, ['#12ab9c'])).counts['#12ab9c']).toBe(0);
@@ -71,8 +72,8 @@ test('a custom colour and highlight survive saving and loading', async ({ page }
   await expect(page.getByLabel('Warna rambut: pilih warna sendiri')).toHaveValue('#12ab9c');
   await expect.poll(async () => (await readCharacter(page)).picture).toBe(styled.picture);
 
-  // The catalogue draws its own preview and must show the same hair.
-  await page.getByRole('button', { name: /Lanjut ke katalog/ }).click();
+  // The wardrobe draws its own preview and must show the same hair.
+  await openClothes(page, 'Baju');
   await expect.poll(async () => (await readCharacter(page)).picture).toBe(styled.picture);
 });
 
