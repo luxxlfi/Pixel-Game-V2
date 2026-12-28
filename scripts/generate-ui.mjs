@@ -152,3 +152,10 @@ drawRows('bag', [
   '..KKDDDDDKYGKDDDDDKK..', '.KMKKKKKKKGGKKKKKKKDK.', 'KLMKHLLLLKKKKLLLMMKMDK', 'KLMKHLLLLLLLLLLMMMKMDK', 'KLMKLKKKKKKKKKKKKMKMDK', 'KLMKLKHLLLLLLLLMKMKMDK',
   'KLMKLKLLLKGGKLMMKMKMDK', 'KLDKLKLLLKYGKMMMKDKMDK', 'KMDKLKLLMMKKMMMDKDKDDK', '.KKKMKMMMMMMMDDDKDKKK.', '...KDKKKKKKKKKKKKDK...', '...KDDDDDDDDDDDDDDK...', '....KKKKKKKKKKKKKK....',
 ], { K: LINE, H: '#d99a58', L: '#b4713a', M: '#8f5429', D: '#643618', G: '#e2a93b', Y: '#fbe08a' });
+// The start menu: its pixels are shown larger, and the corners are cut deeper.
+box('button-yellow', 16, ['#2b1247', ['#ffe682', '#b5530f'], ['#ffcf45', '#e27f10']], 3, '#fdb515');
+box('button-navy', 16, ['#191946', ['#8b9ace', '#2b3566'], ['#50659a', '#37457a']], 3, '#44588b');
+drawRows('rays', [
+  '.KK........', 'KWWK.......', 'KWWWK......', '.KWWWK.....', '..KWWK.....', '...KK......', '...........', '.KKKKKKKK..', 'KWWWWWWWWK.', 'KOOOOOOOOK.',
+  '.KKKKKKKK..', '...........', '...KK......', '..KWWK.....', '.KWWWK.....', 'KWWWK......', 'KWWK.......', '.KK........',
+], { K: '#5a2a12', W: '#fff8ea', O: '#f4a62a' });

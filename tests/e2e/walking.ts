@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import type { WorldMap } from '../../src/data/world';
 import { isSolid, PLAYER_FOOT } from '../../src/game/ground';
-import { button, openCatalogue } from './characters';
+import { button, openCatalogue, reopenGame } from './characters';
 
 /** World pixels in a square of the maps. */
 export const CELL = 48;
@@ -10,9 +10,11 @@ export const LOADING = { timeout: 45_000 };
 /** The player walks on between two looks, so they have to be close together. */
 export const OFTEN = { intervals: [40] };
 
+export const worldReady = (page: Page) => expect(page.locator('.world-host')).toHaveAttribute('data-ready', 'true', LOADING);
+
 export async function enterWorld(page: Page) {
   await button(page, 'Masuk dunia').click();
-  await expect(page.locator('.world-host')).toHaveAttribute('data-ready', 'true', LOADING);
+  await worldReady(page);
 }
 
 /** Where the player is, which way it looks, and whether it walks. */
@@ -42,7 +44,7 @@ export const slot = (page: Page, place: 'bag' | 'bar' | 'chest' | 'rack', index:
 export async function enterWith(page: Page, progress: object) {
   await page.goto('/');
   await page.evaluate(([key, value]) => localStorage.setItem(key, value), [PROGRESS, JSON.stringify(progress)]);
-  await page.reload();
+  await reopenGame(page);
   await openCatalogue(page, 'Baju');
   await enterWorld(page);
 }

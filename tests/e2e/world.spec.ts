@@ -3,8 +3,8 @@ import plotData from '../../assets/world/plot.json' with { type: 'json' };
 import villageData from '../../assets/world/village.json' with { type: 'json' };
 import type { WorldMap } from '../../src/data/world';
 import { closedAreas, isInside, isSolid, PLAYER_FOOT } from '../../src/game/ground';
-import { button, openCatalogue } from './characters';
-import { CELL, enterWorld, hold, OFTEN, player, reach } from './walking';
+import { button, openCatalogue, openGame, reopenGame } from './characters';
+import { CELL, enterWorld, hold, OFTEN, player, reach, worldReady } from './walking';
 
 const [plot, village] = [plotData, villageData] as unknown as WorldMap[];
 
@@ -30,7 +30,7 @@ const pixelsLike = (page: Page, color: [number, number, number]) => page.locator
 
 test.beforeEach(async ({ page }) => {
   page.on('pageerror', (error) => { throw error; });
-  await page.goto('/');
+  await openGame(page);
 });
 
 test('every place of the village can be reached on foot from the road, and the other bank only over the bridge', () => {
@@ -119,9 +119,16 @@ test('the player comes back to the place where it left the village', async ({ pa
   await enterWorld(page);
   await walk(page, 'ArrowDown', 90);
   const left = await walk(page, 'ArrowRight', 30);
-  await button(page, 'Kembali').click();
-  await expect(page.getByRole('navigation', { name: 'Kategori' })).toBeVisible();
-  await enterWorld(page);
+  await button(page, 'Menu').click();
+  await button(page, 'Ubah karakter').click();
+  await expect(page.getByRole('heading', { name: 'Buat Karakter' })).toBeVisible();
+  await button(page, 'Dunia').click();
+  await worldReady(page);
+  expect(await player(page)).toEqual(left);
+  await button(page, 'Menu').click();
+  await button(page, 'Menu awal').click();
+  await button(page, 'Mulai Game').click();
+  await worldReady(page);
   expect(await player(page)).toEqual(left);
 });
 
@@ -130,12 +137,13 @@ test('the player wears what was chosen in the catalogue, and the choice is saved
   await openCatalogue(page, 'Baju');
   await enterWorld(page);
   expect(await pixelsLike(page, sweater)).toBeLessThan(10);
-  await button(page, 'Kembali').click();
+  await button(page, 'Menu').click();
+  await button(page, 'Ubah karakter').click();
   await openCatalogue(page, 'Baju');
   await page.getByRole('button', { name: 'Sweater 97' }).click();
   await enterWorld(page);
   await expect.poll(() => pixelsLike(page, sweater)).toBeGreaterThan(150);
-  await page.reload();
+  await reopenGame(page);
   await openCatalogue(page, 'Baju');
   await expect(page.getByRole('button', { name: 'Sweater 97' })).toHaveAttribute('aria-pressed', 'true');
 });

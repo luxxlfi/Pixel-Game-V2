@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { HAIRSTYLES } from './characters';
+import { HAIRSTYLES, openGame, reopenGame } from './characters';
 
 const canvas = (page: Page) => page.locator('.phaser-host canvas');
 
@@ -21,7 +21,7 @@ function readCharacter(page: Page, colors: string[] = []) {
 }
 
 async function open(page: Page) {
-  await page.goto('/');
+  await openGame(page);
   await expect.poll(async () => (await readCharacter(page)).opaque).toBeGreaterThan(15_000);
 }
 
@@ -63,7 +63,7 @@ test('a custom colour and highlight survive saving and loading', async ({ page }
   await expect(page.getByRole('button', { name: 'Warna asli' })).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(async () => (await readCharacter(page, ['#12ab9c'])).counts['#12ab9c']).toBe(0);
 
-  await page.reload();
+  await reopenGame(page);
   // The game opens with the character in slot 1, so start over before loading it.
   await page.getByRole('button', { name: 'Reset' }).click();
   await page.getByRole('button', { name: 'Muat' }).click();

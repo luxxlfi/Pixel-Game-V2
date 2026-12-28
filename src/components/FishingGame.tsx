@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { playSound } from '../audio/sound';
 import { getFish, getRod, type FishId, type RodId } from '../data/items';
 
 interface FishingGameProps {
@@ -29,6 +30,7 @@ export function FishingGame({ fish, rod, onEnd }: FishingGameProps) {
     if (over.current || performance.now() - opened.current < CALM) return;
     const hit = place.current >= zone && place.current <= zone + wide;
     setLast(hit ? 'hit' : 'miss');
+    playSound(hit ? 'hit' : 'miss');
     if (hit) {
       setHits(hits + 1);
       // Somewhere else, so that the same rhythm does not work twice.

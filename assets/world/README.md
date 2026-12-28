@@ -39,6 +39,8 @@ The bag has 12 slots, the bar at the bottom of the screen 5, the chest 20, and t
 
 The frames, ribbons, and buttons of the panels in `assets/ui/panels/` are drawn by `node scripts/generate-ui.mjs`.
 
+The start menu has three pictures in `assets/ui/title/`: `scene.png` (the valley), `front.png` (the same without sky and far mountains, so that birds pass behind the trees) and `logo.png`. Leaves and birds are drawn in `src/game/scenery.ts`. Music and effects are made in `src/audio/`, without sound files.
+
 ## Sizes and sprites
 
 Sizes follow the character, who is 116 pixels tall in the world at medium height: a third of the size in the creator. Doors are a little higher than that.

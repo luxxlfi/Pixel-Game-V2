@@ -1,11 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { button, HAIRSTYLES, press } from './characters';
+import { button, HAIRSTYLES, openGame, press, reopenGame } from './characters';
 
 const names = (page: Page) => page.locator('.hair-choices .choice-name').allTextContents();
 const chosen = (page: Page) => page.locator('.hair-choices .choice.active .choice-name').allTextContents();
 
 test('each character is offered their own hairstyles and keeps the chosen one', async ({ page }) => {
-  await page.goto('/');
+  await openGame(page);
   for (const [gender, styles] of Object.entries(HAIRSTYLES)) {
     await press(page, gender);
     expect(await names(page)).toEqual(styles);
@@ -20,7 +20,7 @@ test('each character is offered their own hairstyles and keeps the chosen one', 
 
   // The save holds the hair of both. The game opens with the character in slot 1.
   await press(page, 'Simpan');
-  await page.reload();
+  await reopenGame(page);
   expect(await chosen(page)).toEqual(['Conrow']);
   await press(page, 'Cewek');
   expect(await chosen(page)).toEqual(['Panjang Terurai']);
@@ -31,7 +31,7 @@ test('an old save with a hairstyle of the other character loads with one of thei
     { gender: 'female', hair: 'kribo', own: 'Bob Poni', other: 'Cowok', passedOn: 'Conrow' },
     { gender: 'male', hair: 'kuncir-dua', own: 'Belah Tengah', other: 'Cewek', passedOn: 'Kuncir Dua' },
   ]) {
-    await page.goto('/');
+    await openGame(page);
     await page.evaluate((save) => localStorage.setItem('pixel-world:character-slot:1', JSON.stringify(save)), { schemaVersion: 2, gender, cosmetics: { hair } });
     await press(page, 'Muat');
     expect(await chosen(page)).toEqual([own]);
@@ -42,7 +42,7 @@ test('an old save with a hairstyle of the other character loads with one of thei
 });
 
 test('Acak only picks hairstyles that the character has', async ({ page }) => {
-  await page.goto('/');
+  await openGame(page);
   const seen = new Set<string>();
   for (let round = 0; round < 30; round += 1) {
     await button(page, 'Acak').click();

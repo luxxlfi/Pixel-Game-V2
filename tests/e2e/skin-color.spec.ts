@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { button, openCatalogue, press } from './characters';
+import { button, openCatalogue, openGame, press, reopenGame } from './characters';
 
 const picture = (page: Page) => page.locator('.phaser-host canvas').evaluate((element) => (element as HTMLCanvasElement).toDataURL());
 
@@ -33,7 +33,7 @@ function compare(page: Page, before: string, after: string) {
 }
 
 async function open(page: Page) {
-  await page.goto('/');
+  await openGame(page);
   await expect.poll(async () => (await picture(page)).length).toBeGreaterThan(9_000);
 }
 
@@ -109,7 +109,7 @@ test('a custom skin colour survives saving and loading, and the catalogue shows 
   await expect(button(page, 'Kulit asli')).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(async () => (await picture(page)) === original).toBe(true);
 
-  await page.reload();
+  await reopenGame(page);
   await expect(page.getByLabel('Warna kulit: pilih warna sendiri')).toHaveValue('#7ec8a9');
   await press(page, 'Reset');
   await press(page, 'Muat');

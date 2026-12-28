@@ -30,6 +30,9 @@ interface CharacterCreatorProps {
   onRandomize: () => void;
   onReset: () => void;
   onConfirm: () => void;
+  /** Where the way back leads. */
+  cameFrom: 'title' | 'world';
+  onBack: () => void;
 }
 
 /** The character's own looks. Clothes, hats and accessories come after it, in the catalogue. */
@@ -59,6 +62,7 @@ export function CharacterCreator(props: CharacterCreatorProps) {
         appearance={appearance}
         onDirectionChange={props.onDirectionChange}
         actions={<>
+          <button type="button" className="button wood" onClick={props.onBack}><PixelIcon name="back" />{props.cameFrom === 'world' ? 'Dunia' : 'Menu'}</button>
           <button type="button" className="button green" onClick={props.onReset}><PixelIcon name="reset" />Reset</button>
           <button type="button" className="button blue" onClick={props.onRandomize}><PixelIcon name="dice" />Acak</button>
         </>}

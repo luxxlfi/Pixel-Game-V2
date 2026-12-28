@@ -1,0 +1,34 @@
+import { version } from '../../package.json';
+import { WorldPanel } from './WorldPanel';
+
+/** How to play. about: start with what the game is. */
+export function GuidePanel({ about = false, onClose }: { about?: boolean; onClose: () => void }) {
+  return (
+    <WorldPanel title={about ? 'Tentang Game' : 'Cara Main'} ribbon="green" onClose={onClose}>
+      <div className="guide">
+        {about && (
+          <>
+            <p><b>Sanverse</b> itu game santai. Kamu punya rumah kayu sama kolam sendiri: mancing, jual ikannya, terus kumpulin koin buat beli pancing yang lebih bagus.</p>
+            <h3>Cara main</h3>
+          </>
+        )}
+        <ol>
+          <li>Ambil <b>Pancing Kayu</b> di rak dalam rumah.</li>
+          <li>Pegang pancingnya: tekan kotaknya di bar bawah.</li>
+          <li>Berdiri di dermaga, terus tekan airnya buat lempar kail.</li>
+          <li>Pas ikannya nyambar, tekan waktu garisnya di hijau.</li>
+          <li>Jual ikannya ke <b>Pak Jala</b> di pasar kampung.</li>
+        </ol>
+        <dl className="with-keys">
+          <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Jalan, bisa juga pakai tombol panah</dd></div>
+          <div><dt><kbd>E</kbd></dt><dd>Buka pintu, ambil, ngobrol</dd></div>
+          <div><dt><kbd>I</kbd></dt><dd>Buka tas</dd></div>
+          <div><dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Pegang barang di bar bawah</dd></div>
+          <div><dt><kbd>Esc</kbd></dt><dd>Buka menu, atau tutup jendela</dd></div>
+        </dl>
+        <p className="with-touch">Jalan pakai tombol panah di kiri bawah. Tombol lain muncul sendiri kalau kamu dekat pintu, rak, atau Pak Jala.</p>
+        {about && <p className="guide-version">Versi {version}</p>}
+      </div>
+    </WorldPanel>
+  );
+}

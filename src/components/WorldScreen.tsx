@@ -10,16 +10,20 @@ import { ALL_PLACES, countItem, rodsIn } from '../data/inventory';
 import type { WorldAction } from '../data/world';
 import { canCarryAnyFish, heldItem, heldRod, type ProgressActions } from '../hooks/useProgress';
 import { useSorting } from '../hooks/useSorting';
+import { playSound } from '../audio/sound';
 import type { Progress } from '../storage/progressStorage';
 import type { CharacterAppearance } from '../types/character';
 import { BagPanel } from './BagPanel';
 import { ChestPanel } from './ChestPanel';
 import { FishingGame } from './FishingGame';
+import { GuidePanel } from './GuidePanel';
 import { HotBar } from './HotBar';
 import { PixelIcon } from './PixelIcon';
 import { RackPanel } from './RackPanel';
+import { SettingsPanel } from './SettingsPanel';
 import { ShopPanel } from './ShopPanel';
 import { WalkPad } from './WalkPad';
+import { WorldMenu } from './WorldMenu';
 
 /** Keys by their place on the keyboard, with the way they lead: right and down are 1. */
 const KEYS: Record<string, [number, number]> = {
@@ -42,12 +46,14 @@ interface WorldScreenProps {
   plotLevel: number;
   progress: Progress;
   actions: ProgressActions;
-  onBack: () => void;
+  onCustomize: () => void;
+  /** Called when the player goes back to the start menu. */
+  onTitle: () => void;
   /** Called when the player opens the wardrobe to change clothes. */
   onWardrobe: () => void;
 }
 
-export default function WorldScreen({ appearance, spot, plotLevel, progress, actions, onSpotChange, onBack, onWardrobe }: WorldScreenProps) {
+export default function WorldScreen({ appearance, spot, plotLevel, progress, actions, onSpotChange, onCustomize, onTitle, onWardrobe }: WorldScreenProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<WorldScene | null>(null);
   // The world is built once, with what it is given at that moment.
@@ -57,7 +63,7 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
   const [walked, setWalked] = useState(spot !== null);
   const [notice, setNotice] = useState<string | null>(null);
   const [action, setAction] = useState<WorldAction | null>(null);
-  const [panel, setPanel] = useState<'bag' | 'shop' | 'rack' | 'chest' | null>(null);
+  const [panel, setPanel] = useState<'bag' | 'shop' | 'rack' | 'chest' | 'menu' | 'guide' | 'settings' | null>(null);
   const [fishing, setFishing] = useState<{ stage: FishingStage; fish: FishId | null }>({ stage: 'ready', fish: null });
   const [message, setMessage] = useState<Message | null>(null);
   const { bar, hand, rack } = progress;
@@ -82,9 +88,16 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
 
   const act = () => {
     if (fishing.stage === 'waiting') sceneRef.current?.reelIn();
-    else if (action?.kind === 'door') sceneRef.current?.openDoor();
-    else if (action?.kind === 'wardrobe') onWardrobe();
-    else if (action?.kind === 'rack' || action?.kind === 'chest' || action?.kind === 'shop') setPanel(action.kind);
+    else if (action?.kind === 'door') {
+      playSound('door');
+      sceneRef.current?.openDoor();
+    } else if (action?.kind === 'wardrobe') {
+      playSound('door');
+      onWardrobe();
+    } else if (action?.kind === 'rack' || action?.kind === 'chest' || action?.kind === 'shop') {
+      playSound(action.kind === 'chest' ? 'door' : 'open');
+      setPanel(action.kind);
+    }
   };
   /** The line is out and something happens on it: the rod stays in the hand and the bag stays closed. */
   const engaged = fishing.stage === 'casting' || fishing.stage === 'bite';
@@ -94,15 +107,23 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
     sorting.clear();
     setPanel(null);
   };
-  const openBag = () => {
+  const openPanel = (name: 'bag' | 'menu') => {
     if (engaged) return;
     sceneRef.current?.reelIn();
-    setPanel('bag');
+    playSound('open');
+    setPanel(name);
+  };
+  const openBag = () => openPanel('bag');
+  /** Esc closes what is open, and opens the menu if nothing is. */
+  const escape = () => {
+    if (panel) closePanel();
+    else openPanel('menu');
   };
   const endCatch = (caught: boolean) => {
     const { fish } = fishing;
     if (!fish) return;
     sceneRef.current?.landFish(caught);
+    playSound(caught ? 'catch' : 'lost');
     if (!caught) {
       setMessage({ text: 'Yah, ikannya lepas. Coba lagi!' });
       return;
@@ -118,8 +139,8 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
     if (!covered) use(index);
     else if (sortingOpen && sorting.chosen) sorting.press({ place: 'bar', index });
   };
-  const keys = useRef({ act, pressNumber, openBag, closePanel, covered, panel });
-  keys.current = { act, pressNumber, openBag, closePanel, covered, panel };
+  const keys = useRef({ act, pressNumber, openBag, closePanel, escape, covered, panel });
+  keys.current = { act, pressNumber, openBag, closePanel, escape, covered, panel };
 
   useEffect(() => {
     const host = hostRef.current;
@@ -132,6 +153,9 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
       onAction: setAction,
       onFishing: (stage, fish) => {
         host.dataset.fishing = stage;
+        if (stage === 'casting') playSound('cast');
+        else if (stage === 'waiting') playSound('splash');
+        else if (stage === 'bite' && !fish) playSound('bite');
         setFishing({ stage, fish });
       },
       onNoCast: (reason) => noCast.current(reason),
@@ -182,8 +206,9 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
     };
     const press = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
-      const { act, pressNumber, openBag, closePanel, covered, panel } = keys.current;
-      if (event.code === 'Escape' || (event.code === 'KeyI' && panel && !event.repeat)) closePanel();
+      const { act, pressNumber, openBag, closePanel, escape, covered, panel } = keys.current;
+      if (event.code === 'Escape' && !event.repeat) escape();
+      else if (event.code === 'KeyI' && panel && !event.repeat) closePanel();
       else if (event.code === 'KeyI' && !covered && !event.repeat) openBag();
       const number = /^(?:Digit|Numpad)([1-5])$/.exec(event.code);
       if (number && !event.repeat) pressNumber(Number(number[1]) - 1);
@@ -214,6 +239,12 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
     };
   }, []);
 
+  const earned = useRef(progress.coins);
+  useEffect(() => {
+    if (progress.coins !== earned.current) playSound('coin');
+    earned.current = progress.coins;
+  }, [progress.coins]);
+
   // Whoever opens the bag while walking stops.
   useEffect(() => {
     if (covered) window.dispatchEvent(new Event('world-covered'));
@@ -230,7 +261,7 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
   return (
     <section className="world" aria-label="Dunia">
       <div className="world-host" ref={hostRef} data-ready={ready} onPointerDown={tapWorld} />
-      <button type="button" className="button wood world-back" onClick={onBack}><PixelIcon name="back" />Kembali</button>
+      <button type="button" className="menu-button" aria-label="Menu" title="Menu (Esc)" aria-expanded={panel === 'menu'} aria-controls="world-menu" onClick={() => openPanel('menu')}><PixelIcon name="menu" /></button>
       {ready && (
         <div className="world-status">
           <span className="world-coins" aria-label={`Koin: ${progress.coins}`}><img src={coinUrl} alt="" />{progress.coins}</span>
@@ -250,6 +281,9 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
       {panel === 'bag' && <BagPanel progress={progress} actions={actions} sorting={sorting} onClose={closePanel} />}
       {panel === 'rack' && <RackPanel progress={progress} actions={actions} sorting={sorting} onClose={closePanel} />}
       {panel === 'chest' && <ChestPanel progress={progress} actions={actions} sorting={sorting} onClose={closePanel} />}
+      {panel === 'menu' && <WorldMenu onClose={closePanel} onCustomize={onCustomize} onGuide={() => setPanel('guide')} onSettings={() => setPanel('settings')} onTitle={onTitle} />}
+      {panel === 'guide' && <GuidePanel onClose={closePanel} />}
+      {panel === 'settings' && <SettingsPanel onClose={closePanel} />}
       {panel === 'shop' && <ShopPanel progress={progress} actions={actions} onClose={closePanel} />}
       {sorting.ghost && <img className="slot-ghost" src={itemPictureUrl(sorting.ghost.id)} alt="" style={{ left: sorting.ghost.x, top: sorting.ghost.y }} />}
     </section>

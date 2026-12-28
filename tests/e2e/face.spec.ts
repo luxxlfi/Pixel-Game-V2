@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { button, press } from './characters';
+import { button, openGame, press } from './characters';
 
 /** For each character, a hairstyle that leaves the eyes free from every side. */
 const CLEAR_HAIR = { Cewek: 'Kuncir Dua', Cowok: 'Conrow' };
@@ -31,7 +31,7 @@ const picture = (page: Page) => page.locator('.phaser-host canvas').evaluate((el
 
 /** Green hair, a colour that skin and eyes never have. */
 async function open(page: Page, gender: string, hair: string) {
-  await page.goto('/');
+  await openGame(page);
   await page.getByRole('button', { name: gender, exact: true }).click();
   await page.getByRole('button', { name: hair, exact: true }).click();
   await page.getByLabel('Warna rambut: pilih warna sendiri').fill('#00ff00');

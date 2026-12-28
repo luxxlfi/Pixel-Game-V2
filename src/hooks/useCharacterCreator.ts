@@ -4,7 +4,7 @@ import { HAIR_COLORS, HAIR_HIGHLIGHTS, SKIN_COLORS } from '../data/hairColors';
 import { makeDefaultAppearance, readCharacterSlot, writeCharacterSlot, type CharacterSlot } from '../storage/characterStorage';
 import type { CharacterAppearance, CosmeticCategory, Direction, Gender, Height } from '../types/character';
 
-export type Screen = 'creator' | 'catalog' | 'world';
+export type Screen = 'title' | 'creator' | 'catalog' | 'world';
 
 const START_STATUS = 'Pilih opsi untuk menyusun karaktermu.';
 
@@ -17,13 +17,19 @@ function switchGender(current: CharacterAppearance, gender: Gender): CharacterAp
 }
 
 export function useCharacterCreator() {
-  // Continue with the character in slot 1. Going to the catalogue saves there, which would otherwise overwrite it with a new one.
-  const [appearance, setAppearance] = useState<CharacterAppearance>(() => readCharacterSlot(1) ?? makeDefaultAppearance());
-  const [screen, setScreen] = useState<Screen>('creator');
+  // Continue with the character in the first slot that has one. Going to the catalogue saves in the chosen slot, which would otherwise
+  // overwrite it with a new one.
+  const [found] = useState(() => ([1, 2, 3] as const).map((slot) => ({ slot, saved: readCharacterSlot(slot) })).find(({ saved }) => saved));
+  const [appearance, setAppearance] = useState<CharacterAppearance>(() => found?.saved ?? makeDefaultAppearance());
+  /** Whether the player already made a character, and can go straight to the world. */
+  const [made, setMade] = useState(found !== undefined);
+  const [screen, setScreen] = useState<Screen>('title');
+  /** Where the way back from the creator leads. */
+  const [creatorFrom, setCreatorFrom] = useState<'title' | 'world'>('title');
   const [activeCatalogCategory, setActiveCatalogCategory] = useState<CosmeticCategory>('shirt');
   /** Whether the catalogue was opened at the wardrobe in the house. */
   const [atWardrobe, setAtWardrobe] = useState(false);
-  const [activeSlot, setActiveSlot] = useState<CharacterSlot>(1);
+  const [activeSlot, setActiveSlot] = useState<CharacterSlot>(found?.slot ?? 1);
   const [status, setStatus] = useState(START_STATUS);
 
   useEffect(() => {
@@ -146,6 +152,8 @@ export function useCharacterCreator() {
 
   const confirm = useCallback(() => {
     const success = writeCharacterSlot(activeSlot, appearance);
+    setMade(true);
+    setAtWardrobe(false);
     setScreen('catalog');
     setStatus(success ? `Karakter dikonfirmasi dan disimpan di slot ${activeSlot}.` : 'Karakter dipakai, tapi browser tidak mengizinkan penyimpanan.');
     return success;
@@ -154,14 +162,30 @@ export function useCharacterCreator() {
   /** Saves like the way to the catalogue does, so that the clothes from there are kept as well. */
   const enterWorld = useCallback(() => {
     writeCharacterSlot(activeSlot, appearance);
+    setMade(true);
+    setAtWardrobe(false);
     setScreen('world');
   }, [activeSlot, appearance]);
 
-  const leaveWorld = useCallback(() => {
-    setAtWardrobe(false);
-    setScreen('catalog');
-    setStatus('Ganti pakaian dulu, atau masuk lagi ke dunia.');
+  const customize = useCallback((from: 'title' | 'world') => {
+    setCreatorFrom(from);
+    setStatus(START_STATUS);
+    setScreen('creator');
   }, []);
+
+  /** The big button of the start menu: new players make their character first. */
+  const start = useCallback(() => {
+    if (made) setScreen('world');
+    else customize('title');
+  }, [made, customize]);
+
+  /** Back to where the creator was opened. A character that is already in use keeps its new looks; an unfinished one is not saved yet. */
+  const leaveCreator = useCallback(() => {
+    if (made) writeCharacterSlot(activeSlot, appearance);
+    setScreen(creatorFrom);
+  }, [made, activeSlot, appearance, creatorFrom]);
+
+  const openTitle = useCallback(() => setScreen('title'), []);
 
   const openWardrobe = useCallback(() => {
     setAtWardrobe(true);
@@ -194,7 +218,11 @@ export function useCharacterCreator() {
     edit,
     confirm,
     enterWorld,
-    leaveWorld,
+    creatorFrom,
+    customize,
+    start,
+    leaveCreator,
+    openTitle,
     openWardrobe,
   };
 }

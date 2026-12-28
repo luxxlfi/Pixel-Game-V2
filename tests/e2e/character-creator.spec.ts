@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openGame } from './characters';
 
 test('creator renders the original UI and Phaser previews the existing PNG assets', async ({ page }) => {
   const pageErrors: string[] = [];
@@ -10,7 +11,7 @@ test('creator renders the original UI and Phaser previews the existing PNG asset
     if (response.url().includes('.png') && !response.ok()) failedPngResponses.push(`${response.status()} ${response.url()}`);
   });
 
-  await page.goto('/');
+  await openGame(page);
   await expect(page.getByRole('heading', { name: 'Buat Karakter' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Cewek/ })).toBeVisible();
   await expect(page.locator('.phaser-host canvas')).toHaveCount(1);
@@ -29,7 +30,7 @@ test('creator renders the original UI and Phaser previews the existing PNG asset
 });
 
 test('the creator only has hair, skin colour, eyes and mouth; clothes, hats and accessories come in the catalogue', async ({ page }) => {
-  await page.goto('/');
+  await openGame(page);
   await expect(page.getByRole('region', { name: 'Pilihan tampilan' }).getByRole('heading')).toHaveText(['Gaya Rambut', 'Warna Rambut', 'Kilau Rambut', 'Warna Kulit', 'Mata', 'Mulut']);
   await expect(page.getByRole('navigation')).toHaveCount(0);
 
@@ -52,7 +53,7 @@ test('gender, direction, height, and cosmetic choices update the active UI state
   const consoleErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
   page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text()); });
-  await page.goto('/');
+  await openGame(page);
 
   await page.getByRole('button', { name: /Cowok/ }).click();
   await expect(page.getByRole('button', { name: /Cowok/ })).toHaveClass(/active/);
@@ -72,7 +73,7 @@ test('gender, direction, height, and cosmetic choices update the active UI state
 });
 
 test('three slots save and reload independently and legacy slot data remains readable', async ({ page }) => {
-  await page.goto('/');
+  await openGame(page);
 
   await page.getByRole('button', { name: /Cewek/ }).click();
   await page.getByRole('button', { name: 'Pendek', exact: true }).click();
@@ -123,7 +124,7 @@ test('three slots save and reload independently and legacy slot data remains rea
 });
 
 test('randomize, reset, and confirm preserve the catalog flow without inventing items', async ({ page }) => {
-  await page.goto('/');
+  await openGame(page);
   await page.getByRole('button', { name: 'Acak' }).click();
   await expect(page.locator('.status')).toContainText('diacak');
   await page.getByRole('button', { name: 'Reset', exact: true }).click();

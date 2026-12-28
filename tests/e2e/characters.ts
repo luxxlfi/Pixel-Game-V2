@@ -8,6 +8,18 @@ export const HAIRSTYLES: Record<string, string[]> = {
 
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
+/** Opens the game and goes on to the creator, which the start menu leads to with or without a saved character. */
+export async function openGame(page: Page) {
+  await page.goto('/');
+  await button(page, 'Kustomisasi Karakter').click();
+}
+
+/** Starts the game again, with what it saved, and goes on to the creator. */
+export async function reopenGame(page: Page) {
+  await page.reload();
+  await button(page, 'Kustomisasi Karakter').click();
+}
+
 /** Waits until the preview shows a whole character. Every screen has a preview of its own. */
 async function drawn(page: Page) {
   await expect.poll(() => page.locator('.phaser-host canvas').evaluate((element) => {

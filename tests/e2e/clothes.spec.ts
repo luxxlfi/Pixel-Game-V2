@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { button, HAIRSTYLES, openCatalogue, openCreator, press } from './characters';
+import { button, HAIRSTYLES, openCatalogue, openCreator, openGame, press, reopenGame } from './characters';
 
 /**
  * The clothes: who wears them, their tab in the catalogue, a colour that nothing else on the character has, and the middle of
@@ -59,7 +59,7 @@ function pixelsOf(page: Page, color: string | 'base clothes') {
 
 /** Opens the creator with an undressed character, in hair that does not hang over the clothes. */
 async function open(page: Page, gender: string) {
-  await page.goto('/');
+  await openGame(page);
   await press(page, gender);
   await press(page, gender === 'Cewek' ? 'Kuncir Dua' : 'Belah Tengah');
   await expect.poll(async () => (await pixelsOf(page, 'base clothes')).length).toBeGreaterThan(3_000);
@@ -244,7 +244,7 @@ test('clothes cut for one character are only offered to them, and stay on while 
 
   // Both outfits are in the save. The game opens with the character in slot 1.
   await press(page, 'Simpan');
-  await page.reload();
+  await reopenGame(page);
   await expect.poll(async () => await picture(page) === man).toBe(true);
   await press(page, 'Cewek');
   await expect.poll(async () => await picture(page) === woman).toBe(true);
@@ -275,7 +275,7 @@ test('the man keeps his clothes from an old save that has the woman on stage', a
   await page.addInitScript(() => localStorage.setItem('pixel-world:character-slot:1', JSON.stringify({
     schemaVersion: 2, gender: 'female', cosmetics: { shirt: 'hoodie-hitam', pants: 'celana-pendek' },
   })));
-  await page.goto('/');
+  await openGame(page);
   await wear(page, ['Kemeja Dasi']);
   await openCreator(page);
   await press(page, 'Cowok');

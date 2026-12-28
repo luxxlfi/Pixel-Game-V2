@@ -1,6 +1,8 @@
 import { lazy, Suspense, useRef } from 'react';
 import { CatalogScreen } from './components/CatalogScreen';
 import { CharacterCreator } from './components/CharacterCreator';
+import { TitleScreen } from './components/TitleScreen';
+import { playSound } from './audio/sound';
 import { useCharacterCreator } from './hooks/useCharacterCreator';
 import { useProgress } from './hooks/useProgress';
 import type { WorldSpot } from './game/WorldScene';
@@ -21,9 +23,15 @@ export default function App() {
     <main className="app" onClickCapture={(event) => {
       // The rest of a double click must not press a button of the screen that its first click opened.
       if (event.detail <= 1) clickedOn.current = creator.screen;
-      else if (clickedOn.current !== creator.screen) event.stopPropagation();
+      else if (clickedOn.current !== creator.screen) {
+        event.stopPropagation();
+        return;
+      }
+      if ((event.target as Element).closest('button:not(.slot-box)')) playSound('click');
     }}>
-      {creator.screen === 'world' ? (
+      {creator.screen === 'title' ? (
+        <TitleScreen onStart={creator.start} onCustomize={() => creator.customize('title')} />
+      ) : creator.screen === 'world' ? (
         <Suspense fallback={<p className="world-note" role="status">Memuat…</p>}>
           <WorldScreen
             appearance={creator.appearance}
@@ -32,7 +40,8 @@ export default function App() {
             progress={progress}
             actions={progressActions}
             onSpotChange={(place) => { spot.current = place; }}
-            onBack={creator.leaveWorld}
+            onCustomize={() => creator.customize('world')}
+            onTitle={creator.openTitle}
             onWardrobe={creator.openWardrobe}
           />
         </Suspense>
@@ -54,6 +63,8 @@ export default function App() {
           onRandomize={creator.randomize}
           onReset={creator.reset}
           onConfirm={creator.confirm}
+          cameFrom={creator.creatorFrom}
+          onBack={creator.leaveCreator}
         />
       ) : (
         <CatalogScreen

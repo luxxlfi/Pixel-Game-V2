@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { HAIRSTYLES } from './characters';
+import { HAIRSTYLES, openGame } from './characters';
 
 /** Bounds of the opaque pixels in the preview canvas. */
 function canvasBounds(page: Page) {
@@ -22,7 +22,7 @@ function canvasBounds(page: Page) {
 
 for (const gender of ['Cewek', 'Cowok']) {
   test(`${gender}: full body is visible, centred and grounded in every direction and height`, async ({ page }) => {
-    await page.goto('/');
+    await openGame(page);
     await page.getByRole('button', { name: new RegExp(gender) }).click();
     for (const height of ['Pendek', 'Sedang', 'Tinggi']) {
       await page.locator('.height-options').getByRole('button', { name: height }).click();
@@ -55,7 +55,7 @@ async function canvasRows(page: Page) {
 
 for (const gender of ['Cewek', 'Cowok']) {
   test(`${gender}: height changes the body and leaves the head alone`, async ({ page }) => {
-    await page.goto('/');
+    await openGame(page);
     await page.getByRole('button', { name: gender }).click();
     for (const direction of ['depan', 'kanan', 'belakang', 'kiri']) {
       await page.getByRole('button', { name: `Tampak ${direction}` }).click();
@@ -81,7 +81,7 @@ for (const gender of ['Cewek', 'Cowok']) {
 }
 
 test('long hair hangs against the back at every height', async ({ page }) => {
-  await page.goto('/');
+  await openGame(page);
   for (const direction of ['kanan', 'kiri']) {
     await page.getByRole('button', { name: `Tampak ${direction}` }).click();
     for (const hair of ['Bob Poni', 'Panjang Terurai']) {
@@ -105,7 +105,7 @@ test('long hair hangs against the back at every height', async ({ page }) => {
 });
 
 test('the tallest character with the highest hairstyle is not cut off', async ({ page }) => {
-  await page.goto('/');
+  await openGame(page);
   await page.getByRole('button', { name: /Cowok/ }).click();
   await page.locator('.height-options').getByRole('button', { name: 'Tinggi' }).click();
   await page.getByRole('button', { name: /Ikal/ }).click();
@@ -114,7 +114,7 @@ test('the tallest character with the highest hairstyle is not cut off', async ({
 });
 
 test('choosing hair with a back variant keeps the character facing back', async ({ page }) => {
-  await page.goto('/');
+  await openGame(page);
   await page.getByRole('button', { name: 'Tampak belakang' }).click();
   await page.getByRole('button', { name: 'Bob Sebahu', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Tampak belakang' })).toHaveClass(/active/);
@@ -122,7 +122,7 @@ test('choosing hair with a back variant keeps the character facing back', async 
 });
 
 test('every hairstyle changes the preview in every direction', async ({ page }) => {
-  await page.goto('/');
+  await openGame(page);
   await expect.poll(async () => (await canvasBounds(page)).count).toBeGreaterThan(15_000);
   const snapshot = () => page.locator('.phaser-host canvas').evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL());
   for (const [gender, styles] of Object.entries(HAIRSTYLES)) {
@@ -141,7 +141,7 @@ test('every hairstyle changes the preview in every direction', async ({ page }) 
 });
 
 test('a partial save keeps default hair and face', async ({ page }) => {
-  await page.goto('/');
+  await openGame(page);
   await page.evaluate(() => localStorage.setItem('pixel-world:character-slot:1', JSON.stringify({ gender: 'male', selections: { hair: 'TidakAda' } })));
   await page.getByRole('button', { name: 'Muat' }).click();
   await expect(page.getByRole('button', { name: /Cowok/ })).toHaveClass(/active/);
@@ -152,7 +152,7 @@ test('blocked storage does not prevent opening the catalog', async ({ page }) =>
   await page.addInitScript(() => {
     Storage.prototype.setItem = () => { throw new DOMException('blocked', 'SecurityError'); };
   });
-  await page.goto('/');
+  await openGame(page);
   await page.getByRole('button', { name: /Lanjut ke katalog/ }).click();
   await expect(page.getByRole('heading', { name: 'Katalog' })).toBeVisible();
   await expect(page.locator('.status')).toContainText('tidak mengizinkan penyimpanan');

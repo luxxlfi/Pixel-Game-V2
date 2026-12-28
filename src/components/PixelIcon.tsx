@@ -12,8 +12,19 @@ const icons = {
   load: ['....XX....', '....XX....', '.XX.XX.XX.', '..XXXXXX..', '...XXXX...', '....XX....', 'X........X', 'X........X', 'XXXXXXXXXX', 'XXXXXXXXXX'],
   check: ['..........', '........XX', '.......XXX', '......XXX.', 'XX...XXX..', 'XXX.XXX...', '.XXXXX....', '..XXX.....', '...X......', '..........'],
   world: ['...XXXX...', '..XXXXXX..', '.XXXXXXXX.', '.XXXXXXXX.', '.XXXXXXXX.', '..XXXXXX..', '....XX....', '....XX....', '...XXXX...', 'XXXXXXXXXX'],
-  coin: ['..XXXXXX..', '.XXXXXXXX.', 'XXX....XXX', 'XX..XX..XX', 'XX.XXXXXXX', 'XX.XXXXXXX', 'XX..XX..XX', 'XXX....XXX', '.XXXXXXXX.', '..XXXXXX..'],
+  coin: ['..XXXXXX..', '.XXXXXXXX.', 'XXX....XXX', 'XX..XX..XX', 'XX.XXXXXXX', 'XX.XXXXXXX', 'XX..XX..XX', 'XXX....XXX', '.XXXXXXXX.', '..XXXXXX..'],
   back: ['....X.....', '...XX.....', '..XXX.....', '.XXXXXXXXX', 'XXXXXXXXXX', '.XXXXXXXXX', '..XXX.....', '...XX.....', '....X.....', '..........'],
+  play: ['..XX......', '..XXXX....', '..XXXXXX..', '..XXXXXXX.', '..XXXXXXXX', '..XXXXXXXX', '..XXXXXXX.', '..XXXXXX..', '..XXXX....', '..XX......'],
+  gear: ['....XX....', '.XX.XX.XX.', '.XXXXXXXX.', '..XXXXXX..', 'XXXX..XXXX', 'XXXX..XXXX', '..XXXXXX..', '.XXXXXXXX.', '.XX.XX.XX.', '....XX....'],
+  person: ['...XXXX...', '..XXXXXX..', '..XXXXXX..', '..XXXXXX..', '...XXXX...', '..........', '..XXXXXX..', '.XXXXXXXX.', 'XXXXXXXXXX', 'XXXXXXXXXX'],
+  book: ['XXX....XXX', 'XXXX..XXXX', 'XXXX..XXXX', 'XXXX..XXXX', 'XXXX..XXXX', 'XXXX..XXXX', 'XXXX..XXXX', 'XXXX..XXXX', '.XXX..XXX.', '...X..X...'],
+  door: ['...XXXXXXX', '...X..XXXX', '...X..XXXX', '...X..XXXX', 'XXXXX.X.XX', 'XXXXX.X.XX', '...X..XXXX', '...X..XXXX', '...X..XXXX', '...XXXXXXX'],
+  music: ['...XXXXXXX', '...XXXXXXX', '...X.....X', '...X.....X', '...X.....X', '...X.....X', '.XXX...XXX', 'XXXX..XXXX', 'XXXX..XXXX', '.XX....XX.'],
+  sound: ['.....X....', '....XX..X.', '..XXXX...X', 'XXXXXX.X.X', 'XXXXXX.X.X', 'XXXXXX.X.X', 'XXXXXX.X.X', '..XXXX...X', '....XX..X.', '.....X....'],
+  menu: ['..........', 'XXXXXXXXXX', 'XXXXXXXXXX', '..........', 'XXXXXXXXXX', 'XXXXXXXXXX', '..........', 'XXXXXXXXXX', 'XXXXXXXXXX', '..........'],
+  help: ['..XXXXXX..', '.XXXXXXXX.', '.XX....XX.', '.......XX.', '.....XXX..', '....XXX...', '....XX....', '..........', '....XX....', '....XX....'],
+  home: ['....XX....', '...XXXX...', '..XXXXXX..', '.XXXXXXXX.', 'XXXXXXXXXX', '.XXXXXXXX.', '.XXX..XXX.', '.XXX..XXX.', '.XXX..XXX.', '.XXX..XXX.'],
+  full: ['XXXX..XXXX', 'XX......XX', 'X........X', 'X........X', '..........', '..........', 'X........X', 'X........X', 'XX......XX', 'XXXX..XXXX'],
 } as const;
 
 export type PixelIconName = keyof typeof icons;
