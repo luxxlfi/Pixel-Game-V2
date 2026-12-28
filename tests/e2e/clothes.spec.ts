@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { button, HAIRSTYLES, openGame, press, reopenGame } from './characters';
+import { button, HAIRSTYLES, openGame, openUndressed, press, reopenGame } from './characters';
 import { leaveWardrobe, openClothes, openCreator } from './wardrobe';
 
 /**
@@ -9,12 +9,15 @@ import { leaveWardrobe, openClothes, openCreator } from './wardrobe';
 const CLOTHES = [
   { gender: 'Cowok', name: 'Hoodie Hitam', tab: 'Baju', color: '#312f36', middles: [[189, 261], [191, 255], [187, 263], [183, 255]] },
   { gender: 'Cowok', name: 'Kemeja Dasi', tab: 'Baju', color: '#fbf8f8', middles: [[187, 253], [191, 255], [187, 255], [183, 255]] },
+  { gender: 'Cowok', name: 'Kaos Hitam', tab: 'Baju', color: '#322f34', middles: [[187, 264], [201, 259], [187, 262], [173, 259]] },
   { gender: 'Cowok', name: 'Sweater 97', tab: 'Baju', color: '#405f9c', middles: [[189, 268], [198, 271], [187, 267], [176, 271]], ownLeft: true },
   { gender: 'Cowok', name: 'Celana Pendek', tab: 'Celana', color: '#524a4d', middles: [[187, 313], [197, 318], [187, 313], [177, 318]] },
   { gender: 'Cowok', name: 'Jeans Panjang', tab: 'Celana', color: '#677284', middles: [[188, 356], [194, 361], [187, 362], [180, 361]] },
   { gender: 'Cowok', name: 'Jeans Rantai', tab: 'Celana', color: '#3f5c82', middles: [[189, 357], [189, 363], [184, 366], [186, 365]], ownLeft: true },
+  { gender: 'Cowok', name: 'Celana Hitam', tab: 'Celana', color: '#3a383e', middles: [[188, 319], [200, 323], [188, 317], [174, 323]] },
   { gender: 'Cowok', name: 'Sneakers Merah', tab: 'Sepatu', color: '#a8231f', middles: [[187, 411], [194, 413], [187, 410], [180, 413]] },
   { gender: 'Cowok', name: 'Sneakers Biru', tab: 'Sepatu', color: '#4263a8', middles: [[187, 408], [194, 409], [187, 409], [180, 409]] },
+  { gender: 'Cowok', name: 'Sandal Jepit', tab: 'Sepatu', color: '#48588a', middles: [[188, 421], [207, 424], [188, 427], [167, 424]] },
   { gender: 'Cowok', name: 'Gelang Hitam', tab: 'Aksesori', color: '#2b282e', middles: [[190, 298], [194, 298], [185, 298], [180, 298]] },
   { gender: 'Cewek', name: 'Kemeja Dasi', tab: 'Baju', color: '#fbf8f8', middles: [[187, 253], [201, 257], [187, 255], [173, 257]] },
   { gender: 'Cewek', name: 'Kaos Hitam', tab: 'Baju', color: '#322f34', middles: [[188, 268], [206, 262], [188, 265], [168, 262]] },
@@ -22,15 +25,22 @@ const CLOTHES = [
   { gender: 'Cewek', name: 'Jeans Pendek', tab: 'Celana', color: '#b7c4d2', middles: [[187, 315], [197, 316], [187, 314], [177, 316]] },
   { gender: 'Cewek', name: 'Jeans Panjang', tab: 'Celana', color: '#677284', middles: [[187, 355], [197, 358], [187, 362], [177, 358]] },
   { gender: 'Cewek', name: 'Jeans Rantai', tab: 'Celana', color: '#48698d', middles: [[186, 359], [199, 362], [189, 356], [175, 360]], ownLeft: true },
+  { gender: 'Cewek', name: 'Celana Hitam', tab: 'Celana', color: '#3a383e', middles: [[188, 319], [202, 321], [188, 317], [172, 321]] },
   { gender: 'Cewek', name: 'Sneakers Putih', tab: 'Sepatu', color: '#f7f2f3', middles: [[187, 397], [201, 399], [187, 397], [173, 399]] },
   { gender: 'Cewek', name: 'Sneakers Biru', tab: 'Sepatu', color: '#4263a8', middles: [[187, 409], [196, 409], [187, 409], [178, 409]] },
+  { gender: 'Cewek', name: 'Sandal Jepit', tab: 'Sepatu', color: '#48588a', middles: [[188, 421], [211, 424], [188, 427], [163, 424]] },
 ];
 /** Whole outfits. Every shirt, all pants and all shoes are part of one. */
 const OUTFITS = [
   { gender: 'Cowok', names: ['Hoodie Hitam', 'Celana Pendek', 'Sneakers Merah'] },
   { gender: 'Cowok', names: ['Kemeja Dasi', 'Jeans Panjang', 'Sneakers Merah'] },
+  { gender: 'Cowok', names: ['Kaos Hitam', 'Celana Pendek', 'Sneakers Merah'] },
   { gender: 'Cowok', names: ['Sweater 97', 'Jeans Rantai', 'Sneakers Biru'] },
+  { gender: 'Cowok', names: ['Kaos Hitam', 'Celana Hitam', 'Sandal Jepit'] },
+  { gender: 'Cowok', names: ['Kemeja Dasi', 'Celana Hitam', 'Sandal Jepit'] },
   { gender: 'Cewek', names: ['Kemeja Dasi', 'Jeans Pendek', 'Sneakers Putih'] },
+  { gender: 'Cewek', names: ['Kaos Hitam', 'Celana Hitam', 'Sandal Jepit'] },
+  { gender: 'Cewek', names: ['Kemeja Dasi', 'Celana Hitam', 'Sandal Jepit'] },
   { gender: 'Cewek', names: ['Kaos Hitam', 'Jeans Panjang', 'Sneakers Putih'] },
   { gender: 'Cewek', names: ['Sweater 97', 'Jeans Rantai', 'Sneakers Biru'] },
 ];
@@ -60,7 +70,7 @@ function pixelsOf(page: Page, color: string | 'base clothes') {
 
 /** Opens the creator with an undressed character, in hair that does not hang over the clothes. */
 async function open(page: Page, gender: string) {
-  await openGame(page);
+  await openUndressed(page);
   await press(page, gender);
   await press(page, gender === 'Cewek' ? 'Kuncir Dua' : 'Belah Tengah');
   await expect.poll(async () => (await pixelsOf(page, 'base clothes')).length).toBeGreaterThan(3_000);
@@ -69,11 +79,11 @@ async function open(page: Page, gender: string) {
 /** Opens the tab of an item in the wardrobe. */
 const find = (page: Page, name: string) => openClothes(page, CLOTHES.find((item) => item.name === name)!.tab);
 
-/** Puts clothes on, and stays at the wardrobe. */
+/** Puts clothes on, unless they are on already, and stays at the wardrobe. */
 async function wear(page: Page, names: string[]) {
   for (const name of names) {
     await find(page, name);
-    await press(page, name);
+    if (await button(page, name).getAttribute('aria-pressed') !== 'true') await press(page, name);
   }
 }
 
@@ -251,26 +261,28 @@ test('clothes cut for one character are only offered to them, and stay on while 
   await expect.poll(async () => await picture(page) === woman).toBe(true);
 });
 
-test('clothes that both can wear come in a cut for each', async ({ page }) => {
-  await open(page, 'Cewek');
-  const names = ['Kemeja Dasi', 'Jeans Panjang'];
-  /** Checks that both items are worn, and returns the pictures on their buttons. */
-  const icons = async () => {
-    const found: (string | null)[] = [];
-    for (const name of names) {
-      await find(page, name);
-      await expect(button(page, name)).toHaveAttribute('aria-pressed', 'true');
-      found.push(await button(page, name).locator('img').getAttribute('src'));
-    }
-    return found;
-  };
-  await wear(page, names);
-  const hers = await icons();
-  // He has not worn anything of his own yet, so he takes over what she has on.
-  await openCreator(page);
-  await press(page, 'Cowok');
-  (await icons()).forEach((icon, index) => expect(icon).not.toBe(hers[index]));
-});
+// The flip-flops are not here: they lie next to each other on their button, and that picture is the same for both.
+for (const names of [['Kemeja Dasi', 'Jeans Panjang'], ['Kaos Hitam', 'Celana Hitam']]) {
+  test(`${names.join(' and ')}: both can wear it, in a cut for each`, async ({ page }) => {
+    await openGame(page);
+    /** Checks that the items are worn, and returns the pictures on their buttons. */
+    const icons = async () => {
+      const found: (string | null)[] = [];
+      for (const name of names) {
+        await find(page, name);
+        await expect(button(page, name)).toHaveAttribute('aria-pressed', 'true');
+        found.push(await button(page, name).locator('img').getAttribute('src'));
+      }
+      return found;
+    };
+    await wear(page, names);
+    const hers = await icons();
+    // He has not worn anything of his own yet, so he takes over what she has on.
+    await openCreator(page);
+    await press(page, 'Cowok');
+    (await icons()).forEach((icon, index) => expect(icon).not.toBe(hers[index]));
+  });
+}
 
 test('the man keeps his clothes from an old save that has the woman on stage', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('pixel-world:character-slot:1', JSON.stringify({

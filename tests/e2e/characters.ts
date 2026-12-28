@@ -14,6 +14,14 @@ export async function openGame(page: Page) {
   await button(page, 'Kustomisasi Karakter').click();
 }
 
+/** Opens the creator with a character that was saved without clothes. A new one would wear the starter clothes. */
+export async function openUndressed(page: Page) {
+  await page.addInitScript((slot) => {
+    if (!localStorage.getItem(slot)) localStorage.setItem(slot, JSON.stringify({ schemaVersion: 2, gender: 'female' }));
+  }, 'pixel-world:character-slot:1');
+  await openGame(page);
+}
+
 /** Starts the game again, with what it saved, and goes on to the creator. */
 export async function reopenGame(page: Page) {
   await page.reload();

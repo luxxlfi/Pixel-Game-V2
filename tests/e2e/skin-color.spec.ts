@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { button, openGame, press, reopenGame } from './characters';
+import { button, openUndressed, press, reopenGame } from './characters';
 import { openClothes } from './wardrobe';
 
 const picture = (page: Page) => page.locator('.phaser-host canvas').evaluate((element) => (element as HTMLCanvasElement).toDataURL());
@@ -34,7 +34,7 @@ function compare(page: Page, before: string, after: string) {
 }
 
 async function open(page: Page) {
-  await openGame(page);
+  await openUndressed(page);
   await expect.poll(async () => (await picture(page)).length).toBeGreaterThan(9_000);
 }
 

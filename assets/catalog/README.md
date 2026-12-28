@@ -1,6 +1,6 @@
 # Cosmetic PNG folders
 
-Each folder holds the PNGs of one manifest category. The player finds them in the catalog, after the creator, which is only for hair, skin color, eyes, and mouth. Glasses share a page with the accessories. A category without items shows an empty state there.
+Each folder holds the PNGs of one manifest category. The player finds them at the wardrobe in the house. The character creator is only for hair, skin color, eyes, and mouth. Glasses share a page with the accessories. A category without items shows an empty state there.
 
 | Folder | Manifest category |
 | --- | --- |
@@ -36,5 +36,7 @@ Three scripts hold the shapes and colors of most clothes and of the hats and dra
 The blue set, `sweater-97`, `jeans-rantai`, and `sneakers-biru`, was taken over from pictures. Its PNGs are the originals, no script redraws them. The left view of the sweater and the jeans is a picture of its own, because a mirrored 97 could not be read.
 
 Every picture of clothes, except the square button pictures, shows the same frame, the body from the neck to the feet: anchor `x` -75.5, `y` 133, 151 x 206 preview pixels, so 302 x 412 PNG pixels. Use this frame for new clothes too, then they line up with the body and with each other at every height. Hats have a frame around the head: anchor `x` -83.5, `y` -31, 167 x 124 preview pixels, so 334 x 248 PNG pixels.
+
+New characters wear `kaos-hitam`, `celana-hitam`, and `sandal-jepit`. `STARTER_CLOTHES` in `src/storage/characterStorage.ts` lists them. They need a cut for each character.
 
 The current shared hair, eye, and mouth PNGs stay in `assets/characters/shared/`. The man has his own eyes there, the `male-` files. They are listed under `male` in each eye's manifest entry, and `node scripts/generate-male-eyes.mjs` redraws them.

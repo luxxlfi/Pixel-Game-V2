@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { openGame } from './characters';
+import { button, openGame, press, reopenGame } from './characters';
 import { enterWorld } from './walking';
-import { openClothes, openCreator, openWardrobe } from './wardrobe';
+import { leaveWardrobe, openClothes, openCreator, openWardrobe } from './wardrobe';
 
 test('creator renders the original UI and Phaser previews the existing PNG assets', async ({ page }) => {
   const pageErrors: string[] = [];
@@ -48,6 +48,30 @@ test('the creator only has hair, skin colour, eyes and mouth; clothes, hats and 
   // In the creator there is nothing to click for that.
   await openCreator(page);
   await expect(page.locator('.status')).toHaveText('Pilih opsi untuk menyusun karaktermu.');
+});
+
+test('new characters start in a T-shirt, shorts and flip-flops, and what is taken off stays off', async ({ page }) => {
+  const starters = { Baju: 'Kaos Hitam', Celana: 'Celana Hitam', Sepatu: 'Sandal Jepit' };
+  const expectWorn = async (worn: string[]) => {
+    for (const [tab, name] of Object.entries(starters)) {
+      await openClothes(page, tab);
+      await expect(button(page, name)).toHaveAttribute('aria-pressed', String(worn.includes(name)));
+    }
+  };
+  await openGame(page);
+  await expectWorn(Object.values(starters));
+  await openCreator(page);
+  await press(page, 'Cowok');
+  await expectWorn(Object.values(starters));
+
+  await press(page, 'Sandal Jepit');
+  await leaveWardrobe(page);
+  await reopenGame(page);
+  await expectWorn(['Kaos Hitam', 'Celana Hitam']);
+  // She did not take hers off.
+  await openCreator(page);
+  await press(page, 'Cewek');
+  await expectWorn(Object.values(starters));
 });
 
 test('gender, direction, height, and cosmetic choices update the active UI state', async ({ page }) => {

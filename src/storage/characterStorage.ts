@@ -25,6 +25,9 @@ const validGenders: Gender[] = ['female', 'male'];
 const validDirections: Direction[] = ['front', 'right', 'back', 'left'];
 const validHeights: Height[] = ['short', 'medium', 'tall'];
 
+/** What a new character wears. It is there in a cut for each of the two. */
+const STARTER_CLOTHES: Partial<Record<CosmeticCategory, string>> = { shirt: 'kaos-hitam', pants: 'celana-hitam', shoes: 'sandal-jepit' };
+
 export function slotKey(slot: CharacterSlot): string {
   return `${CHARACTER_SLOT_PREFIX}${slot}`;
 }
@@ -40,9 +43,9 @@ export function makeDefaultAppearance(): CharacterAppearance {
       eyes: cosmeticCatalog.eyes[0]?.id ?? null,
       mouth: cosmeticCatalog.mouth[0]?.id ?? null,
       skinTone: null,
-      shirt: null,
-      pants: null,
-      shoes: null,
+      shirt: selectKnownCosmetic('shirt', STARTER_CLOTHES.shirt),
+      pants: selectKnownCosmetic('pants', STARTER_CLOTHES.pants),
+      shoes: selectKnownCosmetic('shoes', STARTER_CLOTHES.shoes),
       hat: null,
       glasses: null,
       accessory: null,
@@ -88,7 +91,8 @@ export function normalizeStoredCharacter(value: unknown): CharacterAppearance | 
     const fromEquipped = equipped[category];
     const candidate = fromNewSchema ?? fromLegacySelections ?? fromEquipped;
     // Missing or unknown values keep the default, so old or partial saves do not load without hair or a face.
-    result[category] = selectKnownCosmetic(category, candidate) ?? fallback.cosmetics[category];
+    // Clothes are the exception: whoever was saved without them took them off, or is from before there were starter clothes.
+    result[category] = selectKnownCosmetic(category, candidate) ?? (category in STARTER_CLOTHES ? null : fallback.cosmetics[category]);
   }
 
   return {
