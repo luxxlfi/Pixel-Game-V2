@@ -12,7 +12,7 @@ import { drawWaves } from './waves.mjs';
 const FOLDER = 'assets/world';
 /** Size of the squares in which the map remembers where nobody can walk. */
 const STEP = 8;
-const sprites = Object.assign({}, ...['trees', 'plants', 'cabin', 'cottage', 'farm', 'garden', 'river', 'house', 'fishing'].map((group) => JSON.parse(fs.readFileSync(`${FOLDER}/${group}.json`, 'utf8'))));
+const sprites = Object.assign({}, ...['trees', 'plants', 'cabin', 'cottage', 'farm', 'garden', 'river', 'house', 'fishing', 'wolf', 'shop', 'smithy'].map((group) => JSON.parse(fs.readFileSync(`${FOLDER}/${group}.json`, 'utf8'))));
 
 function buildMap(mapName, layout) {
   const { CELL, COLUMNS, ROWS } = layout;
@@ -23,8 +23,9 @@ function buildMap(mapName, layout) {
 
   let things = [];
   const place = (name, x, y) => {
-    if (!sprites[name]) throw new Error(`There is no sprite called ${name}.`);
-    things.push({ name, x: Math.round(x * CELL), y: Math.round(y * CELL), ...sprites[name] });
+    const sprite = sprites[name] ?? layout.formerSprites[name];
+    if (!sprite) throw new Error(`There is no sprite called ${name}.`);
+    things.push({ name, x: Math.round(x * CELL), y: Math.round(y * CELL), ...sprite });
   };
   for (const [name, x, y] of [...layout.things, ...layout.fences, ...layout.crops]) place(name, x, y);
 
@@ -81,6 +82,10 @@ function buildMap(mapName, layout) {
     return later.every(({ points, width }) => Math.min(...points.map(([px, py]) => Math.hypot(px - thing.x / CELL, py - thing.y / CELL))) > width / 2 + wide + 0.25);
   });
 
+  things = things.filter(({ name, x, y }) => !layout.removed.some(([gone, ...spot]) => gone === name && pixels(spot).join() === [x, y].join()));
+  // Nothing grows through what is placed last.
+  const added = layout.laterThings.map(([name, x, y]) => ({ x: x * CELL, y: y * CELL, solid: sprites[name].solid }));
+  things = things.filter((thing) => thing.solid.length || !added.some(({ x, y, solid }) => solid.some(([left, top, width, height]) => within([x + left - 14, y + top, width + 28, height + 18], thing.x, thing.y))));
   for (const [name, x, y] of layout.laterThings) place(name, x, y);
 
   // The house of the player: its picture is taken apart by the game, and its furniture stands on the floor inside.
@@ -138,7 +143,6 @@ function buildMap(mapName, layout) {
     ...(cabin ? layout.house.walls.map(moved) : []),
     ...(bridge ? [[bridge.x - length / 2, bridge.top - 4, length, 12], [bridge.x - length / 2, bridge.top + depth - 6, length, 12]] : []),
     ...layout.walls.map(pixels),
-    ...layout.people.map(([, x, y]) => [Math.round(x * CELL) - 17, Math.round(y * CELL) - 14, 34, 14]),
   ];
   const [solid, wet] = [[], []];
   const packed = (row) => row.join('').replace(/..../g, (bits) => parseInt(bits, 2).toString(16));
@@ -175,7 +179,6 @@ function buildMap(mapName, layout) {
     exits: layout.exits.map(({ box, arrive, ...rest }) => ({ box: pixels(box), arrive: pixels(arrive), ...rest })),
     house,
     actions: [...layout.actions.map(({ box, ...rest }) => ({ box: pixels(box), ...rest })), ...(cabin ? layout.house.actions.map(({ box, ...rest }) => ({ box: moved(box), ...rest })) : [])],
-    people: layout.people.map(([kind, x, y, facing]) => [kind, ...pixels([x, y]), facing]),
     notices: layout.notices.map(({ box, text }) => ({ box: pixels(box), text })),
     areas: layout.areas.map(({ box, level, text, cover }) => ({ box: pixels(box), level, text, cover: cover.map(([name, x, y]) => [name, ...pixels([x, y])]).sort((a, b) => a[2] - b[2]) })),
   };

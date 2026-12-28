@@ -1,6 +1,6 @@
-/** Rods, floats and fish, and the stand of the man who buys them. Also draws the pictures of the items in the bag. Run: node scripts/world/fishing.mjs */
+/** Rods, floats and fish, and the crate and the sign next to the wolf that eats them. Also draws the pictures of the items in the bag. Run: node scripts/world/fishing.mjs */
 import { savePng } from '../png.mjs';
-import { Sprite, THING_LINE, noise, ramps, smooth, tone } from './kit.mjs';
+import { Sprite, THING_LINE, noise, ramps, random, smooth, tone } from './kit.mjs';
 import { saveGroup } from './atlas.mjs';
 import { clamp, planks } from './wood.mjs';
 
@@ -172,15 +172,22 @@ function standingRod(name) {
   return sprite;
 }
 
-function crateOfFish() {
+function crateOfCoins() {
   const sprite = new Sprite(96, 74);
   planks(sprite, 5, 40, 86, 30, 6, { seed: 17, base: 0.56, ramp: ramps.beam });
-  sprite.rect(4, 10, 88, 32, (x, y) => (Math.min(x - 4, y - 10, 91 - x, 41 - y) < 4 ? tone(ramps.beam, 0.76) : ramps.beam[0]));
-  const cold = noise(19);
-  sprite.rect(9, 14, 78, 25, (x, y) => tone(ramps.water, 0.72 + (cold(x / 4, y / 4) - 0.5) * 0.7));
-  sprite.draw(drawFish('nila'), -1, -8);
-  sprite.draw(drawFish('gurame'), 22, -9);
-  sprite.draw(drawFish('mujair'), 44, -8);
+  sprite.rect(4, 14, 88, 28, (x, y) => (Math.min(x - 4, y - 14, 91 - x, 41 - y) < 4 ? tone(ramps.beam, 0.76) : ramps.beam[0]));
+  // A heap of coins, the ones at the back first.
+  const next = random(19);
+  for (let row = 0; row < 7; row += 1) {
+    const wide = 15 + row * 4.4;
+    for (let place = -wide; place <= wide; place += 8) {
+      const [x, y] = [48 + place + (next() - 0.5) * 5, 13 + row * 3.8 + (next() - 0.5) * 2 + (place / 40) ** 2 * 5];
+      const stands = next() < 0.3;
+      const [wideCoin, highCoin] = stands ? [3.6, 4.6] : [5.4, 3.4];
+      sprite.ellipse(x, y + 1.4, wideCoin, highCoin, ramps.yellow[0]);
+      sprite.ellipse(x, y, wideCoin, highCoin, (px, py, u, v) => ramps.yellow[u * u + v * v > 0.62 ? 2 : u + v < -0.3 ? 5 : u + v > 0.55 ? 3 : 4]);
+    }
+  }
   sprite.rect(5, 38, 86, 7, (x, y, u, v) => (v < 0.15 || v > 0.86 ? ramps.beam[0] : tone(ramps.beam, 0.8 - v * 0.2)));
   sprite.outline(THING_LINE);
   return sprite;
@@ -205,7 +212,7 @@ saveGroup('fishing', [
   { name: 'float-bite', frames: [float(7, 9), float(4, 13), float(9, 17)], foot: [24, 26], rate: 9 },
   { name: 'bite-mark', frames: biteMark(), foot: [13, 32], rate: 6 },
   ...Object.keys(RODS).map((name) => ({ name: `${name}-standing`, sprite: standingRod(name), foot: [24, 142] })),
-  { name: 'fish-crate', sprite: crateOfFish(), foot: [48, 70], solid: [[-43, -30, 86, 30]], shadow: [[5, -9, 50, 15]] },
+  { name: 'coin-crate', sprite: crateOfCoins(), foot: [48, 70], solid: [[-43, -30, 86, 30]], shadow: [[5, -9, 50, 15]] },
   { name: 'fish-sign', sprite: sign(), foot: [37, 88], solid: [[-7, -9, 14, 9]], shadow: [[4, -3, 13, 5]] },
 ]);
 

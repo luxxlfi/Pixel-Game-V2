@@ -16,7 +16,7 @@ const shade = (ramp, index) => ramp[clamp(Math.floor(index), 0, ramp.length - 1)
 // ---- Materials. Each returns a function that gives the colour of a spot on the material.
 
 /** Stones in rows with dark joints. x and y are pixels on the wall, light makes them lighter or darker. */
-function masonry(seed, { row = 14, width = 24, ramp = stoneRamp } = {}) {
+export function masonry(seed, { row = 14, width = 24, ramp = stoneRamp } = {}) {
   const pick = noise(seed);
   const spots = noise(seed + 1);
   return (x, y, light = 0) => {
@@ -36,7 +36,7 @@ function masonry(seed, { row = 14, width = 24, ramp = stoneRamp } = {}) {
 }
 
 /** Wood with grain that runs down (vertical) or to the right. across: 0 to 1 over the width of the piece. */
-function grain(seed, { ramp = ramps.beam, vertical = false, light = 0 } = {}) {
+export function grain(seed, { ramp = ramps.beam, vertical = false, light = 0 } = {}) {
   const lines = noise(seed);
   return (x, y, across = 0.5) => {
     const [over, along] = vertical ? [x, y] : [y, x];
@@ -47,7 +47,7 @@ function grain(seed, { ramp = ramps.beam, vertical = false, light = 0 } = {}) {
 }
 
 /** Roof tiles with a rounded lower end. u runs along the eave, v down the slope. */
-function tiles(seed, { ramp = ramps.roofRed, width = 18, row = 15, round = 4 } = {}) {
+export function tiles(seed, { ramp = ramps.roofRed, width = 18, row = 15, round = 4 } = {}) {
   const pick = noise(seed);
   const wear = noise(seed + 1);
   return (u, v, light = 0) => {
@@ -73,7 +73,7 @@ function tiles(seed, { ramp = ramps.roofRed, width = 18, row = 15, round = 4 } =
 
 const plasterSpots = noise(71);
 /** Plaster with patches and short trowel marks. */
-function plaster(x, y, light = 0) {
+export function plaster(x, y, light = 0) {
   const patch = plasterSpots(x / 26, y / 17) - 0.5;
   const mark = plasterSpots(x / 9 + 50, y * 0.7);
   let index = 4.35 + patch * 1.5 + light;
@@ -85,7 +85,7 @@ function plaster(x, y, light = 0) {
 // ---- Parts
 
 /** A beam or board with a dark line around it. */
-function beam(sprite, x, y, width, height, { seed = 1, ramp = ramps.beam, light = 0 } = {}) {
+export function beam(sprite, x, y, width, height, { seed = 1, ramp = ramps.beam, light = 0 } = {}) {
   const vertical = height > width;
   const wood = grain(seed, { ramp, vertical, light });
   sprite.rect(x, y, width, height, (px, py, u, v) => {
@@ -97,7 +97,7 @@ function beam(sprite, x, y, width, height, { seed = 1, ramp = ramps.beam, light 
   });
 }
 
-function slantedBeam(sprite, from, to, width, seed, light = 0) {
+export function slantedBeam(sprite, from, to, width, seed, light = 0) {
   const lines = noise(seed);
   const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
   sprite.stroke([from, to], width, (x, y, along, across) => {
@@ -106,7 +106,7 @@ function slantedBeam(sprite, from, to, width, seed, light = 0) {
   });
 }
 
-function nail(sprite, x, y) {
+export function nail(sprite, x, y) {
   sprite.set(x, y, ramps.beam[0]);
   sprite.set(x - 1, y - 1, ramps.beam[5]);
 }
@@ -115,7 +115,7 @@ function nail(sprite, x, y) {
  * A round body seen from slightly above: barrel, pot, ring of a well. radius(v) is half its width at height v (0 top, 1 bottom).
  * paint(x, y, turn, v, side): turn runs from 0 to 1 around the front, side from -1 to 1.
  */
-function drum(sprite, centerX, top, height, curve, radius, paint) {
+export function drum(sprite, centerX, top, height, curve, radius, paint) {
   const widest = Math.max(radius(0), radius(0.5), radius(1));
   for (let y = Math.floor(top); y <= top + height + curve; y += 1) {
     for (let x = Math.floor(centerX - widest); x <= centerX + widest; x += 1) {
@@ -144,7 +144,7 @@ function water(sprite, x, y, radiusX, radiusY, seed = 1) {
 }
 
 /** A flower seen from the front: five petals around a heart, which is brown in a yellow flower. */
-function blossom(sprite, x, y, size, ramp, { turn = -Math.PI / 2 } = {}) {
+export function blossom(sprite, x, y, size, ramp, { turn = -Math.PI / 2 } = {}) {
   const petals = 5;
   const [heart, heartShadow] = ramp === ramps.yellow ? [ramps.orange[1], ramps.orange[0]] : [ramps.yellow[4], ramps.orange[2]];
   // Every petal has its own dark rim, so that they do not melt into one blob.
@@ -190,7 +190,7 @@ function flowerBed(sprite, x, y, width, height, { flowers, seed = 1, leaf = 6, b
 }
 
 /** Lantern of iron and warm glass; x is its middle. */
-function lantern(sprite, x, top, width, height) {
+export function lantern(sprite, x, top, width, height) {
   const [roofEnd, glassEnd] = [top + Math.round(height * 0.32), top + Math.round(height * 0.86)];
   const metal = (px, py, u) => shade(iron, 3.6 - u * 2.4);
   sprite.ellipse(x, top + 2, 2.6, 2.6, metal);
@@ -211,7 +211,7 @@ function lantern(sprite, x, top, width, height) {
 }
 
 /** A window with panes, and if wanted shutters and a box of flowers. x is the middle of the glass. */
-function windowPart(sprite, x, top, width, height, { arched = false, shutters = 0, flowers = null, seed = 1 }) {
+export function windowPart(sprite, x, top, width, height, { arched = false, shutters = 0, flowers = null, seed = 1 }) {
   const left = x - width / 2;
   const inside = (px, py, grow) => {
     const [dx, dy] = [px + 0.5 - x, py + 0.5 - top];
@@ -259,236 +259,15 @@ function windowPart(sprite, x, top, width, height, { arched = false, shutters = 
   flowerBed(sprite, boxLeft + 1, boxTop, boxWidth - 2, 11, { flowers, seed: seed + 3, leaf: 5.5, bloom: 4.4, gap: 11, hang: 8 });
 }
 
-// ---- The cottage
-
-const COTTAGE = { width: 484, height: 484, middle: 174, wallLeft: 24, wallRight: 324, ground: 464, wingRight: 460, wingGround: 450, deep: 112, door: 207, sill: 454 };
-
-/** Height of the front edge of the roof: steep at the top, a little flatter at the eaves. */
-const rake = (x) => {
-  const away = Math.abs(x + 0.5 - COTTAGE.middle);
-  return 126 + 1.25 * away - 0.00122 * away * away;
-};
-
 /** Something drawn apart from the rest, so that it gets its own dark line where it covers other parts. */
-function layer(target, draw) {
+export function layer(target, draw) {
   const part = new Sprite(target.width, target.height);
   draw(part);
   part.outline(THING_LINE);
   target.draw(part, 0, 0);
 }
 
-function wing(sprite) {
-  const { wallRight, wingRight, wingGround } = COTTAGE;
-  const stones = masonry(31, { row: 11, width: 21 });
-  layer(sprite, (part) => {
-    part.rect(wallRight - 10, 296, wingRight - wallRight + 10, wingGround - 296, (x, y) => {
-      if (y >= 420) return stones(x, y - 420, -0.4 - (y > 444 ? 0.6 : 0));
-      // Shadow of the big house on the left and of the roof above.
-      const shadow = (x < wallRight + 11 ? -1.2 : 0) + (y < 328 ? -1.3 : y < 332 ? -0.6 : 0);
-      return plaster(x, y, -0.35 + shadow);
-    });
-    beam(part, wallRight - 10, 414, wingRight - wallRight + 12, 9, { seed: 32, light: -0.4 });
-    beam(part, wingRight - 14, 300, 14, 116, { seed: 33, light: -0.5 });
-    windowPart(part, 385, 340, 42, 50, { shutters: 21, flowers: [ramps.red, ramps.yellow, ramps.leafPink], seed: 34 });
-  });
-  const roof = tiles(41, { width: 17, row: 16 });
-  layer(sprite, (part) => {
-    part.polygon([[300, 178], [464, 178], [476, 308], [300, 308]], (x, y) => {
-      const lean = ((y - 178) / 130) * 12;
-      const light = -0.2 + (y < 200 ? 0.4 : 0) - (x < 350 ? 0.9 : 0);
-      return x > 458 + lean ? shade(ramps.roofRed, (y - 176) % 16 < 2 ? 0 : x > 461 + lean ? 1.6 : 3.4) : roof(x, y - 180, light);
-    });
-    beam(part, 300, 306, 175, 9, { seed: 42, light: -0.3 });
-  });
-  layer(sprite, (part) => {
-    for (let x = 330; x < 466; x += 17) {
-      part.rect(x, 171, 17, 11, (px, py, u, v) => shade(ramps.roofRed, u < 0.07 ? 0 : 4.6 - v * 2.6 - (u > 0.85 ? 0.8 : 0)));
-    }
-  });
-}
-
-function mainRoof(sprite) {
-  const { middle, deep } = COTTAGE;
-  const roof = tiles(51, { width: 19, row: 19, round: 3.5 });
-  const uneven = noise(52);
-  layer(sprite, (part) => {
-    part.rect(6, 0, 336, 320, (x, y) => {
-      const depth = rake(x) - y - 0.5;
-      const away = Math.abs(x + 0.5 - middle);
-      // The tiles at the back and at the eaves do not end in a straight line.
-      const tile = depth / 19;
-      const bend = Math.abs((tile % 1) - 0.5) * 2;
-      if (depth < 0 || depth > deep - uneven(Math.floor((away * 1.38) / 19), 9) * 4 || away > 167 - 3 * bend ** 3 - uneven(Math.floor(tile), 1) * 2) return null;
-      if (away > 162) return shade(ramps.roofRed, tile % 1 < 0.1 ? 0.5 : (x < middle ? 3.9 : 1.7) + uneven(Math.floor(tile), 2));
-      const chimneyShadow = x > 108 && x < 132 && y < rake(x) - 50 && y > rake(x) - 100 + (x - 108) ? -1.1 : 0;
-      return roof(depth, away * 1.38, (x < middle ? 0.55 : -0.35) + chimneyShadow + (depth > deep - 3 ? 0.6 : 0));
-    });
-  });
-  // Rounded tiles over the ridge.
-  layer(sprite, (part) => {
-    for (let index = 0; index < 7; index += 1) {
-      const top = 8 + index * 17;
-      part.rect(middle - 9, top, 18, 18, (x, y, u, v) => {
-        if (v > 0.9) return ramps.roofRed[0];
-        const light = 4.9 - Math.abs(u - 0.3) * 4 - (v < 0.16 ? 1.2 : 0) + (v > 0.76 ? 0.8 : 0) + ((index * 5) % 3) * 0.25;
-        return shade(ramps.roofRed, light);
-      });
-    }
-  });
-}
-
-function chimney(sprite) {
-  const stones = masonry(61, { row: 12, width: 20 });
-  layer(sprite, (part) => {
-    part.rect(62, 52, 44, 150, (x, y) => (y < rake(x) - 54 ? stones(x - 62, y - 52, x < 70 ? 0.6 : x > 94 ? -1 : -0.1) : null));
-    part.rect(62, 62, 44, 6, (x, y, u, v) => shade(stoneRamp, 1.6 - v));
-    // A strip of lead where it goes through the roof.
-    part.rect(62, 130, 44, 80, (x, y) => (y < rake(x) - 54 && y > rake(x) - 60 ? shade(iron, y > rake(x) - 56 ? 1 : 4 - (x - 62) / 22) : null));
-  });
-  layer(sprite, (part) => {
-    part.rect(56, 34, 56, 29, (x, y, u) => {
-      if (y < 53) {
-        const hole = x > 63 && x < 104 && y > 38 && y < 49;
-        return hole ? (y < 43 ? stones(x, y, -2.2) : iron[0]) : shade(stoneRamp, 6.2 - u * 1.4 - ((x - 56) % 19 === 0 ? 2 : 0));
-      }
-      return stones(x + 5, y - 52, u > 0.8 ? -0.6 : 0.5);
-    });
-  });
-}
-
-function gableWall(sprite) {
-  const { middle, wallLeft, wallRight, ground } = COTTAGE;
-  const stones = masonry(81, { row: 12, width: 23 });
-  layer(sprite, (part) => {
-    part.rect(wallLeft, 126, wallRight - wallLeft, ground - 126, (x, y) => {
-      const under = y - rake(x);
-      if (under < 0) return null;
-      if (y >= 432) return stones(x, y - 432, (x < 60 ? 0.4 : x > 290 ? -0.6 : 0) - (y > 458 ? 0.7 : 0));
-      const shadow = under < 24 ? -1.4 : under < 28 ? -0.7 : 0;
-      const beamShadow = y >= 299 && y < 304 ? -1 : 0;
-      return plaster(x, y, Math.min(shadow, beamShadow) + (x < middle ? 0.2 : -0.1));
-    });
-    bareBricks(part, 291, 404, 19, 15, 77);
-    bareBricks(part, 62, 312, 20, 9, 78);
-    slantedBeam(part, [82, 290], [130, 190], 10, 82, 0.2);
-    slantedBeam(part, [266, 290], [218, 190], 10, 83, -0.3);
-    beam(part, middle - 6, 140, 12, 52, { seed: 84 });
-    beam(part, middle - 56, 186, 112, 11, { seed: 85, light: -0.2 });
-    beam(part, wallLeft, 298, 14, 128, { seed: 86, light: 0.3 });
-    beam(part, wallRight - 14, 298, 14, 128, { seed: 87, light: -0.4 });
-    beam(part, wallLeft - 2, 284, wallRight - wallLeft + 4, 15, { seed: 88 });
-    for (const x of [wallLeft + 7, 84, 174, 264, wallRight - 7]) for (const y of [289, 294]) nail(part, x, y);
-    beam(part, wallLeft - 2, 425, wallRight - wallLeft + 4, 9, { seed: 89 });
-    // The gable above the wide beam, cut off by the roof on both sides.
-    part.recolor((color, x, y) => (y < rake(x) ? null : color));
-  });
-  windowPart(sprite, middle, 211, 36, 46, { arched: true, shutters: 18, flowers: [ramps.yellow, ramps.red], seed: 91 });
-  windowPart(sprite, 90, 344, 44, 54, { shutters: 22, flowers: [ramps.leafPink, ramps.yellow, ramps.red], seed: 95 });
-}
-
-/** A spot where the plaster has come off and the bricks show. */
-function bareBricks(sprite, x, y, radiusX, radiusY, seed) {
-  const bricks = masonry(seed, { row: 7, width: 13, ramp: [ramps.plaster[0], ...clay.slice(2), ramps.plaster[2]] });
-  const edge = noise(seed + 1);
-  const bare = (px, py) => Math.hypot((px - x) / radiusX, (py - y) / radiusY) + (edge(px / 6, py / 5) - 0.5) * 0.7 < 0.85;
-  sprite.rect(x - radiusX * 1.3, y - radiusY * 1.3, radiusX * 2.6, radiusY * 2.6, (px, py) => {
-    if (!bare(px, py)) return bare(px, py - 1) || bare(px - 1, py) ? ramps.plaster[5] : null;
-    return bare(px, py - 2) && bare(px - 1, py) ? bricks(px, py, -0.4) : ramps.plaster[0];
-  });
-}
-
-/** Ends of the tiles and the board below them along the front edge of the roof. */
-function roofEdge(sprite) {
-  const wood = noise(101);
-  layer(sprite, (part) => {
-    part.rect(6, 120, 336, 210, (x, y) => {
-      const under = y + 0.5 - rake(x);
-      if (under < -5 || under >= 17) return null;
-      const away = Math.abs(x + 0.5 - COTTAGE.middle);
-      const right = x > COTTAGE.middle ? -0.7 : 0.4;
-      if (under < 3) return shade(ramps.roofRed, away % 14 < 1.5 ? 0 : 3.8 + right - (under > 1 ? 1.2 : 0));
-      if (under < 4) return ramps.beam[0];
-      if (under < 6) return shade(ramps.beam, 5 + right);
-      if (under > 15.5) return ramps.beam[1];
-      return shade(ramps.beam, 3.3 + right + (wood(under * 0.8, away / 16) - 0.5) * 2.4);
-    });
-  });
-  // A wooden point where both boards meet.
-  layer(sprite, (part) => {
-    const { middle } = COTTAGE;
-    part.polygon([[middle - 9, 122], [middle + 9, 122], [middle + 9, 146], [middle, 156], [middle - 9, 146]], (x, y, u) => grain(103, { vertical: true, light: 0.4 })(x, y, u));
-    part.ellipse(middle, 137, 3.5, 3.5, (x, y, u, v) => ramps.beam[u + v > 0 ? 1 : 0]);
-  });
-}
-
-function doorPart(sprite) {
-  const { door, sill } = COTTAGE;
-  const [half, tall, rim] = [44, 140, 13];
-  const spring = sill - tall + half;
-  const reach = (x, y) => (y < spring ? Math.hypot(x + 0.5 - door, y + 0.5 - spring) : Math.abs(x + 0.5 - door));
-  const pick = noise(111);
-  const wood = grain(112, { ramp: ramps.beam, vertical: true, light: -0.2 });
-  layer(sprite, (part) => {
-    part.rect(door - half - rim, spring - half - rim, (half + rim) * 2, tall + rim, (x, y) => {
-      const far = reach(x, y) - half;
-      if (far < 0 || far > rim) return null;
-      const side = x < door ? 0 : 1;
-      const [length, block] = y < spring ? [(Math.atan2(spring - y, x + 0.5 - door) / Math.PI) * 172, 19] : [(y - spring) + side * 400 + 200, 16];
-      const [place, index] = [((length % block) + block) % block, Math.floor(length / block)];
-      if (place < 1.3) return stoneRamp[1];
-      let light = 3.6 + pick(index, 1) * 1.3 + (side ? -0.3 : 0.3) + (pick(x / 4, y / 4) - 0.5) * 1.2;
-      if (far > rim - 2) light += side && y > spring - 20 ? -0.8 : 1;
-      if (far < 2) light -= side ? -0.4 : 1.3;
-      return shade(stoneRamp, light);
-    });
-  });
-  sprite.rect(door - half, sill - tall, half * 2, tall, (x, y) => {
-    const far = half - reach(x, y);
-    if (far < 0) return null;
-    if (far < 1.2) return THING_LINE;
-    // The opening is deep: its left side and the arch throw a shadow on the door.
-    const shadow = far < 4 || (x < door - half + 7) ? 1 : 0;
-    const plank = (x - door + half) % 15;
-    if (plank === 0) return ramps.beam[0];
-    const color = wood(x, y, 0.2 + plank / 24);
-    const index = ramps.beam.indexOf(color) + (plank === 1 ? 1 : 0) - shadow;
-    return ramps.beam[clamp(index, 0, 5)];
-  });
-  // Iron bands with a pointed end, on the hinge side.
-  for (const y of [sill - 104, sill - 28]) {
-    sprite.rect(door - half + 2, y - 3, 62, 7, (x, py) => {
-      const [along, off] = [x - door + half - 2, Math.abs(py - y)];
-      if (off > 3 - Math.max(0, along - 54) / 2.6) return null;
-      if (off === 3) return iron[0];
-      return along % 14 === 7 && off < 2 ? iron[4] : iron[py < y ? 3 : 2];
-    });
-  }
-  // A little round window.
-  sprite.ellipse(door, sill - 88, 12, 12, ramps.beam[0]);
-  sprite.ellipse(door, sill - 88, 11, 11, (x, y, u, v) => ramps.beam[u + v < -0.2 ? 5 : 3]);
-  sprite.ellipse(door, sill - 88, 7.5, 7.5, (x, y, u, v) => (Math.abs(x + 0.5 - door) < 1 || Math.abs(y + 0.5 - sill + 88) < 1 ? ramps.beam[1] : glow[u + v < -0.2 ? 4 : 2]));
-  // Handle on its plate.
-  sprite.rect(door + 28, sill - 72, 8, 18, (x, y, u, v) => iron[u < 0.2 || v < 0.1 ? 3 : 1]);
-  sprite.ellipse(door + 32, sill - 65, 3.6, 3.6, (x, y, u, v) => (u + v < -0.3 ? ramps.yellow[4] : ramps.yellow[2]));
-  layer(sprite, (part) => {
-    const stones = masonry(115, { row: 14, width: 29 });
-    part.rect(door - 60, sill, 120, 13, (x, y, u, v) => {
-      if ((x === door - 60 || x === door + 59) && v < 0.2) return null;
-      return v < 0.12 ? stoneRamp[2] : v > 0.88 ? stoneRamp[6] : stones(x - door + 60, y - sill, 1.5 - u * 0.7);
-    });
-    part.rect(door - 60, sill + 13, 120, 11, (x, y, u) => stones(x - door + 74, y - sill + 1, -0.7 - u * 0.5));
-  });
-}
-
-function wallLantern(sprite, x, y) {
-  layer(sprite, (part) => {
-    part.rect(x + 9, y - 4, 4, 16, iron[2]);
-    part.stroke([[x + 11, y + 4], [x + 6, y - 5], [x, y - 3]], 2.4, iron[3]);
-    lantern(part, x, y, 19, 32);
-  });
-}
-
-function ivy(sprite, stems, seed) {
+export function ivy(sprite, stems, seed) {
   const next = random(seed);
   const leaves = [];
   for (const [points, reach] of stems) {
@@ -508,34 +287,6 @@ function ivy(sprite, stems, seed) {
     const main = clamp(Math.round(light), 1, 5);
     leafBunch(sprite, x, y, 4.6 + next() * 2, next() * 6, [ramps.leaf[Math.max(0, main - 2)], ramps.leaf[main - 1], ramps.leaf[main], ramps.leaf[main + 1]]);
   }
-}
-
-function cottage() {
-  const { width, height, wallLeft, wallRight, ground, wingRight, wingGround, door } = COTTAGE;
-  const sprite = new Sprite(width, height);
-  wing(sprite);
-  mainRoof(sprite);
-  chimney(sprite);
-  gableWall(sprite);
-  roofEdge(sprite);
-  doorPart(sprite);
-  wallLantern(sprite, 287, 340);
-  const leaves = new Sprite(width, height);
-  ivy(leaves, [
-    [[[452, 446], [455, 420], [449, 392], [456, 366], [451, 340], [457, 316], [452, 300]], 6],
-    [[[452, 398], [440, 384], [434, 366]], 4],
-    [[[454, 350], [441, 338], [428, 327], [414, 326]], 4],
-    [[[454, 442], [438, 434], [424, 438], [412, 434]], 5],
-    [[[455, 312], [464, 298], [460, 282]], 4],
-  ], 121);
-  leaves.outline(NATURE_LINE);
-  sprite.draw(leaves, 0, 0);
-  const next = random(131);
-  for (let x = wallLeft + 4; x < wingRight; x += 11 + next() * 9) {
-    if (Math.abs(x - door) < 72) continue;
-    tuft(sprite, x, (x < wallRight + 6 ? ground : wingGround) + 2, { height: 9 + next() * 7, spread: 12, seed: Math.round(x) });
-  }
-  return sprite;
 }
 
 // ---- Things along the street
@@ -857,22 +608,7 @@ function thing(name, sprite, bottom, solid, shadow) {
   return { name, sprite, foot: [Math.round(sprite.width / 2), bottom], solid: solid ? [solid] : [], shadow: [shadow] };
 }
 
-const { wallLeft, wallRight, ground, wingRight, wingGround, door, sill } = COTTAGE;
-const [footX, footY] = [241, 478];
 export const items = [
-  {
-    name: 'cottage',
-    sprite: cottage(),
-    foot: [footX, footY],
-    solid: [
-      [wallLeft - footX, ground - 150 - footY, wallRight - wallLeft, 150],
-      [wallRight - footX, ground - 150 - footY, wingRight - wallRight, wingGround - ground + 150],
-    ],
-    shadow: [[-60, -20, 175, 22], [165, -32, 84, 20]],
-    door: [door - footX, sill - footY],
-    // The opening of the chimney, where the smoke comes out.
-    chimney: [-157, -434],
-  },
   thing('well', well(), 174, [-62, -48, 124, 46], [8, -20, 68, 24]),
   thing('pump', pump(), 103, [-49, -40, 98, 38], [7, -16, 53, 18]),
   thing('lamp-post', lampPost(), 196, [-16, -14, 32, 14], [7, -5, 22, 8]),

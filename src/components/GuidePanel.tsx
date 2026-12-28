@@ -8,7 +8,7 @@ export function GuidePanel({ about = false, onClose }: { about?: boolean; onClos
       <div className="guide">
         {about && (
           <>
-            <p><b>Sanverse</b> itu game santai. Kamu punya rumah kayu sama kolam sendiri: mancing, jual ikannya, terus kumpulin koin buat beli pancing yang lebih bagus.</p>
+            <p><b>Sanverse</b> itu game santai. Kamu punya rumah kayu sama kolam sendiri: mancing, kasih ikannya ke serigala, terus kumpulin koin buat beli pancing yang lebih bagus.</p>
             <h3>Cara main</h3>
           </>
         )}
@@ -17,7 +17,7 @@ export function GuidePanel({ about = false, onClose }: { about?: boolean; onClos
           <li>Pegang pancingnya: tekan kotaknya di bar bawah.</li>
           <li>Berdiri di dermaga, terus tekan airnya buat lempar kail.</li>
           <li>Pas ikannya nyambar, tekan waktu garisnya di hijau.</li>
-          <li>Jual ikannya ke <b>Pak Jala</b> di pasar kampung.</li>
+          <li>Kasih makan <b>Serigala Putih</b> di pasar kampung. Tiap dikasih ikan, dia ngasih kamu koin.</li>
         </ol>
         <p>Mau ganti baju, topi, atau aksesori? Buka <b>lemari</b> di dalam rumah.</p>
         <dl className="with-keys">
@@ -27,7 +27,7 @@ export function GuidePanel({ about = false, onClose }: { about?: boolean; onClos
           <div><dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Pegang barang di bar bawah</dd></div>
           <div><dt><kbd>Esc</kbd></dt><dd>Buka menu, atau tutup jendela</dd></div>
         </dl>
-        <p className="with-touch">Jalan pakai tombol panah di kiri bawah. Tombol lain muncul sendiri kalau kamu dekat pintu, rak, atau Pak Jala.</p>
+        <p className="with-touch">Jalan pakai tombol panah di kiri bawah. Tombol lain muncul sendiri kalau kamu dekat pintu, rak, atau serigala.</p>
         {about && <p className="guide-version">Versi {version}</p>}
       </div>
     </WorldPanel>

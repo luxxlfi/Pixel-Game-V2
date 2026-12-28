@@ -10,8 +10,11 @@ import plants from '../../assets/world/plants.json';
 import plot from '../../assets/world/plot.json';
 import plotWater from '../../assets/world/plot-water.json';
 import river from '../../assets/world/river.json';
+import shop from '../../assets/world/shop.json';
+import smithy from '../../assets/world/smithy.json';
 import trees from '../../assets/world/trees.json';
 import village from '../../assets/world/village.json';
+import wolf from '../../assets/world/wolf.json';
 import type { Direction } from '../types/character';
 
 const pictureUrls = import.meta.glob('../../assets/world/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -49,7 +52,7 @@ export interface Passage {
 
 /** Something the player can do in a part of the map. */
 export interface WorldAction {
-  kind: 'door' | 'wardrobe' | 'rack' | 'chest' | 'shop';
+  kind: 'door' | 'wardrobe' | 'rack' | 'chest' | 'wolf';
   box: Box;
   label: string;
 }
@@ -88,8 +91,6 @@ export interface WorldMap {
   exits: ({ box: Box } & Passage)[];
   house: HouseSite | null;
   actions: WorldAction[];
-  /** Who stands there, see people.ts, and which way it looks. */
-  people: [string, number, number, Direction][];
   /** Messages that show while the player is in a box. */
   notices: { box: Box; text: string }[];
   areas: LandArea[];
@@ -112,7 +113,7 @@ export interface WorldMap {
 
 export const worldMaps = { plot, village } as unknown as Record<MapName, WorldMap>;
 /** The sprites in every picture file of assets/world. */
-export const spriteGroups = { trees, plants, cabin, cottage, farm, garden, river, 'plot-water': plotWater, house, home, fishing, animals } as unknown as Record<string, Record<string, WorldSprite>>;
+export const spriteGroups = { trees, plants, cabin, cottage, farm, garden, river, 'plot-water': plotWater, house, home, fishing, animals, wolf, shop, smithy } as unknown as Record<string, Record<string, WorldSprite>>;
 
 export function worldPictureUrl(name: string): string {
   const url = pictureUrls[`../../assets/world/${name}.png`];

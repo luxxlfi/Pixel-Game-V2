@@ -70,6 +70,20 @@ function drawPanel() {
   save('panel', image);
 }
 
+/** The ring around the small map, as wide as size, with nothing in the middle. Each ring is a colour, or [upper left, lower right]. */
+function drawRing(name, size, rings) {
+  const image = createImage(size, size);
+  const middle = (size - 1) / 2;
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const ring = Math.floor(size / 2 - Math.hypot(x - middle, y - middle));
+      const color = ring < 0 ? null : rings[ring];
+      image.set(x, y, Array.isArray(color) ? color[x + y < size ? 0 : 1] : color);
+    }
+  }
+  save(name, image);
+}
+
 /** A ribbon for the title. colors: edge, dark, main, light. */
 function drawRibbon(name, [edge, dark, main, light]) {
   const image = createImage(44, 26);
@@ -140,6 +154,9 @@ box('slot', 16, ['#80592f', ['#a9804f', '#dcb985']], 2, '#cba26f');
 box('slot-chosen', 16, ['#4b2408', ['#ffe184', '#efa725'], ['#efa725', '#d08a1c']], 2, '#f3dba3');
 box('row', 16, ['#c39a63', '#fbefd5'], 2, '#f7e7c8');
 box('dark', 20, ['#1d0e07', ['#a86c1f', '#7a4a16'], '#2a1810'], 2, '#3a2417');
+const RING = ['#1d0e07', ['#e2b04a', '#a86c1f'], ['#a86c1f', '#7a4a16'], '#5b3018', '#1d0e07'];
+drawRing('ring', 88, RING);
+drawRing('ring-small', 64, RING);
 box('button-green', 20, [LINE, ['#a7d066', '#3c6a1f'], ['#6fa23c', '#46762a']], 2, (x, y) => (y < 9 ? '#619437' : '#548530'));
 box('button-wood', 20, [LINE, ['#c58c50', '#5b3018'], ['#94602f', '#6e4220']], 2, (x, y) => (y < 9 ? '#875429' : '#7a4a24'));
 drawRows('coin', [

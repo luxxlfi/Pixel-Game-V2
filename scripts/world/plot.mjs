@@ -106,4 +106,5 @@ export const notices = [{ box: [40.6, 33.4, 4.8, 3.4], text: 'Jalan ke kota belu
 export const walls = [[44.3, 31, 1.2, 14], [47, 29.6, 7, 1]];
 /** The cabin above is the house of the player: it opens up when somebody goes in. */
 export const house = home;
-export const [actions, laterThings, people] = [[], [], []];
+export const [actions, laterThings, removed] = [[], [], []];
+export const formerSprites = {};

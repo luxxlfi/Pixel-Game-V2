@@ -166,7 +166,19 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .walk-arrow.down { transform: translateY(54px) rotate(180deg); }
 .walk-arrow.left { transform: translateX(-54px) rotate(-90deg); }
 .world kbd { display: inline-grid; min-width: 24px; height: 24px; padding: 0 5px; border: 2px solid var(--bark); border-radius: 5px; color: var(--ink); background: var(--paper); font: 700 13px "Trebuchet MS", sans-serif; text-shadow: none; place-items: center; }
-.world-status { position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); display: flex; align-items: center; gap: 10px; }
+.world-corner { position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 12px; pointer-events: none; }
+.world-status { display: flex; align-items: center; gap: 10px; pointer-events: auto; }
+/* The small map: the whole map with the player on it */
+/* The round map: --size is the ring, --rim how far from the middle a mark can go. The ring is drawn above the picture. */
+.mini-map { --size: 176px; --rim: 74px; position: relative; width: var(--size); height: var(--size); margin: 0 0 24px; }
+.mini-map::after { content: ""; position: absolute; inset: 0; background: url("../assets/ui/panels/ring.png") 0 0 / 100% 100%; }
+.mini-map-view { position: absolute; inset: 6px; overflow: hidden; border-radius: 50%; background: #23401f; }
+.world .mini-map-view img { position: absolute; top: 50%; left: 50%; max-width: none; image-rendering: auto; translate: var(--map-x, 0) var(--map-y, 0); }
+.mini-map-mark { --step: min(var(--far, 0px), var(--rim)); position: absolute; z-index: 1; top: 50%; left: 50%; display: grid; width: 20px; height: 20px; border: 2px solid #2c1c14; border-radius: 4px; background: #f6e4c1; color: #7a3b1e; font-size: 11px; place-items: center; translate: calc(var(--way-x, 0) * var(--step) - 50%) calc(var(--way-y, 0) * var(--step) - 50%); }
+.mini-map-mark.paw { background: #dff1fb; color: #2b5f94; }
+.mini-map-player { position: absolute; z-index: 2; top: 50%; left: 50%; width: 12px; height: 12px; border: 2px solid #2c1c14; border-radius: 50%; background: #ffd84a; box-shadow: 0 0 0 2px #fff8e0; translate: -50% -50%; animation: mini-map-player 1.4s infinite; }
+.mini-map figcaption { position: absolute; z-index: 3; bottom: -26px; left: 50%; width: max-content; padding: 0 4px; border: 8px solid transparent; border-image: url("../assets/ui/panels/dark.png") 4 fill; color: var(--cream); font-size: 13px; font-weight: 700; line-height: 1.1; translate: -50%; }
+@keyframes mini-map-player { 50% { box-shadow: 0 0 0 5px #fff8e000; } }
 .world-coins { display: inline-flex; align-items: center; gap: 9px; height: 46px; padding: 0 12px 2px 6px; border: 8px solid transparent; border-image: url("../assets/ui/panels/dark.png") 4 fill; color: var(--cream); font-size: 19px; font-weight: 700; }
 .world-coins img { width: 28px; height: 28px; margin-left: -4px; }
 .price .pixel-icon, .item-about .pixel-icon { color: #c98a1e; }
@@ -178,12 +190,12 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .world-action:active:not(:disabled) { transform: translate(-50%, 2px); }
 
 /* Frames from scripts/generate-ui.mjs: one pixel of the picture is two on the page. */
-.world img, .world-panel, .slot-box, .ribbon, .world .button, .world-coins, .bag-button, .world-note, .world-message, .catch-panel { image-rendering: pixelated; }
+.world img, .world-panel, .slot-box, .ribbon, .world .button, .world-coins, .bag-button, .world-note, .world-message, .catch-panel, .mini-map, .mini-map figcaption { image-rendering: pixelated; }
 /* The browser leaves hairlines between the pieces of a border image on screens that enlarge the page. This colour lies below them. */
-.world-panel, .world-coins, .bag-button, .menu-button, .menu-list, .world-note, .world-message, .catch-panel, .item-card, .item-list li, .world .button { background: linear-gradient(var(--fill), var(--fill)) center / calc(100% + 4px) calc(100% + 4px) no-repeat; }
+.world-panel, .world-coins, .bag-button, .mini-map figcaption, .menu-button, .menu-list, .world-note, .world-message, .catch-panel, .item-card, .item-list li, .world .button { background: linear-gradient(var(--fill), var(--fill)) center / calc(100% + 4px) calc(100% + 4px) no-repeat; }
 .world-panel { --fill: #f3ddb4; }
 .world-note, .world-message, .catch-panel, .menu-list { --fill: #f6e4c1; }
-.world-coins, .bag-button, .menu-button, .item-card { --fill: #3a2417; }
+.world-coins, .bag-button, .mini-map figcaption, .menu-button, .item-card { --fill: #3a2417; }
 .item-list li { --fill: #f7e7c8; }
 .world .button { min-height: 46px; padding: 0 14px 2px; border: 8px solid transparent; border-radius: 0; box-shadow: none; }
 .world .button.green { --fill: #548530; border-image: url("../assets/ui/panels/button-green.png") 4 fill; }
@@ -274,6 +286,14 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .world .chest-side .button { min-height: 36px; padding: 0 6px 2px; font-size: 14px; white-space: nowrap; }
 .chest-sides .slot-grid.bag { --columns: 3; }
 .shop-talk { color: var(--ink-soft); font-style: italic; }
+/* The wolf, the fish on its way to its mouth, and the coins that come back */
+.wolf-top { display: flex; align-items: center; gap: 14px; }
+.wolf-portrait { position: relative; flex: none; }
+.wolf-portrait > span { position: absolute; image-rendering: pixelated; }
+.wolf-snack { position: absolute; left: 25px; top: 28px; width: 46px; height: 46px; opacity: 0; animation: wolf-snack 0.42s ease-in; }
+.wolf-reward { position: absolute; left: 50%; top: 0; display: flex; align-items: center; gap: 4px; font-size: 18px; white-space: nowrap; opacity: 0; transform: translateX(-50%); animation: wolf-reward 1.5s 0.35s ease-out; }
+@keyframes wolf-snack { from { opacity: 1; transform: translate(74px, 44px) rotate(-30deg); } 80% { opacity: 1; } to { opacity: 1; transform: scale(0.35); } }
+@keyframes wolf-reward { from { opacity: 0; transform: translate(-50%, 26px); } 20%, 70% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -8px); } }
 .shop-tabs { display: flex; align-items: center; gap: 8px; margin: 12px 0 10px; }
 .shop-tabs button { min-height: 42px; padding: 0 10px; border: 6px solid transparent; border-image: url("../assets/ui/panels/slot.png") 2 fill / 4px; background: none; font-weight: 700; image-rendering: pixelated; }
 .shop-tabs button[aria-pressed="true"] { border-image: url("../assets/ui/panels/slot-chosen.png") 3 fill; }
@@ -342,7 +362,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 @keyframes title-float { 50% { transform: translateY(calc(5 * var(--u))); } }
 @keyframes title-rays { 0%, 100% { opacity: 1; } 50% { opacity: .55; transform: translateX(calc(5 * var(--b))); } }
 @media (prefers-reduced-motion: reduce) {
-  .title-logo, .rays { animation: none !important; }
+  .title-logo, .rays, .wolf-snack, .mini-map-player { animation: none !important; }
 }
 /* An upright phone: the logo takes the width, and the buttons stay large enough for a thumb. */
 @media (max-aspect-ratio: 4/5) {
@@ -377,6 +397,8 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .catch-help .with-keys { display: none; }
   .catch-help .with-touch { display: inline; }
   .walk-pad { display: block; }
+  .mini-map { --size: 128px; --rim: 51px; }
+  .mini-map::after { background-image: url("../assets/ui/panels/ring-small.png"); }
   .world-note { top: 90px; bottom: auto; }
   .world-note .with-keys { display: none; }
   .world-note .with-touch { display: inline; }
@@ -423,6 +445,10 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .walk-pad { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 92px); }
 }
 @media (max-width: 620px) {
+  .world-corner { flex-direction: column; align-items: flex-end; }
+  .mini-map { --size: 128px; --rim: 51px; }
+  .mini-map::after { background-image: url("../assets/ui/panels/ring-small.png"); }
+  .world .world-message, .world .world-note { top: 246px; bottom: auto; }
   .hot-bar { --slot: 64px; }
   .slot-grid, .slot-grid.chest { --slot: clamp(40px, calc((100vw - 100px) / 5), 60px); }
   .slot-grid.bag, .chest-sides .slot-grid.bag { --slot: clamp(36px, calc((100vw - 106px) / 6), 60px); --columns: 6; }

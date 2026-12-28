@@ -20,7 +20,7 @@ export interface Rod {
 export interface Fish {
   id: FishId;
   label: string;
-  /** Coins that the buyer pays. */
+  /** Coins that the wolf gives for it. */
   price: number;
   /** How often it bites, compared to the others. */
   chance: number;

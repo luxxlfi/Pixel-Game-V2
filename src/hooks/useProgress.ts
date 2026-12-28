@@ -19,7 +19,7 @@ export interface ProgressActions {
   buyRod: (rod: RodId) => void;
 }
 
-/** What Pak Jala pays for all fish that the player carries. */
+/** What the wolf gives for all fish that the player carries. */
 export const worthOfFish = (places: Places) => FISH.reduce((sum, { id, price }) => sum + countItem(places, id) * price, 0);
 export const heldItem = ({ bar, hand }: Progress): ItemId | null => (hand === null ? null : bar[hand]?.id ?? null);
 export const heldRod = (progress: Progress): RodId | null => {

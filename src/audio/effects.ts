@@ -1,6 +1,6 @@
 /** Short sounds, made on the spot. */
 
-export type EffectName = 'click' | 'open' | 'cast' | 'splash' | 'bite' | 'hit' | 'miss' | 'catch' | 'lost' | 'coin' | 'door';
+export type EffectName = 'click' | 'open' | 'cast' | 'splash' | 'bite' | 'hit' | 'miss' | 'catch' | 'lost' | 'coin' | 'door' | 'eat';
 
 interface Tone {
   /** Seconds after the start. */
@@ -35,6 +35,7 @@ const EFFECTS: Record<EffectName, { tones?: Tone[]; noise?: Noise[] }> = {
   lost: { tones: [392, 330, 262].map((from, index) => ({ at: index * 0.13, from, length: 0.24, volume: 0.17, type: 'triangle' as const })) },
   coin: { tones: [{ from: 988, length: 0.08, volume: 0.09, type: 'square' }, { at: 0.07, from: 1319, length: 0.3, volume: 0.09, type: 'square' }] },
   door: { noise: [{ from: 500, to: 160, length: 0.16, volume: 0.35, filter: 'lowpass' }], tones: [{ from: 150, to: 92, length: 0.2, volume: 0.26, type: 'triangle' }] },
+  eat: { noise: [0.3, 0.46, 0.62].map((at) => ({ at, from: 1500, to: 520, length: 0.08, volume: 0.3, filter: 'bandpass' as const })) },
 };
 
 let hiss: AudioBuffer | null = null;

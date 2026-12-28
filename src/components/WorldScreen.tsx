@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import Phaser from 'phaser';
 import bagUrl from '../../assets/ui/panels/bag.png';
 import coinUrl from '../../assets/ui/panels/coin.png';
@@ -7,7 +7,7 @@ import { WorldScene, type WorldSpot } from '../game/WorldScene';
 import type { FishingStage } from '../game/Fishing';
 import { FISH, getFish, isRod, itemPictureUrl, type FishId, type ItemId } from '../data/items';
 import { ALL_PLACES, countItem, rodsIn } from '../data/inventory';
-import type { WorldAction } from '../data/world';
+import { type MapName, type WorldAction } from '../data/world';
 import { canCarryAnyFish, heldItem, heldRod, type ProgressActions } from '../hooks/useProgress';
 import { useSorting } from '../hooks/useSorting';
 import { playSound } from '../audio/sound';
@@ -18,10 +18,11 @@ import { ChestPanel } from './ChestPanel';
 import { FishingGame } from './FishingGame';
 import { GuidePanel } from './GuidePanel';
 import { HotBar } from './HotBar';
+import { MiniMap, moveMiniMap } from './MiniMap';
 import { PixelIcon } from './PixelIcon';
 import { RackPanel } from './RackPanel';
 import { SettingsPanel } from './SettingsPanel';
-import { ShopPanel } from './ShopPanel';
+import { WolfPanel } from './WolfPanel';
 import { WalkPad } from './WalkPad';
 import { WorldMenu } from './WorldMenu';
 
@@ -62,9 +63,14 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
   const [walked, setWalked] = useState(spot !== null);
   const [notice, setNotice] = useState<string | null>(null);
   const [action, setAction] = useState<WorldAction | null>(null);
-  const [panel, setPanel] = useState<'bag' | 'shop' | 'rack' | 'chest' | 'menu' | 'guide' | 'settings' | null>(null);
+  const [panel, setPanel] = useState<'bag' | 'wolf' | 'rack' | 'chest' | 'menu' | 'guide' | 'settings' | null>(null);
   const [fishing, setFishing] = useState<{ stage: FishingStage; fish: FishId | null }>({ stage: 'ready', fish: null });
   const [message, setMessage] = useState<Message | null>(null);
+  const [miniature, setMiniature] = useState<{ map: MapName; picture: string } | null>(null);
+  const miniMapRef = useRef<HTMLElement>(null);
+  /** Where the player is right now. */
+  const placeRef = useRef({ x: 0, y: 0 });
+  useLayoutEffect(() => moveMiniMap(miniMapRef.current, placeRef.current), [miniature, ready]);
   const { bar, hand, rack } = progress;
   const [rods, holding, rod] = [rodsIn(progress), heldItem(progress), heldRod(progress)];
   const store = panel === 'chest' || panel === 'rack' ? panel : null;
@@ -76,7 +82,7 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
   noCast.current = (reason) => {
     const inBar = bar.findIndex((stack) => stack !== null && isRod(stack.id));
     const noRod = inBar >= 0 ? `Pegang pancingnya dulu: tekan kotak ${inBar + 1} di bawah.` : rods.length ? 'Pancingnya masih di tas. Pindahin dulu ke bar bawah.' : 'Kamu nggak bawa pancing. Ambil dulu di rak dalam rumah.';
-    setMessage({ text: { far: 'Kejauhan. Dekati airnya dulu.', full: 'Tas sama bar kamu penuh. Jual ikannya, atau simpan di kotak dalam rumah.', 'no-rod': noRod }[reason] });
+    setMessage({ text: { far: 'Kejauhan. Dekati airnya dulu.', full: 'Tas sama bar kamu penuh. Kasih makan serigala di pasar kampung, atau simpan di kotak dalam rumah.', 'no-rod': noRod }[reason] });
   };
 
   useEffect(() => {
@@ -93,7 +99,7 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
     } else if (action?.kind === 'wardrobe') {
       playSound('door');
       onWardrobe();
-    } else if (action?.kind === 'rack' || action?.kind === 'chest' || action?.kind === 'shop') {
+    } else if (action?.kind === 'rack' || action?.kind === 'chest' || action?.kind === 'wolf') {
       playSound(action.kind === 'chest' ? 'door' : 'open');
       setPanel(action.kind);
     }
@@ -102,7 +108,10 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
   const engaged = fishing.stage === 'casting' || fishing.stage === 'bite';
   /** Takes what lies in this slot of the bar in the hand, or lets it go. An empty slot empties the hand. */
   const use = (index: number) => { if (!engaged) actions.hold(hand === index || !bar[index] ? null : index); };
+  const fed = useRef(false);
   const closePanel = () => {
+    if (fed.current) sceneRef.current?.thankPlayer();
+    fed.current = false;
     sorting.clear();
     setPanel(null);
   };
@@ -129,7 +138,7 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
     }
     const first = progress.coins === 0 && FISH.every(({ id }) => countItem(progress, id, ALL_PLACES) === 0);
     actions.catchFish(fish);
-    setMessage({ text: `Dapat ${getFish(fish).label}!${first ? ' Jual ke Pak Jala di pasar kampung.' : ''}`, picture: fish });
+    setMessage({ text: `Dapat ${getFish(fish).label}!${first ? ' Kasih ke serigala di pasar kampung, nanti dapat koin.' : ''}`, picture: fish });
   };
   /** Whether the keys belong to something in front of the world. */
   const covered = panel !== null || (fishing.stage === 'bite' && fishing.fish !== null);
@@ -159,8 +168,11 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
       },
       onNoCast: (reason) => noCast.current(reason),
       onReady: () => setReady(true),
+      onMap: (map, picture) => setMiniature({ map, picture }),
       onMove: (place, walking) => {
         Object.assign(host.dataset, { map: place.map, x: String(Math.round(place.x)), y: String(Math.round(place.y)), facing: place.facing, walking: String(walking) });
+        placeRef.current = place;
+        moveMiniMap(miniMapRef.current, place);
         entry.current.onSpotChange({ ...place });
         if (walking) setWalked(true);
       },
@@ -262,9 +274,12 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
       <div className="world-host" ref={hostRef} data-ready={ready} onPointerDown={tapWorld} />
       <button type="button" className="menu-button" aria-label="Menu" title="Menu (Esc)" aria-expanded={panel === 'menu'} aria-controls="world-menu" onClick={() => openPanel('menu')}><PixelIcon name="menu" /></button>
       {ready && (
-        <div className="world-status">
-          <span className="world-coins" aria-label={`Koin: ${progress.coins}`}><img src={coinUrl} alt="" />{progress.coins}</span>
-          <button type="button" className="bag-button" aria-label="Tas" title="Tas (I)" onClick={openBag}><img src={bagUrl} alt="" /><kbd>I</kbd></button>
+        <div className="world-corner">
+          {miniature && <MiniMap {...miniature} ref={miniMapRef} />}
+          <div className="world-status">
+            <span className="world-coins" aria-label={`Koin: ${progress.coins}`}><img src={coinUrl} alt="" />{progress.coins}</span>
+            <button type="button" className="bag-button" aria-label="Tas" title="Tas (I)" onClick={openBag}><img src={bagUrl} alt="" /><kbd>I</kbd></button>
+          </div>
         </div>
       )}
       {ready && <HotBar slots={bar} hand={hand} sorting={sortingOpen ? sorting : null} onUse={use} />}
@@ -283,7 +298,7 @@ export default function WorldScreen({ appearance, spot, plotLevel, progress, act
       {panel === 'menu' && <WorldMenu onClose={closePanel} onGuide={() => setPanel('guide')} onSettings={() => setPanel('settings')} onTitle={onTitle} />}
       {panel === 'guide' && <GuidePanel onClose={closePanel} />}
       {panel === 'settings' && <SettingsPanel onClose={closePanel} />}
-      {panel === 'shop' && <ShopPanel progress={progress} actions={actions} onClose={closePanel} />}
+      {panel === 'wolf' && <WolfPanel progress={progress} actions={actions} onFed={() => { fed.current = true; }} onClose={closePanel} />}
       {sorting.ghost && <img className="slot-ghost" src={itemPictureUrl(sorting.ghost.id)} alt="" style={{ left: sorting.ghost.x, top: sorting.ghost.y }} />}
     </section>
   );

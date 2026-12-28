@@ -16,7 +16,7 @@ const { PI, sin, cos, abs, min, max, floor, round, hypot, sqrt } = Math;
 // ---------------------------------------------------------------- tools
 
 /** Draws a part on its own layer, so that it gets a line around it in a dark tone of its own material. */
-function piece(sprite, line, draw) {
+export function piece(sprite, line, draw) {
   const part = new Sprite(sprite.width, sprite.height);
   draw(part);
   part.outline(line);
@@ -24,7 +24,7 @@ function piece(sprite, line, draw) {
 }
 
 /** A sawn board: grain along its longer side, a light upper and left edge, slightly worn corners. */
-function board(sprite, x, y, width, height, { ramp = ramps.beam, seed = 1, base = 0.5, line = ramp[0], nails = false } = {}) {
+export function board(sprite, x, y, width, height, { ramp = ramps.beam, seed = 1, base = 0.5, line = ramp[0], nails = false } = {}) {
   const upright = height > width;
   const grain = noise(seed);
   const [last, low] = [width - 1, height - 1];
@@ -46,7 +46,7 @@ function board(sprite, x, y, width, height, { ramp = ramps.beam, seed = 1, base 
 }
 
 /** Something round, such as a fruit. */
-function ball(sprite, x, y, radiusX, radiusY, ramp, { line = ramp[0], shine = true, base = 0.56 } = {}) {
+export function ball(sprite, x, y, radiusX, radiusY, ramp, { line = ramp[0], shine = true, base = 0.56 } = {}) {
   piece(sprite, line, (part) => {
     part.ellipse(x, y, radiusX, radiusY, (px, py, u, v) => {
       if (shine && hypot(u + 0.42, v + 0.46) < 0.2) return ramp.at(-1);
@@ -56,7 +56,7 @@ function ball(sprite, x, y, radiusX, radiusY, ramp, { line = ramp[0], shine = tr
 }
 
 /** One leaf from its stem to its tip. main: number of the tone in the ramp. bend: how far the tip turns away. */
-function leaf(sprite, x, y, angle, length, width, { ramp = ramps.leaf, main = 3, bend = 0, vein = ramp[min(ramp.length - 1, main + 2)], line = ramp[0] } = {}) {
+export function leaf(sprite, x, y, angle, length, width, { ramp = ramps.leaf, main = 3, bend = 0, vein = ramp[min(ramp.length - 1, main + 2)], line = ramp[0] } = {}) {
   const at = (reach, turn) => [x + cos(angle + turn) * length * reach, y + sin(angle + turn) * length * reach];
   const points = [[x, y], at(0.5, 0), at(1, bend)];
   const lit = sin(angle) > cos(angle) ? 1 : -1;
@@ -100,14 +100,14 @@ function tomato(sprite, x, y, radius = 6) {
   calyx(sprite, x, y - radius * 0.62);
 }
 
-function apple(sprite, x, y, radius = 6, ramp = ramps.red) {
+export function apple(sprite, x, y, radius = 6, ramp = ramps.red) {
   ball(sprite, x, y, radius, radius * 0.95, ramp);
   sprite.set(round(x), round(y - radius * 0.75), ramp[0]);
   sprite.set(round(x), round(y - radius * 0.75) - 1, ramps.bark[1]);
   sprite.set(round(x) + 1, round(y - radius * 0.75) - 2, ramps.bark[1]);
 }
 
-function orange(sprite, x, y, radius = 6) {
+export function orange(sprite, x, y, radius = 6) {
   ball(sprite, x, y, radius, radius * 0.95, ramps.orange);
   sprite.set(round(x), round(y - radius * 0.5), ramps.leaf[2]);
 }
@@ -133,7 +133,7 @@ function cabbage(sprite, x, y, radius = 8, ramp = cabbageLeaf) {
 }
 
 /** A pumpkin made of ribs, the outer ones at the back. */
-function pumpkin(sprite, x, y, radiusX, radiusY, ramp = ramps.orange) {
+export function pumpkin(sprite, x, y, radiusX, radiusY, ramp = ramps.orange) {
   for (const place of [-0.72, 0.72, -0.4, 0.4, 0]) {
     piece(sprite, ramp[place ? 0 : 1], (part) => {
       part.ellipse(x + place * radiusX, y + abs(place) * -radiusY * 0.04, radiusX * 0.34, radiusY * (1 - abs(place) * 0.12), (px, py, u, v) => {
@@ -148,7 +148,7 @@ function pumpkin(sprite, x, y, radiusX, radiusY, ramp = ramps.orange) {
 }
 
 /** The root of a carrot, from its thick end towards the tip. */
-function carrot(sprite, x, y, angle, length, width) {
+export function carrot(sprite, x, y, angle, length, width) {
   piece(sprite, ramps.orange[0], (part) => {
     part.stroke([[x, y], [x + cos(angle) * length, y + sin(angle) * length]], (t) => width * (1 - t * 0.72), (px, py, along, across) => {
       const ring = floor(along * length) % 5 === 4 && across > -0.3;
@@ -158,7 +158,7 @@ function carrot(sprite, x, y, angle, length, width) {
 }
 
 /** A corn cob with rows of kernels between two husk leaves. */
-function cob(sprite, x, y, angle, length, width) {
+export function cob(sprite, x, y, angle, length, width) {
   const kernels = ramps.yellow;
   piece(sprite, kernels[0], (part) => {
     part.stroke([[x, y], [x + cos(angle) * length, y + sin(angle) * length]], (t) => width * (1 - t ** 3 * 0.55), (px, py, along, across) => {
@@ -170,7 +170,7 @@ function cob(sprite, x, y, angle, length, width) {
   for (const [turn, reach, main] of [[-0.42, 0.9, 4], [0.42, 0.85, 3], [0, 0.6, 4]]) leaf(sprite, ...root, angle + turn, length * reach, width * 0.66, { main });
 }
 
-function loaf(sprite, x, y, width, height) {
+export function loaf(sprite, x, y, width, height) {
   piece(sprite, crust[0], (part) => {
     part.rect(x - width / 2, y - height / 2, width, height, (px, py, u, v) => {
       if (abs(u * 2 - 1) ** 3 + abs(v * 2 - 1) ** 3 > 1) return null;
@@ -182,7 +182,7 @@ function loaf(sprite, x, y, width, height) {
   });
 }
 
-function baguette(sprite, x, y, angle, length, width = 7) {
+export function baguette(sprite, x, y, angle, length, width = 7) {
   piece(sprite, crust[0], (part) => {
     part.stroke([[x, y], [x + cos(angle) * length, y + sin(angle) * length]], (t) => width * (0.55 + 0.45 * sin(PI * (t * 0.8 + 0.1))), (px, py, along, across) => {
       const cut = floor(along * length + across * 2.5 + 20) % 7;
@@ -197,7 +197,7 @@ const bun = (sprite, x, y, radius = 7) => {
   sprite.stroke([[x - radius * 0.4, y - 1], [x, y - radius * 0.32], [x + radius * 0.45, y]], 1.2, crust[1]);
 };
 
-function grapes(sprite, x, y, ramp = ramps.purple) {
+export function grapes(sprite, x, y, ramp = ramps.purple) {
   for (const [dx, dy] of [[-6, 0], [6, 0], [-3, -1], [3, -1], [0, 0], [-4, 4], [4, 4], [0, 4], [-2, 8], [2, 8], [0, 11]]) ball(sprite, x + dx, y + dy, 2.8, 2.8, ramp, { base: 0.5 });
   sprite.stroke([[x, y - 3], [x + 1, y - 7]], 1.4, ramps.bark[2]);
 }
@@ -219,7 +219,7 @@ function weave(cx, width, top) {
 }
 
 /** A round basket. x: middle, y: height of the rim, fill(sprite) puts things in it. */
-function basket(sprite, x, y, width, height, fill = null) {
+export function basket(sprite, x, y, width, height, fill = null) {
   const [half, lip] = [width / 2, max(4, width * 0.1)];
   const rim = (from, to, shade) => {
     piece(sprite, wicker[0], (part) => {
@@ -248,7 +248,7 @@ function basket(sprite, x, y, width, height, fill = null) {
 }
 
 /** A crate that is seen a little from above: things in rows, then the front board. things(sprite, x, y, number) draws one of them. */
-function crate(sprite, x, y, width, { depth = 20, front = 11, seed = 1, columns = 4, rows = 2, ramp = ramps.plank, things, tag = false }) {
+export function crate(sprite, x, y, width, { depth = 20, front = 11, seed = 1, columns = 4, rows = 2, ramp = ramps.plank, things, tag = false }) {
   piece(sprite, ramp[0], (part) => part.rect(x, y, width, depth + front - 2, (px, py, u) => ramp[u < 0.05 || u > 0.95 ? 2 : 0]));
   const next = random(seed);
   let number = 0;
@@ -266,7 +266,7 @@ function crate(sprite, x, y, width, { depth = 20, front = 11, seed = 1, columns 
 }
 
 /** A small card with a scribble on it. */
-function priceTag(sprite, x, y, ramp) {
+export function priceTag(sprite, x, y, ramp) {
   piece(sprite, ramps.cream[0], (part) => part.rect(x, y, 12, 8, (px, py, u, v) => ramps.cream[v > 0.85 ? 3 : 5]));
   sprite.rect(x + 2, y + 2, 3, 3, ramp[3]);
   sprite.rect(x + 6, y + 2, 4, 1, ramps.bark[2]);
@@ -274,7 +274,7 @@ function priceTag(sprite, x, y, ramp) {
 }
 
 /** An open sack with its edge rolled down. */
-function sack(sprite, x, y, width, height, things) {
+export function sack(sprite, x, y, width, height, things) {
   const half = width / 2;
   const folds = noise(floor(x));
   piece(sprite, burlap[0], (part) => {
@@ -788,7 +788,7 @@ function scarecrow({ hat, band, peak, shirt, trousers, patches, scarf, hair, see
 // ---------------------------------------------------------------- the market
 
 /** A striped awning that hangs over the front, with a scalloped edge. stripes: a ramp for each. */
-function awning(sprite, { left, right, top, bottom, inset, drop, stripes }) {
+export function awning(sprite, { left, right, top, bottom, inset, drop, stripes }) {
   const folds = noise(stripes.length);
   const count = stripes.length;
   const borders = (y) => {
@@ -911,7 +911,7 @@ function redStall() {
   });
 }
 
-function wheel(sprite, x, y, radius) {
+export function wheel(sprite, x, y, radius) {
   piece(sprite, ramps.log[0], (part) => {
     part.ellipse(x, y, radius, radius, (px, py, u, v) => {
       const reach = hypot(u, v);

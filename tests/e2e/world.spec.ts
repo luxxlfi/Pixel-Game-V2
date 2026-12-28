@@ -36,7 +36,7 @@ test.beforeEach(async ({ page }) => {
 
 test('every place of the village can be reached on foot from the road, and the other bank only over the bridge', () => {
   const places: Record<string, [number, number]> = {
-    cabin: [24.3, 15.2], cottage: [42, 15.4], well: [37.5, 26.2], barn: [54, 32], windmill: [57.4, 14.6], field: [24.5, 38], pen: [54.5, 37], orchard: [36.8, 40], 'other bank': [4, 29.6],
+    smithy: [24.3, 15.2], shop: [43.4, 15.4], well: [37.5, 26.2], barn: [54, 32], windmill: [57.4, 14.6], field: [24.5, 38], pen: [54.5, 37], orchard: [36.8, 40], 'other bank': [4, 29.6],
   };
   const [{ arrive }] = plot.exits;
   const everywhere = reach(village, undefined, arrive);
@@ -161,6 +161,45 @@ test.describe('on a phone', () => {
     await page.mouse.up();
     await expect.poll(async () => (await player(page)).walking).toBe(false);
   });
+});
+
+test('the small round map moves with the player, on both maps', async ({ page }) => {
+  await enterWorld(page);
+  const map = page.locator('.mini-map');
+  /** Where the player's mark is on the picture of the map, from 0 to 1, and how far the marks are from the middle of the ring, where 1 is its edge. */
+  const read = () => map.evaluate((element) => {
+    const [ring, picture] = [element, element.querySelector('img')!].map((part) => part.getBoundingClientRect());
+    const middle = (part: Element) => {
+      const { left, top, width, height } = part.getBoundingClientRect();
+      return { x: left + width / 2, y: top + height / 2 };
+    };
+    const [center, player] = [element, element.querySelector('.mini-map-player')!].map(middle);
+    const far = (point: { x: number; y: number }) => Math.hypot(point.x - center.x, point.y - center.y) / (ring.width / 2);
+    return {
+      place: [(player.x - picture.left) / picture.width, (player.y - picture.top) / picture.height],
+      player: far(player),
+      marks: [...element.querySelectorAll('.mini-map-mark')].map((mark) => far(middle(mark))),
+      name: element.querySelector('figcaption')!.getBoundingClientRect().top,
+      lowest: Math.max(...[...element.querySelectorAll('.mini-map-mark')].map((mark) => mark.getBoundingClientRect().bottom)),
+    };
+  });
+  const agrees = async ({ width, height }: { width: number; height: number }) => {
+    const { x, y } = await page.locator('.world-host').evaluate((host) => ({ x: Number(host.dataset.x), y: Number(host.dataset.y) }));
+    const { place: [left, top], player, marks, name, lowest } = await read();
+    expect(left).toBeCloseTo(x / width, 2);
+    expect(top).toBeCloseTo(y / height, 2);
+    expect(player).toBeLessThan(0.02);
+    expect(marks.length).toBeGreaterThan(0);
+    for (const mark of marks) expect(mark).toBeLessThan(0.95);
+    expect(lowest).toBeLessThanOrEqual(name + 1);
+  };
+  await expect(map).toContainText('Rumah kamu');
+  await agrees(plot);
+  await hold(page, 'ArrowDown', ({ y }) => y > 20 * CELL);
+  await agrees(plot);
+  await hold(page, 'ArrowDown', ({ map }) => map === 'village');
+  await expect(map).toContainText('Kampung');
+  await agrees(village);
 });
 
 test('there is no touch pad on a computer', async ({ page }) => {

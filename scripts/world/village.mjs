@@ -38,11 +38,11 @@ export const meadows = [
 
 /** [name, x, y] */
 export const things = [
-  // The cabin of the player, with its yard.
+  // The yard of the smith, see newHouses.
   ['cabin', 23.5, 14.5], ['firewood-pile', 29.2, 14.95], ['crate-coal', 18.1, 15.3], ['sack', 17, 15.5], ['crate-stack', 31.8, 13.5], ['crate-cloth', 34.4, 13.8],
   ['axe-stump', 31.4, 17], ['firewood-split', 33, 17.7], ['drying-net', 17.5, 19], ['rope-crate', 15.6, 16.8], ['rope', 19.9, 19.5], ['barrel-water', 27, 15.05], ['lantern-post', 26.2, 17.1],
   ['mailbox', 22.8, 17], ['pot-yellow', 25.9, 15], ['pot-pink', 22.6, 15], ['stakes-1', 14.6, 18.7], ['stakes-3', 15.8, 19], ['crate-carrots', 30.3, 15.9], ['sack-open', 28.5, 15.7],
-  // The cottage with its garden.
+  // The garden next to the shop, see newHouses.
   ['cottage', 42.5, 14.5], ['pot-blue', 40.4, 14.95], ['pot-pink', 43.4, 14.95], ['flower-box', 38.9, 14.9], ['flower-box', 45.1, 14.7], ['mailbox', 40.1, 17], ['barrel', 47.6, 14.4],
   ['bench', 44.4, 17.3], ['basket-fruit', 46.2, 16.2], ['watering-can', 38.1, 15.9], ['bush-3', 36.8, 14.6], ['bush-4', 47.9, 16.7], ['lantern-post', 42.8, 18.5],
   // The square with the market.
@@ -55,7 +55,7 @@ export const things = [
   ['barn', 54, 31.2], ['silo', 60.9, 30.3], ['hay-stack', 49.6, 32], ['hay-round', 47.4, 31], ['hay-round', 46, 32], ['cart', 59, 33], ['milk-can', 51.6, 31.7], ['milk-can', 51, 32], ['bucket', 56.4, 31.8],
   ['grain-sacks', 57.4, 31.9], ['pump', 47.6, 34], ['trough', 50, 38], ['hay-heap', 58.2, 37.6], ['hay-bale', 47.4, 43.4], ['hay-bale', 58.8, 43], ['trough', 56.8, 41.6],
   // The windmill.
-  ['windmill', 57.5, 13.8], ['grain-sacks', 60.8, 14.7], ['grain-sack', 54.6, 14.5], ['crate-large', 61.4, 16], ['barrel', 60, 15.6], ['scarecrow-2', 47.9, 12],
+  ['windmill', 57.5, 13.8], ['grain-sacks', 60.8, 14.7], ['grain-sack', 54.6, 14.5], ['crate-large', 61.4, 16], ['barrel', 60, 15.6], ['scarecrow-2', 48.6, 12],
   // The orchard.
   ['apple', 34.8, 37.2], ['apple', 38.9, 37.6], ['apple', 43, 37], ['apple', 34.6, 42.2], ['apple', 38.8, 42.6], ['apple', 42.9, 42], ['basket-fruit', 36.7, 38.2], ['basket-fruit', 41, 42.6],
   ['basket-empty', 40.8, 38], ['bench', 36.8, 34.8], ['crate', 44.6, 38.2],
@@ -111,16 +111,21 @@ export const treeless = [[18.4, 3.2, 10.2, 10.8]];
 export const [scatter, glints] = [1500, 90];
 
 /** The road from the player's plot, made after the village was finished. */
-export const laterPaths = [{ points: [[36.4, -1], [36.5, 6], [36.6, 13], [36.9, 17], [38.2, 20], [39.4, 21.8]], width: 1.4 }];
+export const laterPaths = [{ points: [[36.4, -1], [36.5, 6], [36.6, 13], [36.9, 17], [38.2, 20], [39.4, 21.8]], width: 1.4 }, { points: [[41.7, 16.6], [42.7, 15.8], [43.3, 14.7]], width: 1.4 }];
 /** Walking into the box of an exit leads to a spot on another map. */
 export const exits = [{ box: [34.8, 0, 3.2, 2.7], to: 'plot', arrive: [27, 42.9], facing: 'back' }];
 export const [jetties, walls, notices, areas] = [[], [], [], []];
 export const waves = null;
 export const fish = [];
-/** The stand of the fish buyer, placed after everything else so that the plants stay where they are. */
-export const laterThings = [['fish-crate', 44.75, 25.35], ['fish-sign', 46.35, 25.2]];
-/** [kind, x, y, the way it looks] */
-export const people = [['fish-buyer', 43.2, 25.3, 'front']];
+/**
+ * The houses of the smith and the grocer took the place of two older ones. Plants and trees are still placed around the
+ * older ones and what stood in front of them, so that they stay where they always were. After that these go.
+ */
+export const formerSprites = { cottage: {frames: [[0, 0, 472, 472]], solid: [[-217, -164, 300, 150], [83, -164, 136, 136]], shadow: []} };
+export const removed = [['cabin', 23.5, 14.5], ['cottage', 42.5, 14.5], ['bush-3', 36.8, 14.6], ['flower-box', 38.9, 14.9], ['pot-blue', 40.4, 14.95], ['pot-pink', 43.4, 14.95], ['flower-box', 45.1, 14.7], ['bench', 44.4, 17.3]];
+const newHouses = [['smithy', 24.3, 14.5], ['shop', 41.3, 14.5], ['wagon', 45.7, 18.4]];
+/** The wolf that gives coins for fish. Like the houses it is placed after everything else. */
+export const laterThings = [...newHouses, ['wolf', 43.2, 25.3], ['coin-crate', 44.75, 25.35], ['fish-sign', 46.35, 25.2]];
 /** What the player can do in the box: kind, and what the button says. */
-export const actions = [{ kind: 'shop', box: [42.1, 24.6, 3.8, 2.4], label: 'Ngobrol sama Pak Jala' }];
+export const actions = [{ kind: 'wolf', box: [42.1, 24.6, 3.8, 2.4], label: 'Kasih makan serigala' }];
 export const house = null;

@@ -55,7 +55,7 @@ test('everything that the player can use can be reached on foot', () => {
   const closed = (x: number, y: number) => closedAreas(plot, 1).some(({ box }) => isInside(box, x, y));
   const seen = reach(plot, closed);
   for (const kind of ['door', 'wardrobe', 'rack', 'chest']) expect(near(plot, kind, seen), kind).toBe(true);
-  expect(near(village, 'shop', reach(village, undefined, plot.exits[0].arrive)), 'the buyer').toBe(true);
+  expect(near(village, 'wolf', reach(village, undefined, plot.exits[0].arrive)), 'the wolf').toBe(true);
   expect(isWater(plot, 38.6 * CELL, 27 * CELL)).toBe(true);
   expect(isWater(plot, 27 * CELL, 20 * CELL), 'the road').toBe(false);
 });
@@ -91,22 +91,25 @@ test('a fish that is pulled in goes into the bag, and one that gets away does no
   await expect(page.getByLabel('Terisi 1 dari 12 kotak')).toBeVisible();
 });
 
-test('Pak Jala buys the fish and sells a better rod', async ({ page }) => {
+test('the wolf gives coins for the fish it eats, and swaps a better rod for them', async ({ page }) => {
   await enterWith(page, { coins: 20, fish: { mujair: 3, gurame: 2, koi: 1 }, rods: ['rod-wood'], holding: 'rod-wood' });
   await hold(page, 'ArrowDown', ({ map }) => map === 'village');
   await hold(page, 'ArrowDown', ({ y }) => y > 20.8 * CELL);
   await hold(page, 'ArrowRight', ({ x }) => x > 39.6 * CELL);
   await hold(page, 'ArrowDown', ({ y }) => y > 26.2 * CELL);
   await hold(page, 'ArrowRight', ({ x }) => x > 43 * CELL);
-  await page.getByRole('button', { name: 'Ngobrol sama Pak Jala' }).click();
-  const shop = page.getByRole('dialog', { name: 'Pak Jala' });
+  await page.getByRole('button', { name: 'Kasih makan serigala' }).click();
+  const wolf = page.getByRole('dialog', { name: 'Serigala Putih' });
+  await expect(wolf.getByRole('status')).toContainText('laper');
   await button(page, 'Beli pancing').click();
   await expect(button(page, 'Beli Pancing Bambu')).toBeDisabled();
-  await button(page, 'Jual ikan').click();
-  await button(page, 'Jual 1 Mujair').click();
-  await expect(shop.getByText('Mujair ×2')).toBeVisible();
+  await button(page, 'Kasih makan').click();
+  await button(page, 'Kasih 1 Mujair').click();
+  await expect(wolf.getByText('Mujair ×2')).toBeVisible();
   expect(await belongings(page)).toMatchObject({ coins: 25, bag: { 0: 'mujair 2', 1: 'gurame 2', 2: 'koi 1' } });
-  await shop.getByRole('button', { name: /Jual semua/ }).click();
+  await expect(wolf.getByRole('status')).toContainText('dikasih 5 koin');
+  await wolf.getByRole('button', { name: /Kasih semua/ }).click();
+  await expect(wolf.getByRole('status')).toContainText('dikasih 240 koin');
   expect(await belongings(page)).toMatchObject({ coins: 265, bag: {} });
   await button(page, 'Beli pancing').click();
   await button(page, 'Beli Pancing Bambu').click();

@@ -108,7 +108,7 @@ test('the sound buttons and the settings show the same, and the choice stays', a
 test('about, and leaving the game', async ({ page }) => {
   await page.goto('/');
   await button(page, 'Tentang Game').click();
-  await expect(page.getByRole('dialog', { name: 'Tentang Game' })).toContainText('Pak Jala');
+  await expect(page.getByRole('dialog', { name: 'Tentang Game' })).toContainText('Serigala Putih');
   await button(page, 'Tutup').click();
   await button(page, 'Keluar').click();
   await expect(page.getByText('Sampai jumpa lagi!')).toBeVisible();
