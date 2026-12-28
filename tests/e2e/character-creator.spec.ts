@@ -138,5 +138,4 @@ test('randomize, reset, and confirm lead to the start menu without inventing clo
   await enterWorld(page);
   await openClothes(page, 'Topi');
   await expect(page.getByRole('region', { name: 'Topi' }).getByRole('button')).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.getByRole('button', { name: /Pakai item/ })).toBeDisabled();
 });

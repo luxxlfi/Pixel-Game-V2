@@ -122,7 +122,8 @@ test('the wardrobe leads to the clothes, and back to the same place in the house
   await expect(page.getByRole('heading', { name: 'Lemari' })).toBeVisible();
   await page.getByRole('navigation', { name: 'Kategori' }).getByRole('button', { name: 'Baju', exact: true }).click();
   await page.getByRole('button', { name: 'Sweater 97' }).click();
-  await button(page, 'Kembali ke rumah').click();
+  await expect(button(page, 'Kembali ke rumah')).toHaveCount(0);
+  await button(page, 'Pakai item').click();
   await expect(page.locator('.world-host')).toHaveAttribute('data-ready', 'true', { timeout: 45_000 });
   const { x, y, map } = await player(page);
   expect([x, y, map]).toEqual([before.x, before.y, 'plot']);

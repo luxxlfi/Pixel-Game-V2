@@ -26,8 +26,9 @@ export async function openWardrobe(page: Page) {
   await drawn(page);
 }
 
+/** Back into the house, in the clothes that are on now. */
 export async function leaveWardrobe(page: Page) {
-  await button(page, 'Kembali ke rumah').click();
+  await button(page, 'Pakai item').click();
   await worldReady(page);
 }
 

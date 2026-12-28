@@ -185,7 +185,7 @@ export function useCharacterCreator() {
 
   const openWardrobe = useCallback(() => {
     setScreen('wardrobe');
-    setStatus('Pilih pakaiannya, terus balik ke rumah.');
+    setStatus('Pilih pakaiannya, terus tekan Pakai item.');
   }, []);
 
   const closeWardrobe = useCallback(() => {

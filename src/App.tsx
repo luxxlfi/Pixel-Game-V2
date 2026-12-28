@@ -74,7 +74,7 @@ export default function App() {
           onSelectItem={creator.selectCosmetic}
           onReset={creator.resetOutfit}
           onSave={creator.save}
-          onClose={creator.closeWardrobe}
+          onWear={creator.closeWardrobe}
         />
       )}
     </main>

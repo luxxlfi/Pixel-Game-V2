@@ -1,4 +1,3 @@
-import { getCosmetic } from '../data/assetCatalog';
 import type { CharacterAppearance, CosmeticCategory, Direction } from '../types/character';
 import { CharacterStage } from './CharacterStage';
 import { ItemPanel, itemLabels } from './ItemPanel';
@@ -21,22 +20,17 @@ interface CatalogScreenProps {
   onSelectItem: (category: CosmeticCategory, id: string | null) => void;
   onReset: () => void;
   onSave: () => void;
-  onClose: () => void;
+  /** Saves what is worn now, and goes back into the house with it. */
+  onWear: () => void;
 }
 
 /** The wardrobe in the house: the only place where the character changes clothes. */
 export function CatalogScreen(props: CatalogScreenProps) {
   const { appearance, activeCategory } = props;
   const { categories } = tabs.find((tab) => tab.id === activeCategory) ?? tabs[0];
-  const worn = categories.some((category) => getCosmetic(category, appearance.cosmetics[category], appearance.gender));
   return (
     <div className="studio">
-      <CharacterStage
-        title="Lemari"
-        appearance={appearance}
-        onDirectionChange={props.onDirectionChange}
-        actions={<button type="button" className="button green" onClick={props.onClose}><PixelIcon name="check" />Kembali ke rumah</button>}
-      />
+      <CharacterStage title="Lemari" appearance={appearance} onDirectionChange={props.onDirectionChange} />
       <section className="book" aria-label="Katalog item">
         <nav className="tabs" aria-label="Kategori">
           {tabs.map((tab) => (
@@ -55,7 +49,7 @@ export function CatalogScreen(props: CatalogScreenProps) {
         <footer className="book-footer">
           <button type="button" className="button wood" onClick={props.onReset}><PixelIcon name="reset" />Reset</button>
           <button type="button" className="button blue" onClick={props.onSave}><PixelIcon name="save" />Simpan outfit</button>
-          <button type="button" className="button green" disabled={!worn} onClick={props.onSave}><PixelIcon name="check" />Pakai item</button>
+          <button type="button" className="button green" onClick={props.onWear}><PixelIcon name="check" />Pakai item</button>
         </footer>
         <div className="status" aria-live="polite">{props.status}</div>
       </section>

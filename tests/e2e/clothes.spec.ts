@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { button, HAIRSTYLES, openGame, press, reopenGame } from './characters';
-import { openClothes, openCreator } from './wardrobe';
+import { leaveWardrobe, openClothes, openCreator } from './wardrobe';
 
 /**
  * The clothes: who wears them, their tab in the wardrobe, a colour that nothing else on the character has, and the middle of
@@ -335,12 +335,14 @@ test('clothes stay on in the creator, and the wardrobe can take them off and put
 
   await openClothes(page, 'Baju');
   await expect(page.getByRole('region', { name: 'Baju' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Pakai item/ })).toBeEnabled();
   await expect(button(page, name)).toHaveAttribute('aria-pressed', 'true');
   await press(page, name);
   await expect(page.locator('.status')).toHaveText('Item dilepas.');
-  await expect(page.getByRole('button', { name: /Pakai item/ })).toBeDisabled();
   await expect.poll(async () => (await pixelsOf(page, color)).length).toBe(0);
+  // It is the way out of the wardrobe, so it also works without clothes, and these stay off.
+  await leaveWardrobe(page);
+  await openClothes(page, 'Baju');
+  await expect(button(page, name)).toHaveAttribute('aria-pressed', 'false');
   // Quick clicks in a row count as one.
   await button(page, name).click({ clickCount: 3 });
   await expect(page.locator('.status')).toHaveText(`Pilihan ${name} dipakai. Klik lagi untuk melepas.`);
