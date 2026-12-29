@@ -700,7 +700,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .zoom-button.in { top: calc(max(14px, env(safe-area-inset-top)) + 69px); left: 174px; }
   .goal-note { top: calc(max(14px, env(safe-area-inset-top)) + 118px); width: min(214px, 100% - 160px); min-height: 0; padding: 0; border-width: 8px; line-height: 1.2; }
   /* Beside the pad, above its button and that of what can be done here */
-  .chat:not(.open) { top: auto; right: 14px; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 202px); left: auto; align-items: flex-end; width: 176px; }
+  .chat:not(.open) { top: auto; right: 14px; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 202px); left: auto; align-items: flex-end; width: min(176px, 100% - 206px); }
   .chat:not(.open) .chat-log { align-items: flex-end; }
   .world:not(:has(.world-actions)) .chat:not(.open) { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 146px); }
   .world .world-message, .world .world-note, .level-up { top: 222px; }
