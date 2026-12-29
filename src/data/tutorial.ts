@@ -9,10 +9,11 @@ import type { WorldMap } from './world';
 type Place = 'house' | 'pier' | 'wolf' | 'sign' | 'shed' | 'garden';
 
 interface Lesson {
-  /** What to do, for the note on the screen and the bubble above Blue's head. */
+  /** What to do, for the note on the screen. This is where the player reads what to press. */
   goal: string;
-  /** What Blue says about it. */
+  /** What Blue says about it, and what he says in the bubble above his head while he waits there. */
   says: string[];
+  calls: string;
   /** null: it can be done anywhere. */
   place: Place | null;
   /** Whether the player has just done it. */
@@ -21,7 +22,10 @@ interface Lesson {
 
 const fishOf = (progress: Progress) => FISH.reduce((sum, { id }) => sum + countItem(progress, id, ALL_PLACES), 0);
 
-/** Blue's first words, before the first lesson. He says "aku" and "kamu", and he never talks about levels. */
+/**
+ * Blue's first words, before the first lesson. He says "aku" and "kamu", and he talks like somebody who lives in this world:
+ * he never mentions levels, buttons, or anything else on the screen, nor what to press.
+ */
 export const HELLO = [
   'Eh, kamu juga orang luar yang masuk dunia ini, ya?',
   'Akhirnya aku ada teman! Aku Blue, orang pertama yang nyasar ke sini.',
@@ -32,49 +36,57 @@ export const HELLO = [
 export const LESSONS: Lesson[] = [
   {
     goal: 'Ambil Pancing Kayu di rak dalam rumah',
-    says: ['Pertama, ambil Pancing Kayu di rak dalam rumah kamu. Dekati pintunya, terus buka.'],
+    says: ['Pertama, ambil pancing kayu di rak dalam rumah kamu, yuk. Buka aja pintunya, nggak dikunci kok.'],
+    calls: 'Pancingnya ada di rak dalam rumah kamu.',
     place: 'house',
     isDone: (now) => rodsIn(now).length > 0,
   },
   {
     goal: 'Pegang pancingnya: tekan kotaknya di bar bawah',
-    says: ['Nah, itu dia pancingnya! Sekarang tekan kotaknya di bar bawah, biar kamu pegang.'],
+    says: ['Nah, itu dia pancingnya! Coba kamu pegang dulu, habis itu kita ke kolam.'],
+    calls: 'Pegang dulu pancingnya, ya.',
     place: null,
     isDone: ({ bar, hand }) => hand !== null && isRod(bar[hand]?.id ?? 'wood'),
   },
   {
-    goal: 'Tangkap 1 ikan di kolam',
-    says: ['Sip! Sekarang ke dermaga di kolam, terus tekan airnya buat lempar kail.', 'Pas ikannya nyambar, tekan waktu garisnya ada di hijau. Coba tangkap satu!'],
+    goal: 'Tangkap 1 ikan: tekan airnya dari dermaga',
+    says: ['Sip! Berdiri di dermaga, arahkan pancingmu ke air, dan lempar.', 'Kalau ada ikan yang nyambar, tarik di saat yang pas. Coba tangkap satu!'],
+    calls: 'Arahkan pancingmu ke air, terus lempar!',
     place: 'pier',
     isDone: (now) => fishOf(now) > 0,
   },
   {
     goal: 'Kasih ikannya ke Serigala Putih di kampung',
-    says: ['Mantap, dapat ikan! Bawa ke Serigala Putih di kampung. Ikutin aja jalan ke bawah.', 'Jangan takut, dia baik kok. Tiap dikasih ikan, dia ngasih kamu koin.'],
+    says: ['Mantap, dapat ikan! Kita bawa ke Serigala Putih di kampung, yuk. Ikutin aku, ya.', 'Jangan takut, dia baik kok. Tiap dikasih ikan, dia ngasih kamu koin.'],
+    calls: 'Serigalanya udah lapar. Kasih ikannya, yuk!',
     place: 'wolf',
     isDone: (now, before) => fishOf(now) < fishOf(before) && now.coins > before.coins,
   },
   {
     goal: 'Pancing beberapa ikan lagi di kolam',
     says: ['Gampang, kan? Kamu pancing beberapa ikan dulu biar terbiasa, nanti aku kasih hadiah!'],
+    calls: 'Ayo, pancing beberapa ikan lagi!',
     place: 'pier',
     isDone: ({ xp }) => levelOf(xp) >= LANDS[0].needs,
   },
   {
     goal: 'Baca papan di halaman rumah, terus buka Kebun Tier 1',
-    says: ['Wih, kamu udah jago mancing! Hadiah dari aku udah masuk, ya.', 'Sekarang baca papan di halaman rumah kamu, terus buka Kebun Tier 1.'],
+    says: ['Wih, kamu udah jago mancing! Hadiah dari aku udah kamu terima, kan?', 'Sekarang kita bikin kebun, yuk. Baca dulu papan di halaman rumah kamu.'],
+    calls: 'Coba baca papannya. Lahan ini bisa jadi kebun kamu!',
     place: 'sign',
     isDone: ({ level }) => level >= LANDS[0].level,
   },
   {
     goal: 'Ambil cangkul sama penyiram di gudang',
-    says: ['Kebunnya kebuka! Sekarang ambil cangkul sama penyiram di gudang di atas kebun.'],
+    says: ['Lahannya udah bersih! Sekarang ambil cangkul sama penyiram di gudang dekat kebun.'],
+    calls: 'Cangkul sama penyiramnya ada di dalam gudang.',
     place: 'shed',
     isDone: (now) => FARM_TOOLS.every(({ id }) => countItem(now, id, CARRIED) > 0),
   },
   {
     goal: 'Cangkul 1 petak, tanam bibitnya, terus siram',
-    says: ['Pegang cangkulnya buat nyangkul tanah, terus pegang bibitnya buat nanam.', 'Habis itu pegang penyiramnya, terus siram. Tanaman cuma tumbuh kalau tanahnya basah.'],
+    says: ['Pegang cangkulnya, gemburkan tanahnya, terus tanam bibitnya di situ.', 'Habis itu siram, ya. Tanaman cuma tumbuh kalau tanahnya basah.'],
+    calls: 'Cangkul, tanam, terus siram. Kamu pasti bisa!',
     place: 'garden',
     isDone: ({ farm }) => Object.values(farm).some(({ crop, wet }) => crop !== null && wet !== null),
   },
@@ -96,7 +108,7 @@ export const TIPS = [
   'Rajin-rajin nyiram, ya. Tanaman cuma tumbuh kalau tanahnya basah.',
   'Pohon pisang sama kelapa yang udah gede bisa ditebang. Kayunya laku di Pandai Besi.',
   'Tas kamu penuh? Simpan barangnya di kotak dalam rumah.',
-  'Coba tekan bar EXP di kiri atas. Di situ kelihatan apa aja yang bakal kebuka.',
+  'Makin rajin kamu mancing dan berkebun, makin banyak barang bagus yang bisa kamu beli.',
 ];
 
 /** Goes on to the next lesson that the player has not done yet. */

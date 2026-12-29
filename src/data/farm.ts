@@ -86,14 +86,14 @@ export const getLand = (tier: Tier) => LANDS.find((land) => land.tier === tier)!
 /** The highest level that a plot can have. */
 export const MAX_LEVEL = Math.max(...LANDS.map(({ level }) => level));
 
-/** One bed: a cell of tilled earth in the first garden, and a place that is already prepared in the others. */
+/** One bed of tilled earth. */
 export interface Patch {
   crop: CropId | null;
   step: number;
   /** When it was watered, in milliseconds since 1970. null: it is dry, and nothing grows. */
   wet: number | null;
 }
-/** Every bed that is tilled, by its tier and its place: '1:3,2'. */
+/** Every bed that is tilled, by its tier and its place: '1:3,2'. A land has none when it opens: the player tills them all. */
 export type Farm = Record<string, Patch>;
 
 export const bedKey = (tier: Tier, column: number, row: number) => `${tier}:${column},${row}`;
@@ -107,13 +107,6 @@ export const isBed = (tier: Tier, column: number, row: number) => {
 };
 
 const EMPTY: Patch = { crop: null, step: 0, wet: null };
-/** The beds that are there when a land opens. In the first garden they are a few cells in the middle, and the player tills the rest. */
-export function newBeds(tier: Tier): Farm {
-  const { columns, rows } = getLand(tier);
-  const all = Array.from({ length: columns * rows }, (_, index) => [index % columns, Math.floor(index / columns)]);
-  const ready = tier === 1 ? all.filter(([column, row]) => column >= 3 && column <= 6 && row >= 2 && row <= 4) : all;
-  return Object.fromEntries(ready.map(([column, row]) => [bedKey(tier, column, row), EMPTY]));
-}
 
 const lastStep = (crop: CropId) => getCrop(crop).steps.length - 1;
 export const isRipe = ({ crop, step }: Patch) => crop !== null && step >= lastStep(crop);
@@ -181,10 +174,6 @@ export function normalizeFarm(value: unknown, level: number): { farm: Farm; misp
   const saved = Object.entries((value && typeof value === 'object' ? value : {}) as Record<string, unknown>);
   const misplaced: SeedId[] = [];
   const farm: Farm = {};
-  for (const { tier } of open) {
-    // The beds of the higher tiers are always there. The first garden only starts with some if nothing was saved.
-    if (tier !== 1 || !value) Object.assign(farm, newBeds(tier));
-  }
   for (const [name, patch] of saved) {
     // Until version 5 there was one garden, and its keys had no tier.
     const { tier, column, row } = bedOf(name.includes(':') ? name : `1:${name}`);

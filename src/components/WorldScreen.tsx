@@ -567,7 +567,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
   };
   const offer = fishing.stage === 'waiting' ? 'Tarik kail' : fishing.stage !== 'ready' ? null : action?.kind !== 'axe' ? action?.label : axeCarried ? 'Taruh kapak' : axeAtHome ? action.label : null;
 
-  const speech = speaker && ready && !covered && fishing.stage === 'ready' ? { who: speaker.who, name: GREETINGS[speaker.who].name, text: speaker.leads ? FOLLOW : speaker.who === 'blue' && learning ? `${LESSONS[lesson].goal}, ya!` : GREETINGS[speaker.who].lines[speaker.visit % GREETINGS[speaker.who].lines.length] } : null;
+  const speech = speaker && ready && !covered && fishing.stage === 'ready' ? { who: speaker.who, name: GREETINGS[speaker.who].name, text: speaker.leads ? FOLLOW : speaker.who === 'blue' && learning ? LESSONS[lesson].calls : GREETINGS[speaker.who].lines[speaker.visit % GREETINGS[speaker.who].lines.length] } : null;
   useLayoutEffect(() => moveBubble(bubbleRef.current, ...headRef.current), [speech?.who]);
   /** The first thing that Blue asks for is only known after he said hello. */
   const goal = learning && told.current >= 0 ? miniature && goalOn(miniature.map, lesson) : null;

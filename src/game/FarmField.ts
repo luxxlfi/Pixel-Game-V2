@@ -40,7 +40,6 @@ interface Plant {
 export class FarmField {
   private readonly soil: Phaser.Textures.CanvasTexture;
   private readonly ground: Phaser.GameObjects.Image;
-  private readonly marker: Phaser.GameObjects.Graphics;
   /** Size of the whole garden in cells. */
   private readonly cells: [number, number];
   private readonly plants = new Map<string, Plant>();
@@ -52,7 +51,6 @@ export class FarmField {
   private untilLook = 0;
   /** Which beds were tilled and wet when the ground was last drawn. */
   private drawn = '';
-  private marked: string | null = null;
 
   constructor(private readonly scene: WorldScene, private readonly land: Land, private readonly left: number, private readonly top: number) {
     const { tier, columns, rows, size, pitch } = land;
@@ -62,12 +60,6 @@ export class FarmField {
     if (!texture) throw new Error('Could not draw the garden.');
     this.soil = texture;
     this.ground = scene.add.image(left, top, key).setOrigin(0).setDepth(-1.2);
-    this.marker = scene.add.graphics().setDepth(-0.6).setVisible(false);
-    this.marker.fillStyle(0xfff6d8, 0.9);
-    // The four corners of a bed.
-    const side = size * CELL;
-    for (const [x, y] of [[0, 0], [side - 12, 0], [0, side - 3], [side - 12, side - 3]]) this.marker.fillRect(x, y, 12, 3);
-    for (const [x, y] of [[0, 0], [side - 3, 0], [0, side - 12], [side - 3, side - 12]]) this.marker.fillRect(x, y, 3, 12);
   }
 
   /** Everything that belongs on the small map. */
@@ -159,16 +151,6 @@ export class FarmField {
       onDown();
     } });
     return true;
-  }
-
-  /** Shows which bed is meant. */
-  mark(cell: string | null): void {
-    if (cell === this.marked) return;
-    this.marked = cell;
-    this.marker.setVisible(cell !== null);
-    if (cell === null) return;
-    const { column, row } = bedOf(cell);
-    this.marker.setPosition(this.left + column * this.land.pitch[0] * CELL, this.top + row * this.land.pitch[1] * CELL);
   }
 
   /** Whether a trunk is in the way. Whoever already stands there can leave. */

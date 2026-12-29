@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import plotData from '../../assets/world/plot.json' with { type: 'json' };
 import villageData from '../../assets/world/village.json' with { type: 'json' };
-import { bedKey, CROPS, deedFor, getCrop, grown, isRipe, LANDS, newBeds, normalizeFarm, removalOf, woodOn, workOn, type CropId, type Farm } from '../../src/data/farm';
+import { bedKey, CROPS, deedFor, getCrop, grown, isRipe, LANDS, normalizeFarm, removalOf, woodOn, workOn, type CropId, type Farm } from '../../src/data/farm';
 import { FELL_XP, startOf } from '../../src/data/level';
 import type { WorldMap } from '../../src/data/world';
 import { closedAreas, isInside } from '../../src/game/ground';
@@ -13,6 +13,12 @@ const CAN = 'watering-can';
 const [hoe, can] = [{ id: 'hoe', count: 1 }, { id: CAN, count: 1 }];
 const seeds = (id: CropId, count: number) => ({ id: `seed-${id}`, count });
 const owner = (more: object) => ({ schemaVersion: 6, coins: 0, level: 2, farm: {}, bag: [], bar: [], chest: [], rack: [], hand: null, ...more });
+
+/** A garden in which every bed is tilled. */
+const tilled = (tier: number): Farm => {
+  const { columns, rows } = LANDS[tier - 1];
+  return Object.fromEntries(Array.from({ length: columns * rows }, (_, index) => [`${tier}:${index % columns},${Math.floor(index / columns)}`, { crop: null, step: 0, wet: null }]));
+};
 
 /** From the door to the sign at the land that opens first. */
 async function walkToTheSign(page: Page) {
@@ -82,7 +88,7 @@ test('every plant grows from its seed to a harvest, only with water, and gives m
 
 test('every garden only takes the plants of its own tier, what stays can be pulled out, and a grown tree has to be felled', () => {
   for (const { tier } of LANDS) {
-    const beds = newBeds(tier);
+    const beds = tilled(tier);
     const bed = Object.keys(beds)[0];
     for (const { id, tier: own, back } of CROPS) {
       expect(deedFor(beds, bed, `seed-${id}`, 0, () => true, 0), `${id} in garden ${tier}`).toBe(own === tier ? 'plant' : 'other-tier');
@@ -94,7 +100,6 @@ test('every garden only takes the plants of its own tier, what stays can be pull
       expect(woodOn(old, bed, 0) > 0, id).toBe(own === 3);
     }
   }
-  expect(LANDS.map(({ tier }) => Object.keys(newBeds(tier)).length)).toEqual([12, 16, 12]);
 });
 
 test('a save from before the tiers gives the seeds back, and what makes no sense is left out', () => {
@@ -105,7 +110,7 @@ test('a save from before the tiers gives the seeds back, and what makes no sense
   expect(normalizeFarm({ '2:0,0': { crop: 'melon', step: 1, wet: null } }, 2).farm, 'a land that is still closed').toEqual({});
   const { farm } = normalizeFarm({ '2:0,0': { crop: 'melon', step: 1, wet: null }, '2:9,9': { crop: 'melon', step: 1, wet: null } }, 4);
   expect(farm['2:0,0'].crop).toBe('melon');
-  expect(Object.keys(farm).sort()).toEqual([...Object.keys(newBeds(2)), ...Object.keys(newBeds(3))].sort());
+  expect(Object.keys(farm), 'nothing is tilled that the player has not tilled').toEqual(['2:0,0']);
   expect(normalizeFarm(undefined, 1)).toEqual({ farm: {}, misplaced: [] });
 });
 
@@ -137,27 +142,30 @@ test('the sign tells what is missing, and opens the garden for a thousand coins'
   await expect(page.getByRole('dialog', { name: 'Kebun Tier 1' }).getByRole('status')).toContainText('Butuh Level 2, kamu masih Level 1. Koin kamu 940, kurang 60 lagi.');
   await expect(page.getByRole('button', { name: /^Buka lahan/ })).toBeDisabled();
 
-  await enterWith(page, { schemaVersion: 4, coins: 1100, xp: startOf(2), bag: [], bar: [can], chest: [], rack: [], hand: null });
+  await enterWith(page, { schemaVersion: 4, coins: 1100, xp: startOf(2), bag: [], bar: [can, hoe], chest: [], rack: [], hand: null });
   const [address, edge] = [await page.locator('.mini-map-view img').getAttribute('src'), await edgeOfMap(page)];
   await walkToTheSign(page);
   await work(page, 'Baca papan').click();
   await page.getByRole('button', { name: /^Buka lahan/ }).click();
   await expect(page.getByText('Kebun Tier 1 kebuka! Kamu dapat 5 Bibit Lobak.')).toBeVisible();
   await expect(work(page, 'Baca papan')).toBeHidden();
-  expect(await belongings(page)).toMatchObject({ coins: 100, bar: { 1: 'seed-radish 5' } });
-  expect(await saved(page)).toMatchObject({ level: 2, farm: newBeds(1) });
+  expect(await belongings(page)).toMatchObject({ coins: 100, bar: { 2: 'seed-radish 5' } });
+  expect((await saved(page)).level).toBe(2);
+  expect((await saved(page)).farm, 'the player tills everything').toEqual({});
 
   await expect(page.locator('.mini-map-view img')).not.toHaveAttribute('src', address!);
   expect(await edgeOfMap(page) === edge, 'nothing is missing on the new small map').toBe(true);
 
   const bed = await walkToTheEarth(page);
-  await work(page, 'Tanam bibit').click();
-  await expect(page.getByText('Pegang bibitnya dulu: tekan kotak 2 di bawah.')).toBeVisible();
   await page.keyboard.press('Digit2');
+  await page.locator('.world-action', { hasText: 'Cangkul' }).click();
+  await work(page, 'Tanam bibit').click();
+  await expect(page.getByText('Pegang bibitnya dulu: tekan kotak 3 di bawah.')).toBeVisible();
+  await page.keyboard.press('Digit3');
   await work(page, 'Tanam Lobak').click();
   await expect(work(page, 'Siram')).toBeVisible();
   await expect(work(page, 'Cabut')).toBeHidden();
-  expect(await belongings(page)).toMatchObject({ bar: { 1: 'seed-radish 4' }, hand: 1 });
+  expect(await belongings(page)).toMatchObject({ bar: { 2: 'seed-radish 4' }, hand: 2 });
   await page.keyboard.press('KeyE');
   await expect(page.getByText('Pegang penyiramnya dulu: tekan kotak 1 di bawah.')).toBeVisible();
   await page.keyboard.press('Digit1');
@@ -184,12 +192,13 @@ test('the lands open one after the other', async ({ page }) => {
   await work(page, 'Baca papan').click();
   await page.getByRole('button', { name: /^Buka lahan/ }).click();
   await expect(page.getByText('Kebun Tier 2 kebuka! Kamu dapat 3 Bibit Brokoli.')).toBeVisible();
-  expect(await saved(page)).toMatchObject({ level: 3, coins: 15_000, farm: newBeds(2) });
+  expect(await saved(page)).toMatchObject({ level: 3, coins: 15_000 });
   await hold(page, 'ArrowRight', ({ x }) => x > 21.4 * CELL);
   await work(page, 'Baca papan').click();
   await page.getByRole('button', { name: /^Buka lahan/ }).click();
   await expect(page.getByText('Kebun Tier 3 kebuka! Kamu dapat 1 Bibit Pisang.')).toBeVisible();
-  expect(await saved(page)).toMatchObject({ level: 4, coins: 0, farm: { ...newBeds(2), ...newBeds(3) } });
+  expect(await saved(page)).toMatchObject({ level: 4, coins: 0 });
+  expect((await saved(page)).farm).toEqual({});
   await expect(work(page, 'Baca papan')).toBeHidden();
 });
 
@@ -303,7 +312,7 @@ test.describe('on a phone', () => {
   test.use(PHONE);
 
   test('a tap on the earth plants and waters, and tells how long it takes', async ({ page }) => {
-    await enterWith(page, owner({ farm: newBeds(1), bar: [seeds('corn', 3), can], hand: 0 }));
+    await enterWith(page, owner({ farm: tilled(1), bar: [seeds('corn', 3), can], hand: 0 }));
     await walkToTheSign(page);
     await walkToTheEarth(page);
     // On this screen a pixel of the world is a pixel of the screen, and 50 pixels above the foot of the player is the middle.

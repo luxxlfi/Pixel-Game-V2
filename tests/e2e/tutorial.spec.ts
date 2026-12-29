@@ -54,13 +54,13 @@ test('Blue comes to a new player, shows the first things, and leaves whoever wan
   await hearOut(page);
   await expect(slot(page, 'bar', 0)).toHaveClass(/hint/);
   await page.keyboard.press('Digit1');
-  await expect(talk(page)).toContainText('Sekarang ke dermaga');
+  await expect(talk(page)).toContainText('arahkan pancingmu ke air');
   await hearOut(page);
-  await expect(goal(page)).toContainText('Tangkap 1 ikan di kolam');
+  await expect(goal(page)).toContainText('Tangkap 1 ikan');
   await expect(slot(page, 'bar', 0)).not.toHaveClass(/hint/);
 
   await goal(page).click();
-  await expect(talk(page)).toContainText('Sekarang ke dermaga');
+  await expect(talk(page)).toContainText('arahkan pancingmu ke air');
   await button(page, 'Lewati tutorial').click();
   await button(page, 'Yakin lewati?').click();
   await expect(talk(page)).toContainText('jelajahi sendiri');
@@ -77,7 +77,7 @@ test('Blue walks ahead, comes back for a player who goes the wrong way, and stay
   await hold(page, 'ArrowLeft', ({ x }) => x < 22 * CELL);
   await expect(bubble(page)).toContainText('Sini, ikutin aku!');
   await hold(page, 'ArrowRight', ({ x }) => x > 46 * CELL);
-  await expect(bubble(page)).toContainText('Tangkap 1 ikan di kolam, ya!');
+  await expect(bubble(page)).toContainText('Arahkan pancingmu ke air, terus lempar!');
 });
 
 test('the wolf asks for food above its head, and Blue goes on once it has eaten', async ({ page }) => {

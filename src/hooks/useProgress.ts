@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { addItem, ALL_PLACES, axesIn, countItem, moveStack, removeItem, rodsIn, sendAll, sendStack, settle, TOOLS_FIRST, type Place, type Places, type SlotRef } from '../data/inventory';
-import { bedOf, clearBed, CROPS, cropOfSeed, deedFor, getCrop, getLand, isSeed, isWork, LANDS, newBeds, removalOf, seedOf, woodOn, workOn, type CropId, type Farm } from '../data/farm';
+import { bedOf, clearBed, CROPS, cropOfSeed, deedFor, getCrop, getLand, isSeed, isWork, LANDS, removalOf, seedOf, woodOn, workOn, type CropId, type Farm } from '../data/farm';
 import { STONE_HOUSE } from '../data/house';
 import { CAN_SIZE, FIRST_AXE, FISH, getAxe, getFish, getRod, isAxe, isRod, MATERIALS, priceOf, stackLimit, type AxeId, type FishId, type GoodsId, type ItemId, type RodId } from '../data/items';
 import { bonusBetween, FELL_XP, levelOf, WORK_XP } from '../data/level';
@@ -118,7 +118,7 @@ export function useProgress(): [Progress, ProgressActions] {
         if (!land || now.coins < land.price || levelOf(now.xp) < land.needs) return now;
         const { places, left } = addItem(now, land.gift, SEEDS_FIRST);
         // Seeds that do not fit are paid out.
-        return { ...places, level: land.level, farm: { ...now.farm, ...newBeds(land.tier) }, coins: now.coins - land.price + left * cropOfSeed(land.gift.id).seedPrice };
+        return { ...places, level: land.level, coins: now.coins - land.price + left * cropOfSeed(land.gift.id).seedPrice };
       }),
       upgradeHouse: () => change((now) => (now.house >= STONE_HOUSE.level || now.coins < STONE_HOUSE.price || levelOf(now.xp) < STONE_HOUSE.needs ? now : { ...now, house: STONE_HOUSE.level, coins: now.coins - STONE_HOUSE.price })),
       fillCan: () => change((now) => (heldItem(now) === 'watering-can' ? { ...now, water: CAN_SIZE } : now)),

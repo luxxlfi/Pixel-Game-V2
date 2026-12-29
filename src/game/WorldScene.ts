@@ -833,7 +833,6 @@ export class WorldScene extends Phaser.Scene {
   private farmAction(): FarmAction | null {
     const { holding } = this.gear;
     const [garden, cell] = this.findBed((one) => one.aim(this.spot));
-    for (const one of this.gardens) one.mark(one === garden ? cell : null);
     if (!garden || !cell || garden.busy) return null;
     const deed = garden.deed(cell, this.gear);
     const removal = garden.removal(cell, this.spot);
