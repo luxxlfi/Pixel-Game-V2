@@ -12,8 +12,8 @@ Everything in this folder is made by the scripts in `scripts/world/`. Most of it
 | `house.mjs` | the furniture inside the house |
 | `fishing.mjs` | the rods in the player's hand and at work, floats, the wolf's crate of coins and its sign, and the pictures of rods and fish in `assets/items/` |
 | `chopping.mjs` | the axes in the player's hand and at work, the smith's rack, the wood that jumps out of a felled tree, and the pictures of axes and wood in `assets/items/` |
-| `people.mjs` | the woman of the shop, the smith, and Blue: how they breathe and close their eyes, the light on Blue's glasses, and his face for the dialogue |
-| `guide.mjs` | the cloud in which Blue comes and goes, and the arrow above the next goal |
+| `people.mjs` | the woman of the shop, the smith, and Blue: how they breathe and close their eyes, Blue's walk, the light on his glasses, and his face for the dialogue |
+| `guide.mjs` | the cloud in which Blue turns up in front of a new player, and the arrow above the next goal |
 | `cottage.mjs` | the well, lamps, signs, benches, barrels, and flower pots |
 | `smithy.mjs` | the smith's house, on the left in the village |
 | `shop.mjs` | the shop "Toko Sanverse", on the right in the village, and its wagon |
@@ -38,7 +38,7 @@ Everything in this folder is made by the scripts in `scripts/world/`. Most of it
 
 ## Level of the player
 
-Blue shows new players around. `src/data/tutorial.ts` has his lessons: what he says, what the player has to do, how the game sees that it is done, and where Blue and the arrow stand on each map (`goalOn`). `tutorial` in the saved progress is the lesson that comes next. Players who had already done something before there was a tutorial have finished it. `src/game/Guide.ts` moves Blue: he does not walk, he vanishes and turns up somewhere else. `src/components/TalkBox.tsx` is the dialogue and `GoalNote.tsx` the note with the next goal. After the tutorial he stands in the village and gives tips.
+Blue shows new players around. `src/data/tutorial.ts` has his lessons: what he says, what the player has to do, how the game sees that it is done, and where Blue and the arrow stand on each map (`goalOn`). `tutorial` in the saved progress is the lesson that comes next. Players who had already done something before there was a tutorial have finished it. `src/game/Guide.ts` moves Blue: only the first time he turns up in a cloud. After that he walks. He leads the player to the next goal, waits for whoever falls behind, comes back for whoever goes somewhere else, and walks up to the player when the next lesson begins. In front of a closed house he waits until the player opens the door. `src/game/path.ts` finds his way around everything that stands on the map. `src/components/TalkBox.tsx` is the dialogue and `GoalNote.tsx` the note with the next goal. After the tutorial he stands in the village and gives tips.
 
 `src/data/greetings.ts` has the names of everybody in the village and what they say above their heads when the player comes close, one line per visit. `listen` in `WorldScene.ts` finds out who is close, and `src/components/SpeechBubble.tsx` is the bubble.
 

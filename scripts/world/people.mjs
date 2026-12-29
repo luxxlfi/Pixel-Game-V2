@@ -57,6 +57,89 @@ function person(name, view) {
   return { name: `${name}-${view}`, frames: [open, low, closed], foot: [middle[view], open.height - 3], ...(view === 'front' && { solid, shadow }) };
 }
 
+/** Steps in one walk, which is one step with each leg. */
+const STEPS = 8;
+/** Pixels that are added on both sides, for feet that go ahead and behind. */
+const ROOM = 11;
+/** Rows of Blue's pictures: from the shoulder to the end of the hands his arms swing, below the thigh his legs part, and below the ankle are his shoes. middle: the column between the legs. */
+const JOINTS = {
+  front: { shoulder: 64, hand: 95, thigh: 90, ankle: 111, middle: 33 }, back: { shoulder: 64, hand: 94, thigh: 90, ankle: 113, middle: 26 },
+  right: { shoulder: 66, hand: 95, thigh: 97, ankle: 113 }, left: { shoulder: 66, hand: 95, thigh: 97, ankle: 113 },
+};
+/** Seen from the side: the columns of the arm, and the column where his back is behind it. */
+const ARM = { right: [11, 25, 16], left: [21, 39, 35] };
+const [SHORTS, EDGE] = ['#1b1622', '#04030a'];
+
+const rise = (value, from, to) => Math.max(0, Math.min(1, (value - from) / (to - from)));
+/** Three quarters of the brightness, for the leg on the far side. */
+const dim = (color) => `#${[1, 3, 5].map((at) => Math.round(parseInt(color.slice(at, at + 2), 16) * 0.72).toString(16).padStart(2, '0')).join('')}`;
+
+/** Blue on his way. His standing picture is bent like the player in src/game/walkFrames.ts. */
+function walk(view) {
+  const still = piece(`blue-${view}`, 1, 'blue');
+  const { shoulder, hand, thigh, ankle, middle } = JOINTS[view];
+  const feet = still.height - 1;
+  const sideways = view === 'right' || view === 'left';
+  const ahead = view === 'right' ? 1 : -1;
+  const center = PEOPLE.blue.middle[view];
+
+  const frames = Array.from({ length: STEPS }, (_, step) => {
+    const turn = (step / STEPS) * Math.PI * 2;
+    const bob = Math.round(2 * Math.abs(Math.sin(turn)));
+    const swing = Math.cos(turn);
+    const sprite = new Sprite(still.width + ROOM * 2, still.height + 4);
+    const put = (x, y, fromX, fromY, change = (color) => color) => {
+      const color = still.get(Math.round(fromX), Math.round(fromY));
+      if (color) sprite.set(x + ROOM, y + 2, change(color));
+    };
+    /** The row of the standing leg to show in row y. The shoe keeps its shape, the leg above it gets shorter. */
+    const legRow = (y, lift) => (y >= ankle - lift ? y + lift : thigh + ((y - thigh + bob) / (ankle - lift - thigh + bob)) * (ankle - thigh));
+    const leg = (angle) => {
+      const lifted = Math.max(0, -Math.sin(angle));
+      return sideways ? { lift: 6 * lifted + 1.5 * Math.max(0, -Math.cos(angle)), ahead: 10 * Math.cos(angle), knee: 3.5 * lifted } : { lift: 6 * lifted - (view === 'front' ? 1.5 : -1.5) * Math.cos(angle) };
+    };
+    const legs = [leg(turn), leg(turn + Math.PI)];
+
+    for (let y = -2; y < still.height + 2; y += 1) {
+      const row = y + bob;
+      if (sideways && row >= thigh) {
+        for (const far of [true, false]) {
+          const { lift, ahead: stride, knee } = legs[far ? 1 : 0];
+          const own = legRow(y, lift);
+          const down = rise(own, thigh - 4, feet);
+          const shift = Math.round(ahead * (stride * down + knee * Math.sin(Math.PI * down)));
+          for (let x = -ROOM; x < still.width + ROOM; x += 1) put(x, y, x - shift, own, far ? dim : undefined);
+        }
+      } else {
+        for (let x = 0; x < still.width; x += 1) {
+          if (sideways) {
+            // Behind the lower arm is his back, and behind the hand are the shorts. The sleeve leaves the pattern of the shirt.
+            const [from, to, edge] = ARM[view];
+            const isArm = row > shoulder + 11 && x >= from && x <= to;
+            const inside = (x - edge) * ahead;
+            if (isArm && inside < 0) continue;
+            put(x, y, x, row, isArm && inside === 0 ? () => EDGE : isArm && row > hand - 9 ? () => SHORTS : undefined);
+          } else {
+            const side = x < middle ? -1 : 1;
+            const isArm = Math.abs(x + 0.5 - center) > (view === 'front' ? 14.5 : 13.5) && row > shoulder && row < 101;
+            if (isArm) put(x, y, x, row - 2 * swing * side * (view === 'front' ? 1 : -1) * rise(row, shoulder, hand));
+            else put(x, y, x, row < thigh ? row : legRow(y, legs[side < 0 ? 0 : 1].lift));
+          }
+        }
+      }
+    }
+    if (sideways) {
+      const [from, to] = ARM[view];
+      for (let row = shoulder; row <= hand + 1; row += 1) {
+        const shift = Math.round(-ahead * 6 * swing * rise(row, shoulder, hand));
+        for (let x = from; x <= to; x += 1) put(x + shift, row - bob, x, row);
+      }
+    }
+    return sprite;
+  });
+  return { name: `blue-walk-${view}`, frames, foot: [center + ROOM, still.height - 1] };
+}
+
 /** Blue from close up, with his mouth closed and open. */
 function portrait() {
   const [closed, open] = [0, 1].map(() => piece('blue-portrait', 1, 'blue'));
@@ -66,4 +149,4 @@ function portrait() {
   return { name: 'blue-portrait', frames: [closed, open], foot: [0, 0] };
 }
 
-saveGroup('people', [...Object.entries(PEOPLE).flatMap(([name, { eyes }]) => Object.keys(eyes).map((view) => person(name, view))), portrait()]);
+saveGroup('people', [...Object.entries(PEOPLE).flatMap(([name, { eyes }]) => Object.keys(eyes).map((view) => person(name, view))), ...Object.keys(JOINTS).map(walk), portrait()]);

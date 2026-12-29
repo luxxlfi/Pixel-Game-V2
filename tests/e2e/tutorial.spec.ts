@@ -69,6 +69,17 @@ test('Blue comes to a new player, shows the first things, and leaves whoever wan
   expect((await saved(page)).tutorial).toBe(LESSONS);
 });
 
+test('Blue walks ahead, comes back for a player who goes the wrong way, and stays at the goal', async ({ page }) => {
+  await enterWith(page, learner(2, {}));
+  await expect(bubble(page)).toContainText('Sini, ikutin gue!');
+  // The pond is on the right.
+  await hold(page, 'ArrowDown', ({ y }) => y > 24.4 * CELL);
+  await hold(page, 'ArrowLeft', ({ x }) => x < 22 * CELL);
+  await expect(bubble(page)).toContainText('Sini, ikutin gue!');
+  await hold(page, 'ArrowRight', ({ x }) => x > 46 * CELL);
+  await expect(bubble(page)).toContainText('Tangkap 1 ikan di kolam, ya!');
+});
+
 test('the wolf asks for food above its head, and Blue goes on once it has eaten', async ({ page }) => {
   await enterWith(page, learner(3, { bar: [one('rod-wood'), one('mujair')] }));
   await expect(goal(page)).toContainText('Serigala Putih');

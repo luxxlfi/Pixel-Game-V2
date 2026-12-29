@@ -6,7 +6,7 @@ import { CharacterPreviewScene } from '../game/CharacterPreviewScene';
 import { WorldScene, type FarmAction, type WorldSpot } from '../game/WorldScene';
 import type { FishingStage } from '../game/Fishing';
 import { GREETINGS, type Speaker } from '../data/greetings';
-import { FINISHED, goalOn, GOODBYE, HELLO, LESSONS, SKIPPED, TIPS } from '../data/tutorial';
+import { FINISHED, FOLLOW, goalOn, GOODBYE, HELLO, LESSONS, SKIPPED, TIPS } from '../data/tutorial';
 import { coinText } from '../data/coins';
 import { cropOfSeed, deedFor, getCrop, getLand, grown, isSeed, isWork, secondsLeft, type Tier, type Work } from '../data/farm';
 import { CAN_SIZE, FARM_TOOLS, FIRST_AXE, FISH, getFish, isAxe, isRod, itemPictureUrl, labelOf, type AxeId, type FarmToolId, type FishId, type ItemId } from '../data/items';
@@ -59,9 +59,9 @@ const MESSAGE = 3600;
 const LEVEL_UP = 5500;
 
 /** Milliseconds until Blue comes to a new player, and after something that he asked for. */
-const [FIRST_VISIT, VISIT] = [900, 1300];
+const [FIRST_VISIT, VISIT] = [900, 700];
 /** Milliseconds that he needs until he speaks: the first time, he waves before. */
-const [WAVES, ARRIVES] = [1500, 700];
+const WAVES = 1500;
 
 /** Milliseconds in which the second press has to come that pulls out a plant. */
 const SURE = 3000;
@@ -114,12 +114,10 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
   const [talk, setTalk] = useState<Talk | null>(null);
   /** The lesson that Blue explained last. Whoever comes back finds him at the next goal. */
   const told = useRef(entry.current.meetsBlue ? -1 : progress.tutorial);
-  /** The player just skipped the tutorial: Blue does not wait at the next goal any more. */
-  const skipped = useRef(false);
   const tip = useRef(0);
   /** Counts how often Blue could not come. */
   const [missed, setMissed] = useState(0);
-  const [speaker, setSpeaker] = useState<{ who: Speaker; visit: number } | null>(null);
+  const [speaker, setSpeaker] = useState<{ who: Speaker; visit: number; leads: boolean } | null>(null);
   const visits = useRef<Partial<Record<Speaker, number>>>({});
   const bubbleRef = useRef<HTMLDivElement>(null);
   /** Where the head of the speaker is right now. */
@@ -268,37 +266,40 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
   const workRef = useRef(work);
   workRef.current = work;
 
-  /** Blue turns up beside the player and says this. */
-  const callBlue = (lines: string[]) => {
-    if (!sceneRef.current?.callBlue()) return false;
-    playSound('poof');
-    setTalk({ lines, delay: told.current < 0 ? WAVES : ARRIVES });
-    return true;
-  };
   const learning = lesson < FINISHED;
   const chat = () => {
+    sceneRef.current?.holdBlue();
     setTalk({ lines: learning ? LESSONS[lesson].says : [TIPS[tip.current % TIPS.length]], delay: 0 });
-    tip.current += 1;
+    if (learning) told.current = lesson;
+    else tip.current += 1;
   };
   const endTalk = () => {
     setTalk(null);
-    sceneRef.current?.sendBlue(skipped.current);
-    skipped.current = false;
+    sceneRef.current?.sendBlue();
   };
   const skipTutorial = () => {
-    skipped.current = true;
     told.current = FINISHED;
     actions.skipTutorial();
     setTalk({ lines: SKIPPED, delay: 0 });
   };
   /** Blue comes with the next lesson as soon as nothing else happens. */
   const isFree = ready && panel === null && talk === null && fishing.stage === 'ready';
-  const nextTalk = useRef(() => {});
-  nextTalk.current = () => {
+  /** Blue is beside the player and tells what comes next. If the player is busy by now, he comes again later. */
+  const tell = useRef(() => {});
+  tell.current = () => {
+    if (!isFree || told.current === lesson) return;
     const isFirst = told.current < 0;
     const says = learning ? LESSONS[lesson].says : GOODBYE;
-    if (callBlue(isFirst ? [...HELLO, ...says] : says)) told.current = lesson;
-    else setMissed(missed + 1);
+    setTalk({ lines: isFirst ? [...HELLO, ...says] : says, delay: isFirst ? WAVES : 0 });
+    told.current = lesson;
+  };
+  const nextTalk = useRef(() => {});
+  nextTalk.current = () => {
+    if (!sceneRef.current?.callBlue()) setMissed(missed + 1);
+    else if (told.current < 0) {
+      playSound('poof');
+      tell.current();
+    }
   };
   useEffect(() => {
     if (!isFree || told.current === lesson) return;
@@ -442,11 +443,12 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
       },
       onNoCast: (reason) => noCast.current(reason),
       onFill: () => fillRef.current(),
-      onSpeaker: (who) => {
+      onBlue: () => tell.current(),
+      onSpeaker: (who, leads) => {
         if (!who) return setSpeaker(null);
         const visit = visits.current[who] ?? 0;
-        visits.current[who] = visit + 1;
-        setSpeaker({ who, visit });
+        if (!leads) visits.current[who] = visit + 1;
+        setSpeaker({ who, visit, leads });
       },
       onHead: (...head) => {
         headRef.current = head;
@@ -565,7 +567,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
   };
   const offer = fishing.stage === 'waiting' ? 'Tarik kail' : fishing.stage !== 'ready' ? null : action?.kind !== 'axe' ? action?.label : axeCarried ? 'Taruh kapak' : axeAtHome ? action.label : null;
 
-  const speech = speaker && ready && !covered && fishing.stage === 'ready' ? { who: speaker.who, name: GREETINGS[speaker.who].name, text: speaker.who === 'blue' && learning ? `${LESSONS[lesson].goal}, ya!` : GREETINGS[speaker.who].lines[speaker.visit % GREETINGS[speaker.who].lines.length] } : null;
+  const speech = speaker && ready && !covered && fishing.stage === 'ready' ? { who: speaker.who, name: GREETINGS[speaker.who].name, text: speaker.leads ? FOLLOW : speaker.who === 'blue' && learning ? `${LESSONS[lesson].goal}, ya!` : GREETINGS[speaker.who].lines[speaker.visit % GREETINGS[speaker.who].lines.length] } : null;
   useLayoutEffect(() => moveBubble(bubbleRef.current, ...headRef.current), [speech?.who]);
   /** The first thing that Blue asks for is only known after he said hello. */
   const goal = learning && told.current >= 0 ? miniature && goalOn(miniature.map, lesson) : null;
@@ -606,7 +608,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
             {notice && walked ? notice : ready ? <><span className="with-keys">Jalan pakai tombol panah atau WASD.</span><span className="with-touch">Tahan tombol panah buat jalan.</span></> : 'Memuat…'}
           </p>
         )}
-        {ready && learning && told.current >= 0 && <GoalNote lesson={lesson} onAsk={() => { if (isFree && !callBlue(LESSONS[lesson].says)) chat(); }} />}
+        {ready && learning && told.current >= 0 && <GoalNote lesson={lesson} onAsk={() => { if (isFree) chat(); }} />}
         {ready && <WalkPad onWalk={(x, y) => sceneRef.current?.walk(x, y)} />}
         {fishing.stage === 'bite' && fishing.fish && rod && <FishingGame fish={fishing.fish} rod={rod} onEnd={endCatch} />}
         {talk && <TalkBox key={talk.lines[0]} {...talk} onEnd={endTalk} onSkip={learning ? skipTutorial : undefined} />}

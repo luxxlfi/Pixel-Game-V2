@@ -6,6 +6,8 @@ import type { WorldScene } from './WorldScene';
 
 /** The door falls shut behind a player who is further away than this. It can be opened from every spot that is closer. */
 const LEAVES = 110;
+/** Nor does it fall shut on somebody who is closer than this. */
+const DOORWAY = 60;
 
 /** The player's house or the shed of the farm: a door that opens, and a roof and a front that fade away while the player is inside. */
 export class House {
@@ -80,9 +82,10 @@ export class House {
     this.lids.forEach((lid, index) => lid.setVisible(index === open));
   }
 
-  update(seconds: number, { x, y }: { x: number; y: number }): void {
+  /** guest: somebody else who may be about to go through the door. */
+  update(seconds: number, { x, y }: { x: number; y: number }, guest: { x: number; y: number } | null): void {
     this.indoors = this.holds(x, y);
-    if (this.isOpen && !this.indoors && this.distance({ x, y }) > LEAVES) {
+    if (this.isOpen && !this.indoors && this.distance({ x, y }) > LEAVES && !(guest && this.distance(guest) < DOORWAY)) {
       this.isOpen = false;
       this.door.playReverse({ key: `${this.site.look}-door`, repeat: 0 });
     }

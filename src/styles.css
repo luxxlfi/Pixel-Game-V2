@@ -609,6 +609,8 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .talk-text p { font-size: 16px; }
   .speech-box { max-width: 220px; font-size: 14px; }
   .speech { top: max(96px, var(--head-y, 50%)); }
+  /* There is only room for one of them. */
+  .world:has(.world-note) .speech { display: none; }
 }
 /* The pad and the bar stand next to each other. */
 @media (pointer: coarse) and (max-width: 760px) and (min-aspect-ratio: 1/1) {

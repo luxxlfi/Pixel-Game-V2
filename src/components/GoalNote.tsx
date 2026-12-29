@@ -1,7 +1,7 @@
 import { FINISHED, LESSONS } from '../data/tutorial';
 import { PixelIcon } from './PixelIcon';
 
-/** What the player has to do next in the tutorial. A press calls Blue, who tells it again. */
+/** What the player has to do next in the tutorial. After a press Blue tells it again. */
 export function GoalNote({ lesson, onAsk }: { lesson: number; onAsk: () => void }) {
   return (
     <button type="button" className="goal-note" key={lesson} title="Tanya Blue lagi" onClick={onAsk}>

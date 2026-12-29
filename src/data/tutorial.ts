@@ -82,6 +82,8 @@ export const LESSONS: Lesson[] = [
 /** progress.tutorial of a player who has done or skipped them all. */
 export const FINISHED = LESSONS.length;
 
+/** What Blue calls while he walks ahead. */
+export const FOLLOW = 'Sini, ikutin gue!';
 export const GOODBYE = [
   'Keren! Udah, segitu dulu dari gue. Sisanya kamu pasti bisa sendiri.',
   'Kalau tanamannya udah gede, panen, terus jual ke Toko Sanverse di kampung.',
@@ -112,8 +114,8 @@ interface Target {
 }
 export interface GoalSpot extends Target {
   /** Where the arrow is once the player is in the house: the parts of its floor, and the thing in it. */
-  indoors: (Target & { floor: WorldMap['houses'][number]['inside'] }) | null;
-  /** Where Blue waits. */
+  indoors: (Target & { floor: WorldMap['houses'][number]['inside']; blue: Point }) | null;
+  /** Where Blue leads the player. In front of a house he waits for the player to open the door, and then goes on to his place inside. */
   blue: Point;
 }
 
@@ -130,7 +132,8 @@ export function goalOn(map: WorldMap, step: number): GoalSpot | null {
   if (house && inside) {
     const [left, top, width, height] = house.door;
     const at: Point = [left + width / 2, top + height];
-    return { at, lift: place === 'house' ? 156 : 112, indoors: { at: middleOf(inside.box), lift: 100, floor: house.inside }, blue: place === 'house' ? beside(at, -130, 232) : beside(at, 280, 120) };
+    const thing = middleOf(inside.box);
+    return { at, lift: place === 'house' ? 156 : 112, indoors: { at: thing, lift: 100, floor: house.inside, blue: place === 'house' ? beside(thing, -152, 62) : beside(thing, 128, 70) }, blue: beside(at, place === 'house' ? -62 : 84, 40) };
   }
   const jetty = place === 'pier' && floating.find(([name]) => name === 'jetty');
   if (jetty) return { at: [jetty[1], jetty[2] + 74], lift: 34, indoors: null, blue: [jetty[1] - 112, jetty[2] - 34] };
