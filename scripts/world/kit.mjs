@@ -4,13 +4,10 @@
  */
 export const ramps = {
   leaf: ['#16302f', '#234b43', '#33693f', '#4c8445', '#6b9f4e', '#8fb95a', '#b4d16c'],
-  leafBlue: ['#122a38', '#1d4250', '#2c5c66', '#3f7673', '#578f82', '#74a98f', '#97c4a0'],
   leafAutumn: ['#4a2320', '#74392a', '#9c5a30', '#c07d38', '#d99e48', '#edbf60', '#f8dc8a'],
   leafPink: ['#43202f', '#6b384f', '#95516f', '#bd7089', '#da91a2', '#efb3bc', '#fbd7da'],
-  leafPine: ['#14241c', '#20372b', '#2f4f38', '#45683f', '#5f8145', '#7f9c4c', '#a7b95c'],
   leafWillow: ['#1d3329', '#2f5339', '#477045', '#658d48', '#86a74c', '#a7c056', '#c8d873'],
   bark: ['#241c1e', '#3a2c2a', '#533e34', '#6f5440', '#8c6c4e', '#a98a62', '#c7aa7e'],
-  rock: ['#2b2f33', '#43474a', '#5c605f', '#777a74', '#93948a', '#b0afa0', '#cfccba'],
   stone: ['#3a3230', '#564a46', '#73655e', '#8f8076', '#ab9c8e', '#c7baa9'],
   grass: ['#4f7038', '#618540', '#729848', '#80a64f', '#90b45a', '#a4c46a'],
   dirt: ['#7d6238', '#9b7b48', '#b5945b', '#c9aa6e', '#dcc087', '#ead39f'],
@@ -33,7 +30,7 @@ export const ramps = {
   blue: ['#1d2d5e', '#2b4a8c', '#3d6cb5', '#5b8fd2', '#86b3e6', '#b9d7f5'],
   purple: ['#38205a', '#54348a', '#7450b0', '#9874cc', '#ba9ce2', '#dcc8f3'],
 };
-/** Outline of plants and stones, and of things made by people. */
+/** Outline of plants, and of things made by people. */
 export const NATURE_LINE = '#14262b';
 export const THING_LINE = '#26161a';
 

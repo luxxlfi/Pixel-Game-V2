@@ -2,12 +2,12 @@
 
 There are two maps: `plot`, the land of the player with the house and the pond, and `village`. The road out of the gate leads to the village. The plot has a second version, `plot-2`, which is wider: it takes the place of the first one when the player buys the stone house.
 
-Everything in this folder is made by the scripts in `scripts/world/`. Most of it is drawn there, in the style of the reference pictures. The ground, the plants of the garden, the harvest, the people of the village, and the stone house are cut out of the owner's asset pictures: the clean pieces are in `scripts/world/art/`, and `art.mjs` hands them out. Do not edit the PNG or JSON files by hand: change a script and run it again from the project folder.
+Everything in this folder is made by the scripts in `scripts/world/`. Most of it is drawn there, in the style of the reference pictures. The trees, bushes, rocks and dead wood, the ground, the plants of the garden, the harvest, the people of the village, and the stone house are cut out of the owner's asset pictures: the clean pieces are in `scripts/world/art/`, and `art.mjs` hands them out. Do not edit the PNG or JSON files by hand: change a script and run it again from the project folder.
 
 | Script | Draws |
 | --- | --- |
-| `trees.mjs` | trees |
-| `plants.mjs` | bushes, flowers, grass, mushrooms, stones, and wood |
+| `trees.mjs` | trees, from the owner's picture |
+| `plants.mjs` | bushes, ferns, grass, mushrooms, rocks, and dead wood from the owner's picture. The flower beds, reeds, and water lilies are not in it and are drawn |
 | `cabin.mjs` | the log cabin, the parts of the player's cabin that opens up, smoke, firewood, crates, and sacks |
 | `house.mjs` | the furniture inside the house |
 | `fishing.mjs` | the rods in the player's hand, floats, the wolf's crate of coins and its sign, and the pictures of rods and fish in `assets/items/` |
