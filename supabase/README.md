@@ -6,6 +6,7 @@ Game ini menyimpan progres pemain yang login di Supabase. Tanpa login, semuanya 
 2. **Google:** di Google Auth Platform, buat client "Web application".
    - Authorized JavaScript origins: alamat game, misalnya `https://pixel.lxfi.my.id`
    - Authorized redirect URIs: `<Project URL>/auth/v1/callback`
+   - Branding, sebelum Publish app: homepage `https://pixel.lxfi.my.id/`, privacy policy `https://pixel.lxfi.my.id/privasi.html` (isinya di `public/privasi.html`)
 3. **Supabase, Authentication, Sign In / Providers, Google:** nyalakan, lalu isi Client ID dan Client Secret dari langkah 2.
 4. **Supabase, Authentication, URL Configuration:**
    - Site URL: alamat game

@@ -51,7 +51,7 @@ export function GuidePanel({ about = false, onClose }: { about?: boolean; onClos
           <div><dt><kbd>Esc</kbd></dt><dd>Buka menu, atau tutup jendela</dd></div>
         </dl>
         <p className="with-touch">Jalan pakai tombol panah di kiri bawah. Tombol lain muncul sendiri kalau kamu dekat pintu, rak, gudang, kolam, serigala, toko, pandai besi, atau di kebun. Zoom pakai tombol + dan - di peta kecil.</p>
-        {about && <p className="guide-version">Versi {version}</p>}
+        {about && <p className="guide-version">Versi {version} · <a href="/privasi.html" target="_blank" rel="noreferrer">Kebijakan privasi</a></p>}
       </div>
     </WorldPanel>
   );

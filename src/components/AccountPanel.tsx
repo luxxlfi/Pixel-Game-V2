@@ -23,6 +23,7 @@ export function AccountPanel({ onClose }: { onClose: () => void }) {
       <div className="settings account">
         <p className="account-name"><PixelIcon name="person" />{name}</p>
         <p role="status">{note ?? SAVING[saving]}</p>
+        <p className="guide-version"><a href="/privasi.html" target="_blank" rel="noreferrer">Data apa yang disimpan?</a></p>
         <div className="setting-row">
           <span>Ganti akun?</span>
           <button type="button" className="button wood" disabled={leaving} onClick={() => void leave()}><PixelIcon name="door" />{leaving ? 'Sebentar…' : 'Keluar dari akun'}</button>

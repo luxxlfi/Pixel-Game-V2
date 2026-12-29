@@ -431,6 +431,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .guide dd { margin: 0; }
 .guide .with-touch { display: none; padding-top: 10px; border-top: 2px solid #dfc08d; }
 .guide-version { color: var(--ink-soft); font-size: 14px; }
+.guide-version a { color: var(--blue); }
 
 /* The start menu. --u is one pixel of the picture that it follows (1672 x 941), --b the same for the buttons. */
 .title-screen { --u: min(100vh / 941, 100vw / 1100, 1.7px); --b: var(--u); --line: 4px; background: linear-gradient(#57c8fc, #a9effb 40%, #64c0f5 60%, #8ed45b 80%); }
