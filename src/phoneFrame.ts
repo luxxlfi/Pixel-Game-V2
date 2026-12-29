@@ -1,3 +1,4 @@
+import { takeLoginAnswer } from './account/loginAnswer';
 import './phoneFrame.css';
 
 /**
@@ -12,6 +13,8 @@ export function showOnItsSide(root: HTMLElement) {
   const address = new URL(window.location.href);
   address.searchParams.set('layar', 'miring');
   frame.src = address.href;
+  // Google leads back to this page, but the login goes on in the frame.
+  takeLoginAnswer(window);
   frame.addEventListener('load', () => frame.contentWindow?.focus());
   root.append(frame);
 }

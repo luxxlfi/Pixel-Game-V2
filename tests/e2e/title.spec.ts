@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { button, openGame } from './characters';
+import { button, finish, openGame } from './characters';
 import { enterWorld, hold, player, worldReady } from './walking';
 
 const scenery = (page: Page) => page.locator('.title-scenery canvas');
@@ -29,7 +29,7 @@ test('a new player makes a character first, and later starts right in the world'
   await button(page, 'Batal').click();
   await expect(character(page)).toHaveCount(0);
   await button(page, 'Mulai Game').click();
-  await button(page, 'Simpan dan lanjut').click();
+  await finish(page);
   await looks(page);
   await button(page, 'Mulai Game').click();
   await worldReady(page);
@@ -43,12 +43,12 @@ test('the start menu shows the character that was saved last, and forgets what w
   // The character does not breathe then, so that its pictures can be compared.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openGame(page);
-  await button(page, 'Simpan dan lanjut').click();
+  await finish(page);
   const first = await looks(page);
   await button(page, 'Kustomisasi Karakter').click();
   await button(page, '2').click();
   await button(page, 'Kuncir Dua').click();
-  await button(page, 'Simpan dan lanjut').click();
+  await finish(page);
   const second = await looks(page);
   expect(second === first).toBe(false);
   await button(page, 'Kustomisasi Karakter').click();
@@ -65,7 +65,7 @@ test('the start menu shows the character that was saved last, and forgets what w
 
 test('the character on the start menu breathes', async ({ page }) => {
   await openGame(page);
-  await button(page, 'Simpan dan lanjut').click();
+  await finish(page);
   const first = await looks(page);
   await expect.poll(async () => (await looks(page)) !== first, { intervals: [150] }).toBe(true);
 });
@@ -158,7 +158,8 @@ async function checkButtons(page: Page, viewport: { width: number; height: numbe
     const { left, top, right, bottom } = element.getBoundingClientRect();
     return { left, top, right, bottom, button: element.tagName === 'BUTTON' };
   }));
-  expect(boxes.filter((box) => box.button)).toHaveLength(7);
+  // The login is only there in a game that has a server.
+  expect(boxes.filter((box) => box.button)).toHaveLength(7 + await page.locator('.account-plate').count());
   for (const [index, box] of boxes.entries()) {
     if (box.button) {
       expect(Math.min(box.left, box.top, viewport.width - box.right, viewport.height - box.bottom)).toBeGreaterThanOrEqual(0);
@@ -176,7 +177,7 @@ for (const [name, viewport] of Object.entries({ 'an upright phone': { width: 360
     await button(page, 'Batal').click();
     await checkButtons(page, viewport);
     await openGame(page);
-    await button(page, 'Simpan dan lanjut').click();
+    await finish(page);
     await looks(page);
     const [stands] = await checkButtons(page, viewport, '.title-character, ');
     expect((stands.left + stands.right) / 2, 'the character is on the left').toBeLessThan(viewport.width * 0.35);

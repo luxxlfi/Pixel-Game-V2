@@ -109,6 +109,14 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .card h2 { margin-bottom: 7px; font-size: 16px; }
 .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .card h2:not(:first-child) { margin-top: 13px; }
+.name-card { display: flex; flex: none; align-items: center; gap: 12px; padding: 7px 12px; font: 700 16px Georgia, serif; }
+/* The name is above the shorter one of the two cards, and comes first where there is only one column. */
+.with-name { grid-template-rows: auto 1fr; }
+.with-name > .name-card { grid-area: 1 / 2; }
+.with-name > .name-card + .card { grid-area: 1 / 1 / span 2; }
+.name-card input { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border: 2px solid var(--paper-line); border-radius: 7px; background: #fffaf0; color: inherit; font: 700 16px "Trebuchet MS", system-ui, sans-serif; user-select: text; -webkit-user-select: text; }
+.name-card input::placeholder { color: #8a7152; font-weight: 400; }
+.name-card input:focus { border-color: var(--bark); outline: 2px solid #e7a93c; outline-offset: 0; }
 
 .choices { display: grid; gap: 7px; }
 .hair-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -452,6 +460,17 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .title-toggle { --fill: #44588b; --line: 2px; position: relative; display: grid; flex: none; width: max(48px, 61 * var(--u)); height: max(48px, 61 * var(--u)); padding: 0; border: 10px solid transparent; border-image: url("../assets/ui/panels/button-navy.png") 5 fill; color: #fff; font-size: max(22px, 27 * var(--u)); image-rendering: pixelated; place-items: center; }
 .title-toggle .pixel-icon { margin: -10px; }
 .title-toggle.off .pixel-icon { opacity: .45; }
+.account-plate { position: absolute; top: max(calc(22 * var(--u)), env(safe-area-inset-top)); left: max(calc(22 * var(--u)), env(safe-area-inset-left)); display: flex; align-items: center; gap: 10px; max-width: 230px; height: 48px; padding: 0 14px 0 12px; border: 3px solid #1c2148; border-radius: 8px; background: #fff; box-shadow: 0 3px #1c214866; color: #1f1f1f; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.account-plate svg { flex: none; width: 20px; height: 20px; }
+.account-plate span { overflow: hidden; text-overflow: ellipsis; }
+.account-plate:hover:not(:disabled) { filter: brightness(.96); }
+.account-plate:active:not(:disabled) { transform: translateY(2px); }
+.account-plate.in { background: #44588b; color: #fff; }
+.account-plate.in::after { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #7ee36a; content: ""; }
+.account-plate.in.waiting::after { background: #fdc83a; }
+.account-plate.in.failed::after { background: #ff7d6b; }
+.account p { font-size: 16px; line-height: 1.45; }
+.account .account-name { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 700; overflow-wrap: anywhere; }
 .title-toggle.off::after { position: absolute; width: 4px; height: 32px; background: #ff7d6b; box-shadow: 0 0 0 1.5px #1c2148; content: ""; rotate: 45deg; }
 .title-version { --fill: #44588b; --line: 2px; position: absolute; bottom: max(calc(20 * var(--u)), env(safe-area-inset-bottom)); left: max(calc(22 * var(--u)), env(safe-area-inset-left)); padding: 0 2px 2px; border: 10px solid transparent; border-image: url("../assets/ui/panels/button-navy.png") 5 fill; color: #fff; font-size: 15px; font-weight: 700; line-height: 1; image-rendering: pixelated; }
 /* The player's character, on the meadow to the left of the buttons. --c is one of its own pixels. */
@@ -481,6 +500,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .title-front { flex-direction: row; justify-content: center; gap: calc(70 * var(--b)); padding: 0; }
   .title-menu { margin: 0; }
   .title-toggles { right: auto; left: max(12px, env(safe-area-inset-left)); gap: 10px; }
+  .account-plate { left: calc(max(12px, env(safe-area-inset-left)) + 118px); max-width: 200px; padding: 0 10px; font-size: 13.5px; }
   .title-front.bye { flex-direction: column; gap: 10px; }
   .title-front.made { --u: min(100vw / 2700, 100vh / 480); --b: min(100vh / 470, 100vw / 1180); gap: calc(24 * var(--b)); }
   .title-character { position: static; flex: none; order: -1; align-self: flex-end; width: auto; height: min(300px, 100vh - 76px, 48vw); margin: 0 -1.5vw 8px -1vw; translate: none; }
@@ -576,6 +596,8 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .tab { flex-direction: column; gap: 4px; min-height: 58px; padding: 0 2px; font-size: 13px; }
   .page { padding: 7px; }
   .page-columns { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .with-name { grid-template-rows: none; }
+  .with-name > .name-card, .with-name > .name-card + .card { grid-area: auto; }
   .hair-choices { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
   .swatch { width: 38px; height: 38px; }
   .item-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -660,6 +682,8 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .page { min-height: 0; padding: 6px; border-width: 2px; overflow-y: auto; overscroll-behavior: contain; }
   .page:first-child { margin-top: 6px; }
   .page-columns { flex: none; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .with-name { grid-template-rows: none; }
+  .with-name > .name-card, .with-name > .name-card + .card { grid-area: auto; }
   .page-stack { gap: 6px; }
   .card { padding: 6px 8px 8px; }
   .hair-choices { grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); }

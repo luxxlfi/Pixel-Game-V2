@@ -8,6 +8,13 @@ export const HAIRSTYLES: Record<string, string[]> = {
 
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
+/** Saves the character that is on stage, which needs a name, and goes back to the start menu. */
+export async function finish(page: Page) {
+  const name = page.getByLabel('Nama Karakter');
+  if (!(await name.inputValue())) await name.fill('Budi');
+  await button(page, 'Simpan dan lanjut').click();
+}
+
 /** Opens the game and goes on to the creator, which the start menu leads to with or without a saved character. */
 export async function openGame(page: Page) {
   await page.goto('/');

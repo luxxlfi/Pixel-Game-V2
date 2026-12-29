@@ -1,14 +1,16 @@
+import { CHARACTER_SLOT_PREFIX, LAST_SLOT_KEY, store } from './gameSave';
 import { isHexColor } from '../data/hairColors';
 import { cosmeticCatalog, getCosmetic, getCosmeticByLabel, hairFor } from '../data/assetCatalog';
 import { COSMETIC_CATEGORIES, type CharacterAppearance, type CharacterCosmetics, type CosmeticCategory, type Direction, type Gender, type Height } from '../types/character';
 
-export const CHARACTER_SLOT_PREFIX = 'pixel-world:character-slot:';
 export const CHARACTER_SCHEMA_VERSION = 2;
-const LAST_SLOT_KEY = 'pixel-world:last-character-slot';
+/** The most letters that fit on the sign above a character. */
+export const LONGEST_NAME = 16;
 export type CharacterSlot = 1 | 2 | 3;
 
 export interface StoredCharacter {
   schemaVersion?: number;
+  name?: unknown;
   gender?: unknown;
   direction?: unknown;
   height?: unknown;
@@ -32,8 +34,12 @@ export function slotKey(slot: CharacterSlot): string {
   return `${CHARACTER_SLOT_PREFIX}${slot}`;
 }
 
+/** A name in one line, without what cannot be seen, and not too long. */
+export const tidyName = (value: unknown) => (typeof value === 'string' ? [...value.replace(/[\p{C}\p{Z}\s]+/gu, ' ').trim()].slice(0, LONGEST_NAME).join('').trim() : '');
+
 export function makeDefaultAppearance(): CharacterAppearance {
   return {
+    name: '',
     gender: 'female',
     direction: 'front',
     height: 'medium',
@@ -96,6 +102,7 @@ export function normalizeStoredCharacter(value: unknown): CharacterAppearance | 
   }
 
   return {
+    name: tidyName(stored.name),
     gender,
     direction: validDirections.includes(stored.direction as Direction) ? (stored.direction as Direction) : 'front',
     height: validHeights.includes(stored.height as Height) ? (stored.height as Height) : 'medium',
@@ -124,6 +131,7 @@ export function writeCharacterSlot(slot: CharacterSlot, appearance: CharacterApp
   try {
     const value: StoredCharacter = {
       schemaVersion: CHARACTER_SCHEMA_VERSION,
+      name: tidyName(appearance.name),
       gender: appearance.gender,
       direction: appearance.direction,
       height: appearance.height,
@@ -139,7 +147,7 @@ export function writeCharacterSlot(slot: CharacterSlot, appearance: CharacterApp
       skinColor: appearance.skinColor,
       equipped: appearance.equipped,
     };
-    window.localStorage.setItem(slotKey(slot), JSON.stringify(value));
+    store(slotKey(slot), JSON.stringify(value));
     return true;
   } catch {
     return false;
@@ -162,6 +170,6 @@ export function readLastCharacter(): { slot: CharacterSlot; appearance: Characte
 
 export function writeLastSlot(slot: CharacterSlot): void {
   try {
-    window.localStorage.setItem(LAST_SLOT_KEY, String(slot));
+    store(LAST_SLOT_KEY, String(slot));
   } catch { /* The game goes on without it. */ }
 }

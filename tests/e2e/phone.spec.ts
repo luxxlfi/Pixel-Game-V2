@@ -35,6 +35,7 @@ async function enterWorld(page: Page) {
     await page.touchscreen.tap(...turned(await middle(page, selector)));
   };
   await tap('.title-button.main');
+  await game(page).getByLabel('Nama Karakter').fill('Budi');
   await tap('.book-footer > .button.green');
   await tap('.title-button.main');
   await expect(game(page).locator('.world-host')).toHaveAttribute('data-ready', 'true', LOADING);
@@ -102,6 +103,7 @@ for (const [width, height] of [[553, 375], [664, 390], [785, 412]]) {
     await expect(button('Simpan dan lanjut')).toBeVisible();
     // The character and the choices at the same time
     expect(await troubles('.sign, .stage, .view-controls, .stage-actions .button, .page, .book-footer .button, .slot')).toEqual([]);
+    await game(page).getByLabel('Nama Karakter').fill('Budi');
     await button('Simpan dan lanjut').evaluate((element: HTMLElement) => element.click());
     await expect(game(page).locator('.title-character[data-ready]')).toBeVisible();
     expect(await troubles('.title-button, .title-toggle, .title-logo')).toEqual([]);

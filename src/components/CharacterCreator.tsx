@@ -1,5 +1,7 @@
+import { useRef } from 'react';
 import { cosmeticsFor } from '../data/assetCatalog';
 import { HAIR_COLORS, HAIR_HIGHLIGHTS, SKIN_COLORS } from '../data/hairColors';
+import { LONGEST_NAME } from '../storage/characterStorage';
 import type { CharacterAppearance, CosmeticCategory, Direction, Gender, Height } from '../types/character';
 import { CharacterStage } from './CharacterStage';
 import { ColorSwatches } from './ColorSwatches';
@@ -17,6 +19,7 @@ interface CharacterCreatorProps {
   appearance: CharacterAppearance;
   activeSlot: 1 | 2 | 3;
   status: string;
+  onNameChange: (name: string) => void;
   onGenderChange: (gender: Gender) => void;
   onDirectionChange: (direction: Direction) => void;
   onHeightChange: (height: Height) => void;
@@ -29,7 +32,8 @@ interface CharacterCreatorProps {
   onLoad: () => void;
   onRandomize: () => void;
   onReset: () => void;
-  onConfirm: () => void;
+  /** Returns whether the character is finished. */
+  onConfirm: () => boolean;
   /** Leaves without saving. */
   onCancel: () => void;
 }
@@ -37,6 +41,7 @@ interface CharacterCreatorProps {
 /** The character's own looks. Clothes, hats and accessories are only changed in the game, at the wardrobe in the house. */
 export function CharacterCreator(props: CharacterCreatorProps) {
   const { appearance } = props;
+  const name = useRef<HTMLInputElement>(null);
   const { cosmetics } = appearance;
   const portrait = {
     gender: appearance.gender,
@@ -85,7 +90,11 @@ export function CharacterCreator(props: CharacterCreatorProps) {
 
       <section className="book" aria-label="Pilihan tampilan">
         <div className="page">
-          <div className="page-columns">
+          <div className="page-columns with-name">
+            <label className="card name-card">
+              <span>Nama Karakter</span>
+              <input ref={name} type="text" value={appearance.name} maxLength={LONGEST_NAME} placeholder="Isi namamu" autoComplete="off" autoCapitalize="words" spellCheck={false} enterKeyHint="done" onChange={(event) => props.onNameChange(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
+            </label>
             <section className="card" aria-label="Rambut dan kulit">
               <h2>Gaya Rambut</h2>
               <div className="choices hair-choices">{portraitTiles('hair')}</div>
@@ -113,7 +122,7 @@ export function CharacterCreator(props: CharacterCreatorProps) {
             <button type="button" className="button wood" onClick={props.onLoad}><PixelIcon name="load" />Muat</button>
           </div>
           <button type="button" className="button blue" onClick={props.onSave}><PixelIcon name="save" />Simpan</button>
-          <button type="button" className="button green" onClick={props.onConfirm}><PixelIcon name="check" />Simpan dan lanjut</button>
+          <button type="button" className="button green" onClick={() => { if (!props.onConfirm()) name.current?.focus(); }}><PixelIcon name="check" />Simpan dan lanjut</button>
         </footer>
         <div className="status" aria-live="polite">{props.status}</div>
       </section>

@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import type { WorldMap } from '../../src/data/world';
 import { isSolid, PLAYER_FOOT } from '../../src/game/ground';
-import { button, reopenGame } from './characters';
+import { button, finish, reopenGame } from './characters';
 
 /** World pixels in a square of the maps. */
 export const CELL = 48;
@@ -23,8 +23,7 @@ export const worldReady = (page: Page) => expect(page.locator('.world-host')).to
 
 /** From the creator through the start menu, or straight from there. The tutorial, which has its own tests, is over by then. */
 export async function enterWorld(page: Page) {
-  const save = button(page, 'Simpan dan lanjut');
-  if (await save.isVisible()) await save.click();
+  if (await button(page, 'Simpan dan lanjut').isVisible()) await finish(page);
   const start = button(page, 'Mulai Game');
   await expect(start).toBeVisible();
   const progress = await saved(page);

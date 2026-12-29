@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { button, openGame, press, reopenGame } from './characters';
+import { finish, button, openGame, press, reopenGame } from './characters';
 import { enterWorld } from './walking';
 import { leaveWardrobe, openClothes, openCreator, openWardrobe } from './wardrobe';
 
@@ -158,7 +158,7 @@ test('randomize, reset, and confirm lead to the start menu without inventing clo
   await expect(page.getByRole('button', { name: /Cewek/ })).toHaveClass(/active/);
   await expect(page.getByRole('button', { name: 'Sedang', exact: true })).toHaveClass(/active/);
 
-  await page.getByRole('button', { name: 'Simpan dan lanjut' }).click();
+  await finish(page);
   await expect(page.getByRole('img', { name: 'Karakter kamu' })).toBeVisible();
   await enterWorld(page);
   await openClothes(page, 'Topi');

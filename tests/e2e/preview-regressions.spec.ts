@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { button, HAIRSTYLES, openGame } from './characters';
-import { enterWorld } from './walking';
+import { button, finish, HAIRSTYLES, openGame } from './characters';
+import { worldReady } from './walking';
 
 /** Bounds of the opaque pixels in the preview canvas. */
 function canvasBounds(page: Page) {
@@ -154,8 +154,10 @@ test('blocked storage does not prevent playing', async ({ page }) => {
     Storage.prototype.setItem = () => { throw new DOMException('blocked', 'SecurityError'); };
   });
   await openGame(page);
-  await button(page, 'Simpan dan lanjut').click();
+  await finish(page);
   await expect(page.getByRole('status')).toContainText('tidak mengizinkan penyimpanan');
   await expect(page.getByRole('img', { name: 'Karakter kamu' })).toBeVisible();
-  await enterWorld(page);
+  // Nothing can be put into the storage here, not even that the tutorial is over.
+  await button(page, 'Mulai Game').click();
+  await worldReady(page);
 });

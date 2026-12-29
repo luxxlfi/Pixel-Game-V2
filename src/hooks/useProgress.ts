@@ -5,6 +5,7 @@ import { STONE_HOUSE } from '../data/house';
 import { CAN_SIZE, FIRST_AXE, FISH, getAxe, getFish, getRod, isAxe, isRod, MATERIALS, priceOf, stackLimit, type AxeId, type FishId, type GoodsId, type ItemId, type RodId } from '../data/items';
 import { bonusBetween, FELL_XP, levelOf, WORK_XP } from '../data/level';
 import { FINISHED, follow } from '../data/tutorial';
+import { editionOfSave } from '../storage/gameSave';
 import { readProgress, writeProgress, type Progress } from '../storage/progressStorage';
 
 /** Nothing happens when there is no room, so that nothing gets lost. */
@@ -87,7 +88,8 @@ function plantFromHand(progress: Progress, hand: number, seed: ItemId): Progress
 
 export function useProgress(): [Progress, ProgressActions] {
   const [progress, setProgress] = useState(readProgress);
-  useEffect(() => writeProgress(progress), [progress]);
+  const [edition] = useState(editionOfSave);
+  useEffect(() => { if (edition === editionOfSave()) writeProgress(progress); }, [edition, progress]);
 
   const actions = useMemo<ProgressActions>(() => {
     const change = (step: (now: Progress) => Progress) => setProgress((now) => follow(settle(step(now)), now));

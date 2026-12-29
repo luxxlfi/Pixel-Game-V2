@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { button, HAIRSTYLES, openGame, openUndressed, press, reopenGame } from './characters';
+import { finish, button, HAIRSTYLES, openGame, openUndressed, press, reopenGame } from './characters';
 import { leaveWardrobe, openClothes, openCreator } from './wardrobe';
 
 /**
@@ -308,7 +308,7 @@ test('a double click in the start menu does not press what is under it in the cr
   let covered = 0;
   // Along the button there are hairstyles and colours below it.
   for (const share of [0.1, 0.3, 0.5, 0.7, 0.9]) {
-    await press(page, 'Simpan dan lanjut');
+    await finish(page);
     const customize = button(page, 'Kustomisasi Karakter');
     const { x, y, width, height } = (await customize.boundingBox())!;
     await customize.dblclick({ position: { x: width * share, y: height / 2 } });

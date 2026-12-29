@@ -3,7 +3,11 @@ import { version } from '../../package.json';
 import logoUrl from '../../assets/ui/title/logo.png';
 import raysUrl from '../../assets/ui/panels/rays.png';
 import { changeSound } from '../audio/sound';
+import { forgetNote } from '../account/account';
+import { useAccount } from '../hooks/useAccount';
 import { useSound } from '../hooks/useSound';
+import { AccountPanel } from './AccountPanel';
+import { AccountPlate } from './AccountPlate';
 import { GuidePanel } from './GuidePanel';
 import { PixelIcon, type PixelIconName } from './PixelIcon';
 import { SettingsPanel } from './SettingsPanel';
@@ -21,8 +25,11 @@ interface TitleScreenProps {
 }
 
 export function TitleScreen({ character, unsaved, onStart, onCustomize }: TitleScreenProps) {
-  const [open, setOpen] = useState<'settings' | 'about' | 'bye' | null>(null);
+  const [open, setOpen] = useState<'settings' | 'about' | 'account' | 'bye' | null>(null);
   const sound = useSound();
+  const account = useAccount();
+  // Whoever is logged in only starts with the progress of the account.
+  const isOpening = account.state === 'opening';
   const [music, effects] = [sound.musicOn && sound.music > 0, sound.effectsOn && sound.effects > 0];
 
   useEffect(() => {
@@ -41,9 +48,9 @@ export function TitleScreen({ character, unsaved, onStart, onCustomize }: TitleS
     window.close();
     setOpen('bye');
   };
-  const entries: { icon: PixelIconName; label: string; go: () => void }[] = [
+  const entries: { icon: PixelIconName; label: string; go: () => void; waits?: boolean }[] = [
     { icon: 'gear', label: 'Pengaturan', go: () => setOpen('settings') },
-    { icon: 'person', label: 'Kustomisasi Karakter', go: onCustomize },
+    { icon: 'person', label: 'Kustomisasi Karakter', go: onCustomize, waits: true },
     { icon: 'book', label: 'Tentang Game', go: () => setOpen('about') },
     { icon: 'door', label: 'Keluar', go: leave },
   ];
@@ -63,10 +70,10 @@ export function TitleScreen({ character, unsaved, onStart, onCustomize }: TitleS
           <nav className="title-menu" aria-label="Menu utama">
             <div className="title-start">
               <img className="rays" src={raysUrl} alt="" />
-              <button type="button" className="title-button main" onClick={onStart}><PixelIcon name="play" /><span>Mulai Game</span></button>
+              <button type="button" className="title-button main" disabled={isOpening} onClick={onStart}><PixelIcon name="play" /><span>{isOpening ? 'Memuat…' : 'Mulai Game'}</span></button>
               <img className="rays right" src={raysUrl} alt="" />
             </div>
-            {entries.map(({ icon, label, go }) => <button key={label} type="button" className="title-button" onClick={go}><PixelIcon name={icon} /><span>{label}</span></button>)}
+            {entries.map(({ icon, label, go, waits }) => <button key={label} type="button" className="title-button" disabled={waits && isOpening} onClick={go}><PixelIcon name={icon} /><span>{label}</span></button>)}
           </nav>
           {character && <TitleCharacter appearance={character} />}
         </div>
@@ -75,8 +82,11 @@ export function TitleScreen({ character, unsaved, onStart, onCustomize }: TitleS
         <button type="button" className={`title-toggle ${music ? '' : 'off'}`} aria-pressed={music} aria-label="Musik" title={music ? 'Matikan musik' : 'Nyalakan musik'} onClick={() => changeSound({ musicOn: !music })}><PixelIcon name="music" /></button>
         <button type="button" className={`title-toggle ${effects ? '' : 'off'}`} aria-pressed={effects} aria-label="Efek suara" title={effects ? 'Matikan efek suara' : 'Nyalakan efek suara'} onClick={() => changeSound({ effectsOn: !effects })}><PixelIcon name="sound" /></button>
       </div>
+      {open !== 'bye' && <AccountPlate onOpen={() => setOpen('account')} />}
       <span className="title-version">v{version}</span>
       {unsaved && <p className="bye-note title-notice" role="status">Browser ini tidak mengizinkan penyimpanan.</p>}
+      {!unsaved && account.note && open !== 'account' && <p className="bye-note title-notice" role="status">{account.note}</p>}
+      {open === 'account' && account.state === 'in' && <AccountPanel onClose={() => { setOpen(null); forgetNote(); }} />}
       {open === 'settings' && <SettingsPanel onClose={() => setOpen(null)} />}
       {open === 'about' && <GuidePanel about onClose={() => setOpen(null)} />}
     </section>

@@ -30,6 +30,8 @@ export interface CharacterCosmetics {
 }
 
 export interface CharacterAppearance {
+  /** What the player calls this character. Empty for characters from before they had names. */
+  name: string;
   gender: Gender;
   direction: Direction;
   height: Height;

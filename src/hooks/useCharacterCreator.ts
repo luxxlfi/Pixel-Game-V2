@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { cosmeticsFor, getCosmetic, hairFor } from '../data/assetCatalog';
 import { HAIR_COLORS, HAIR_HIGHLIGHTS, SKIN_COLORS } from '../data/hairColors';
-import { makeDefaultAppearance, readCharacterSlot, readLastCharacter, writeCharacterSlot, writeLastSlot, type CharacterSlot } from '../storage/characterStorage';
+import { makeDefaultAppearance, readCharacterSlot, readLastCharacter, tidyName, writeCharacterSlot, writeLastSlot, type CharacterSlot } from '../storage/characterStorage';
 import type { CharacterAppearance, CosmeticCategory, Direction, Gender, Height } from '../types/character';
 
 export type Screen = 'title' | 'creator' | 'world' | 'wardrobe';
@@ -31,6 +31,10 @@ export function useCharacterCreator() {
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [screen]);
+
+  const selectName = useCallback((name: string) => {
+    setAppearance((current) => ({ ...current, name }));
+  }, []);
 
   const selectGender = useCallback((gender: Gender) => {
     setAppearance((current) => switchGender(current, gender));
@@ -105,7 +109,7 @@ export function useCharacterCreator() {
       const fresh = makeDefaultAppearance();
       const { outfits, cosmetics, equipped } = switchGender(previous, fresh.gender);
       const { hair, eyes, mouth } = fresh.cosmetics;
-      return { ...fresh, outfits, equipped, cosmetics: { ...cosmetics, hair, eyes, mouth } };
+      return { ...fresh, name: previous.name, outfits, equipped, cosmetics: { ...cosmetics, hair, eyes, mouth } };
     });
     setStatus('Tampilan karakter dikembalikan ke awal.');
   }, []);
@@ -155,11 +159,16 @@ export function useCharacterCreator() {
     return true;
   }, [activeSlot]);
 
-  /** Saves the finished character, which then waits at the start menu. */
+  /** Saves the finished character, which then waits at the start menu. Others will meet it, so it needs a name. */
   const confirm = useCallback(() => {
+    if (!tidyName(appearance.name)) {
+      setStatus('Kasih nama karaktermu dulu, ya.');
+      return false;
+    }
     keep();
     setScreen('title');
-  }, [keep]);
+    return true;
+  }, [appearance.name, keep]);
 
   /** Leaves the creator without saving. Somebody who is still making the first character finds it unfinished the next time. */
   const cancel = useCallback(() => {
@@ -204,6 +213,7 @@ export function useCharacterCreator() {
     setActiveSlot,
     status,
     setStatus,
+    selectName,
     selectGender,
     selectDirection,
     selectHeight,

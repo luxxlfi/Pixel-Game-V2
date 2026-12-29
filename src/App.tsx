@@ -45,6 +45,7 @@ export default function App() {
           appearance={creator.appearance}
           activeSlot={creator.activeSlot}
           status={creator.status}
+          onNameChange={creator.selectName}
           onGenderChange={creator.selectGender}
           onDirectionChange={creator.selectDirection}
           onHeightChange={creator.selectHeight}

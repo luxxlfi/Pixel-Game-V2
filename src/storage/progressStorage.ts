@@ -4,8 +4,9 @@ import { STONE_HOUSE } from '../data/house';
 import { AXES, CAN_SIZE, FARM_TOOLS, FISH, FIRST_ROD, isItem, RODS, stackLimit, type ItemId } from '../data/items';
 import { startOf } from '../data/level';
 import { FINISHED } from '../data/tutorial';
+import { PROGRESS_KEY, store } from './gameSave';
 
-/** What the player owns. Everything that reads or writes it goes through this file, so that it can move to a server later. */
+/** What the player owns. Everything that reads or writes it goes through this file. */
 export interface Progress extends Inventory {
   coins: number;
   /** Experience, which decides the level of the player: see src/data/level.ts. */
@@ -22,7 +23,6 @@ export interface Progress extends Inventory {
   tutorial: number;
 }
 
-export const PROGRESS_KEY = 'pixel-world:progress';
 const SCHEMA_VERSION = 10;
 
 const nothing = (): Progress => ({ coins: 0, xp: 0, level: 1, house: 1, farm: {}, bag: emptySlots('bag'), bar: emptySlots('bar'), chest: emptySlots('chest'), chest2: emptySlots('chest2'), rack: emptySlots('rack'), shed: emptySlots('shed'), hand: null, water: CAN_SIZE, tutorial: 0 });
@@ -118,7 +118,7 @@ export function readProgress(): Progress {
 
 export function writeProgress(progress: Progress): void {
   try {
-    window.localStorage.setItem(PROGRESS_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...progress }));
+    store(PROGRESS_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...progress }));
   } catch {
     // Without storage the game goes on, it only forgets everything when it is closed.
   }

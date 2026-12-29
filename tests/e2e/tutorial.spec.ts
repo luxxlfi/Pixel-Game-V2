@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { button } from './characters';
+import { finish, button } from './characters';
 import { CELL, enterWith, hold, saved, slot, worldReady } from './walking';
 
 /** How many things Blue shows. */
@@ -31,7 +31,7 @@ test.beforeEach(({ page }) => {
 test('Blue comes to a new player, shows the first things, and leaves whoever wants to go on alone', async ({ page }) => {
   await page.goto('/');
   await button(page, 'Mulai Game').click();
-  await button(page, 'Simpan dan lanjut').click();
+  await finish(page);
   await button(page, 'Mulai Game').click();
   await worldReady(page);
   await expect(talk(page)).toContainText('Eh, kamu juga orang luar yang masuk dunia ini, ya?');
