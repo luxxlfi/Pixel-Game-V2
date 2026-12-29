@@ -98,14 +98,9 @@ export function tintHair(source: HTMLImageElement, tones: HairTones, color: stri
   const shadow = base && outline && shadowOf(outline, base);
   const shine = highlight ? parseHex(highlight) : base && mix(base, [255, 244, 226], 0.42);
 
-  for (let index = 0; index < data.length; index += 4) {
-    if (data[index + 3] === 0) continue;
-    const pixel: Rgb = [data[index], data[index + 1], data[index + 2]];
-    if (skin?.every((channel, offset) => channel === pixel[offset])) {
-      data.set(newSkin, index);
-      continue;
-    }
-    if (isAccent(...pixel, tones.hue)) continue;
+  const paint = (pixel: Rgb): Rgb => {
+    if (skin?.every((channel, offset) => channel === pixel[offset])) return newSkin;
+    if (isAccent(...pixel, tones.hue)) return pixel;
     const value = luminance(...pixel);
     let result = pixel;
     if (value <= tones.base) {
@@ -117,7 +112,19 @@ export function tintHair(source: HTMLImageElement, tones: HairTones, color: stri
       const amount = Math.min(1, (value - tones.base) / (tones.lightest - tones.base));
       result = mix(base ?? pixel, shine, amount);
     }
-    data.set(result.map(Math.round), index);
+    return result.map(Math.round) as Rgb;
+  };
+  // Artwork has thousands of pixels but only a few colours.
+  const painted = new Map<number, Rgb>();
+  for (let index = 0; index < data.length; index += 4) {
+    if (data[index + 3] === 0) continue;
+    const color = (data[index] << 16) | (data[index + 1] << 8) | data[index + 2];
+    let result = painted.get(color);
+    if (!result) {
+      result = paint([data[index], data[index + 1], data[index + 2]]);
+      painted.set(color, result);
+    }
+    [data[index], data[index + 1], data[index + 2]] = result;
   }
   context.putImageData(image, 0, 0);
   return canvas;

@@ -115,10 +115,10 @@ export class CharacterPreviewScene extends Phaser.Scene {
     if (this.ready) this.applyAppearance(appearance);
   }
 
-  /** The dressed character as it stands in one direction, as the pictures that a walk is made of. */
-  takeLayers(direction: Direction): CharacterLayers {
-    if (!this.ready || !this.appearance || !this.body) throw new Error('The character is not on stage yet.');
-    this.applyAppearance({ ...this.appearance, direction });
+  /** The dressed character as it stands in one direction, as the pictures that a walk is made of. appearance: somebody else than the one on stage. */
+  takeLayers(direction: Direction, appearance = this.appearance): CharacterLayers {
+    if (!this.ready || !appearance || !this.body) throw new Error('The character is not on stage yet.');
+    this.applyAppearance({ ...appearance, direction });
     const worn = (categories: CosmeticCategory[], layers: Map<CosmeticCategory, Phaser.GameObjects.Image>) => categories.flatMap((category) => layers.get(category) ?? []);
     return {
       behind: this.flatten(worn(PREVIEW_CATEGORIES, this.behindLayers)),
@@ -129,7 +129,10 @@ export class CharacterPreviewScene extends Phaser.Scene {
 
   /** Where the feet are in the preview, and how much the body is stretched. */
   get bodyShape(): BodyShape {
-    const { gender, height } = this.appearance ?? { gender: 'female', height: 'medium' };
+    return this.shapeOf(this.appearance ?? { gender: 'female', height: 'medium' });
+  }
+
+  shapeOf({ gender, height }: Pick<CharacterAppearance, 'gender' | 'height'>): BodyShape {
     return { feetY: FEET_Y, stretch: 1 + BODY_GROWTH[height] / neckHeight(gender) };
   }
 

@@ -227,6 +227,9 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .mini-map-mark.basket { background: #e4f3cf; color: #3f6a24; }
 .mini-map-mark.hammer { background: #ece0f5; color: #5d3a86; }
 .mini-map-mark.paw { background: #dff1fb; color: #2b5f94; }
+/* Other people. Until the world has said where they are, they are not there. */
+.mini-map-mark.person { z-index: 2; width: 10px; height: 10px; border-radius: 50%; background: #7fd4ff; }
+.mini-map-mark.person:not([data-x]) { display: none; }
 .mini-map-player { position: absolute; z-index: 2; top: 50%; left: 50%; width: 12px; height: 12px; border: 2px solid #2c1c14; border-radius: 50%; background: #ffd84a; box-shadow: 0 0 0 2px #fff8e0; translate: -50% -50%; animation: mini-map-player 1.4s infinite; }
 .mini-map figcaption { position: absolute; z-index: 3; bottom: -26px; left: 50%; width: max-content; padding: 0 4px; border: 8px solid transparent; border-image: url("../assets/ui/panels/dark.png") 4 fill; color: var(--cream); font-size: 13px; font-weight: 700; line-height: 1.1; translate: -50%; }
 @keyframes mini-map-player { 50% { box-shadow: 0 0 0 5px #fff8e000; } }
@@ -283,6 +286,40 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .speech-box .name-tag { position: absolute; top: -20px; left: 50%; translate: -50% 0; }
 .speech-box p { margin: 0; text-wrap: balance; }
 @keyframes speech { from { opacity: 0; transform: scale(.6); } }
+.speech.away { visibility: hidden; }
+.chat-bubble { z-index: auto; }
+/* Who somebody is */
+/* Whoever stands at the upper edge has the card over their face, so that the name stays on the screen. */
+.speech.person-card { z-index: 2; top: max(152px, var(--head-y, 50%)); }
+.person-card .speech-box { min-width: 132px; padding: 6px 2px 2px; pointer-events: auto; }
+.person-card p { font-size: 18px; }
+.world .person-card .button { min-height: 40px; margin-top: 4px; padding: 0 8px 2px; font-size: 14px; }
+/* What people in the village say to each other */
+.chat { position: absolute; z-index: 1; bottom: max(14px, env(safe-area-inset-bottom)); left: max(14px, env(safe-area-inset-left)); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 320px; pointer-events: none; }
+.chat.open { z-index: 4; width: 400px; }
+.chat-log { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 100%; max-height: 154px; overflow: hidden; }
+.chat-log p { max-width: 100%; margin: 0; padding: 3px 10px 4px; border-radius: 6px; background: #2a190fcc; color: #fdf3dc; font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.chat-log b { color: #8fd8ff; }
+.chat-log .own b { color: #ffd98a; }
+.chat-log .note { color: #ffd98a; font-style: italic; }
+/* Closed, a line can be read for a while and then goes. */
+.chat:not(.open) .chat-log { justify-content: flex-end; }
+.chat:not(.open) .chat-log p { animation: chat-line 12s forwards; }
+.chat:not(.open) .chat-log p:nth-last-child(n+5) { display: none; }
+@keyframes chat-line { 90% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+.chat.open .chat-log { max-height: 220px; overflow-y: auto; pointer-events: auto; touch-action: pan-y; user-select: text; -webkit-user-select: text; }
+.chat-log .chat-crowd { background: none; padding: 0 2px; color: #fff; font-size: 14px; font-weight: 700; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+.chat-button { position: relative; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 6px 2px 4px; border: 8px solid transparent; border-image: url("../assets/ui/panels/dark.png") 4 fill; background: linear-gradient(#3a2417, #3a2417) center / calc(100% + 4px) calc(100% + 4px) no-repeat; color: var(--cream); font-size: 16px; font-weight: 700; image-rendering: pixelated; pointer-events: auto; }
+.chat-button:hover { filter: brightness(1.15); }
+.chat-button .pixel-icon { font-size: 22px; }
+.chat-button i { min-width: 22px; padding: 1px 6px; border-radius: 11px; background: #7fd4ff; color: #14303f; font-size: 14px; font-style: normal; line-height: 1.4; text-align: center; }
+.chat-form { display: flex; align-items: center; gap: 8px; width: 100%; padding: 2px; border: 8px solid transparent; border-image: url("../assets/ui/panels/dark.png") 4 fill; background: linear-gradient(#3a2417, #3a2417) center / calc(100% + 4px) calc(100% + 4px) no-repeat; image-rendering: pixelated; pointer-events: auto; }
+.chat-form input { flex: 1; min-width: 0; height: 42px; padding: 0 10px; border: 2px solid var(--bark); border-radius: 6px; background: #fff8e8; color: var(--ink); font: 700 16px "Trebuchet MS", sans-serif; user-select: text; -webkit-user-select: text; }
+.chat-form p { flex: 1; margin: 0; padding-left: 4px; color: var(--cream); font-size: 15px; font-weight: 700; line-height: 1.25; }
+.world .chat-form .button { flex: none; min-height: 42px; padding: 0 10px 2px; font-size: 15px; }
+/* Where the bar needs the room beside it */
+@media (max-width: 1180px) and (pointer: fine) { .chat.open { bottom: 98px; } }
+@media (max-width: 880px) and (pointer: fine) { .chat { bottom: 98px; } }
 .talk { position: absolute; z-index: 6; inset: 0; cursor: pointer; }
 .talk-box { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; display: flex; align-items: flex-end; gap: 16px; width: min(720px, 100% - 28px); padding: 0 6px; border: 10px solid transparent; border-image: url("../assets/ui/panels/box.png") 5 fill; color: var(--ink); image-rendering: pixelated; translate: -50% 0; animation: talk .25s ease-out; }
 @keyframes talk { from { opacity: 0; transform: translateY(24px); } }
@@ -523,6 +560,15 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .world-note { top: 90px; bottom: auto; }
   .world-note .with-keys { display: none; }
   .world-note .with-touch { display: inline; }
+  /* The pad for walking is where the chat is on a computer. A keyboard covers the lower half: what is written stands at the top. */
+  .chat { top: calc(max(14px, env(safe-area-inset-top)) + 68px); bottom: auto; width: 230px; }
+  .chat-log { max-height: 104px; }
+  .chat-log p { padding: 2px 8px 3px; font-size: 13px; }
+  .chat-button { position: fixed; top: calc(max(14px, env(safe-area-inset-top)) + 72px); right: calc(max(14px, env(safe-area-inset-right)) + 186px); width: 60px; height: 52px; padding: 0; justify-content: center; }
+  .chat-button span { display: none; }
+  .chat-button i { position: absolute; top: -14px; right: -12px; }
+  .chat.open { z-index: 5; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); left: max(8px, env(safe-area-inset-left)); flex-direction: column-reverse; width: auto; }
+  .chat.open .chat-log { max-height: 96px; }
 }
 
 /* Laptop screens: tighten the page, and keep the character in view if it still has to scroll. */

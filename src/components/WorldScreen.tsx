@@ -16,12 +16,14 @@ import { STONE_HOUSE } from '../data/house';
 import type { MapName, WorldAction, WorldMap } from '../data/world';
 import { canCarryAnyFish, canCarryWood, canHarvest, woodFor, heldItem, heldRod, type ProgressActions } from '../hooks/useProgress';
 import { useSorting } from '../hooks/useSorting';
+import { useVillage } from '../hooks/useVillage';
 import type { EffectName } from '../audio/effects';
 import { playSound } from '../audio/sound';
 import type { Progress } from '../storage/progressStorage';
 import { loadZoom, saveZoom, ZOOMS } from '../storage/zoomStorage';
 import type { CharacterAppearance } from '../types/character';
 import { BagPanel } from './BagPanel';
+import { Chat } from './Chat';
 import { ChestPanel } from './ChestPanel';
 import { FishingGame } from './FishingGame';
 import { GoalNote } from './GoalNote';
@@ -33,7 +35,8 @@ import { LandPanel } from './LandPanel';
 import { LevelPanel } from './LevelPanel';
 import { LevelPlate } from './LevelPlate';
 import { LevelUp } from './LevelUp';
-import { MiniMap, moveMiniMap } from './MiniMap';
+import { MiniMap, moveMiniMap, placePeople } from './MiniMap';
+import { ChatBubble, PersonCard } from './People';
 import { PixelIcon } from './PixelIcon';
 import { RackPanel } from './RackPanel';
 import { SettingsPanel } from './SettingsPanel';
@@ -151,6 +154,12 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
   /** Something with slots is open, and things can be moved, also in the bar. */
   const sortingOpen = panel === 'bag' || store !== null;
   const sorting = useSorting(progress, actions, store);
+  const isInVillage = ready && miniature?.name === 'village';
+  const { village, ...life } = useVillage(isInVillage, appearance, playerLevel, sceneRef);
+  const [chatting, setChatting] = useState(false);
+  /** The person whose name the player wants to know. */
+  const [person, setPerson] = useState<string | null>(null);
+  const neighbour = life.people.find(({ id }) => id === person);
 
   const noCast = useRef((_reason: 'no-rod' | 'far' | 'full' | 'far-cell') => {});
   noCast.current = (reason) => {
@@ -349,6 +358,8 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
   const escape = () => {
     if (talk) endTalk();
     else if (panel) closePanel();
+    else if (chatting) setChatting(false);
+    else if (neighbour) setPerson(null);
     else openPanel('menu');
   };
   const openLand = () => {
@@ -415,8 +426,20 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
     wheel.current = { turned: Math.abs(sum) < NOTCH ? sum : 0, at: timeStamp };
     if (Math.abs(sum) >= NOTCH) zoomBy(sum < 0 ? 1 : -1);
   };
-  const keys = useRef({ act, remove, pressNumber, openBag, closePanel, escape, zoomBy, covered, panel });
-  keys.current = { act, remove, pressNumber, openBag, closePanel, escape, zoomBy, covered, panel };
+  const canChat = life.connection !== 'off' && !covered;
+  const isChatting = chatting && canChat;
+  const openChat = () => {
+    if (!canChat) return;
+    window.dispatchEvent(new Event('world-covered'));
+    setPerson(null);
+    setChatting(true);
+  };
+  // Whatever covers the world, and the way home, end the talk.
+  useEffect(() => { if (!canChat) setChatting(false); }, [canChat]);
+  const keys = useRef({ act, remove, pressNumber, openBag, closePanel, escape, zoomBy, openChat, covered, panel });
+  keys.current = { act, remove, pressNumber, openBag, closePanel, escape, zoomBy, openChat, covered, panel };
+  const heads = [...life.bubbles.map(({ id }) => id), ...(neighbour ? [neighbour.id] : [])].join();
+  useEffect(() => sceneRef.current?.watchHeads(heads ? heads.split(',') : []), [heads]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -453,6 +476,19 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
       onHead: (...head) => {
         headRef.current = head;
         moveBubble(bubbleRef.current, ...head);
+      },
+      onStep: (step) => village.current?.step(step),
+      onPerson: setPerson,
+      onHeadOf: (id, x, y) => {
+        for (const element of host.parentElement?.querySelectorAll<HTMLElement>(`[data-head="${id}"]`) ?? []) {
+          element.classList.toggle('away', x < 0 || x > 1 || y < 0 || y > 1.1);
+          moveBubble(element, x, y, false);
+        }
+      },
+      onPlaces: (places) => {
+        if (!places.length) return;
+        placePeople(miniMapRef.current, places);
+        moveMiniMap(miniMapRef.current, placeRef.current);
       },
       onReady: () => setReady(true),
       onFit: setLeastZoom,
@@ -512,13 +548,18 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
     };
     const press = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
-      const { act, remove, pressNumber, openBag, closePanel, escape, zoomBy, covered, panel } = keys.current;
+      const { act, remove, pressNumber, openBag, closePanel, escape, zoomBy, openChat, covered, panel } = keys.current;
       if (event.code === 'Escape' && !event.repeat) escape();
       else if (event.code === 'KeyI' && panel && !event.repeat) closePanel();
       else if (event.code === 'KeyI' && !covered && !event.repeat) openBag();
       const number = /^(?:Digit|Numpad)([1-5])$/.exec(event.code);
       if (number && !event.repeat) pressNumber(Number(number[1]) - 1);
       if (covered) return;
+      // A button that was reached with the keyboard keeps its Enter.
+      if (event.key === 'Enter' && !event.repeat && !(event.target as Element).matches('button:focus-visible')) {
+        event.preventDefault();
+        openChat();
+      }
       if (event.code === 'KeyE' && !event.repeat) act();
       if (event.code === 'KeyQ' && !event.repeat) remove();
       if (event.key === '+' || event.key === '=') zoomBy(1);
@@ -562,6 +603,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
   const tapWorld = (event: PointerEvent<HTMLDivElement>) => {
     const canvas = event.currentTarget.querySelector('canvas');
     if (!canvas || event.button !== 0) return;
+    setChatting(false);
     const box = canvas.getBoundingClientRect();
     sceneRef.current?.tap(((event.clientX - box.left) / box.width) * canvas.width, ((event.clientY - box.top) / box.height) * canvas.height);
   };
@@ -575,14 +617,17 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
 
   return (
     <CanWater value={water}>
-      <section className="world" aria-label="Dunia">
+      {/* A button that was pressed with the mouse must not hear the next Enter, which belongs to the chat. */}
+      <section className="world" aria-label="Dunia" onMouseDown={(event) => { if ((event.target as Element).closest('button')) event.preventDefault(); }}>
         <div className="world-host" ref={hostRef} data-ready={ready} data-zoom={ZOOMS[zoom]} onPointerDown={tapWorld} onWheel={turnWheel} />
+        {/* Below everything else: what they cover is in the list of the chat, too. */}
+        {!covered && life.bubbles.map((bubble) => bubble.id !== neighbour?.id && <ChatBubble {...bubble} key={bubble.key} />)}
         <button type="button" className="menu-button" aria-label="Menu" title="Menu (Esc)" aria-expanded={panel === 'menu'} aria-controls="world-menu" onClick={() => openPanel('menu')}><PixelIcon name="menu" /></button>
         {ready && <LevelPlate xp={xp} onOpen={() => openPanel('level')} />}
         {ready && (
           <div className="world-corner">
             <div className="world-map">
-              {miniature && <MiniMap {...miniature} goal={goal && goal.at} ref={miniMapRef} />}
+              {miniature && <MiniMap {...miniature} goal={goal && goal.at} people={life.people.map(({ id }) => id)} ref={miniMapRef} />}
               <button type="button" className="zoom-button out" aria-label="Zoom out" title="Zoom out (-)" disabled={!canZoomOut} onClick={() => zoomBy(-1)}><PixelIcon name="minus" /></button>
               <button type="button" className="zoom-button in" aria-label="Zoom in" title="Zoom in (+)" disabled={zoom === ZOOMS.length - 1} onClick={() => zoomBy(1)}><PixelIcon name="plus" /></button>
             </div>
@@ -594,6 +639,8 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
         )}
         {ready && <HotBar slots={bar} hand={hand} sorting={sortingOpen ? sorting : null} hint={hint} onUse={use} />}
         {speech && <SpeechBubble key={speech.who} {...speech} ref={bubbleRef} />}
+        {neighbour && !covered && <PersonCard {...neighbour} key={neighbour.id} isMuted={life.muted.includes(neighbour.who)} onMute={life.mute} />}
+        {canChat && <Chat life={life} open={isChatting} onOpen={openChat} onClose={() => setChatting(false)} />}
 
         {ready && !covered && (offer || removal) && (
           <div className="world-actions">

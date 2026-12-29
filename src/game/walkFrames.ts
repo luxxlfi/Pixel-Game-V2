@@ -98,6 +98,18 @@ export function drawPose(layers: CharacterLayers, direction: Direction, step: nu
   return bendBody(layers, direction, poseFor(direction, step, breath), shape);
 }
 
+/** The first row of a picture with something in it. */
+export function topOf({ data, width, height }: Pick<Picture, 'width' | 'height'> & { data: Uint8ClampedArray }): number {
+  for (let index = 3; index < data.length; index += 4) if (data[index] > 127) return Math.floor(index / 4 / width);
+  return height;
+}
+
+/** The pictures of somebody from one side: standing, breathing out, and the steps of the walk. */
+export const WALK_COLUMNS = 2 + WALK_FRAMES;
+
+/** One of these pictures, in the size of the world. */
+export const drawColumn = (layers: CharacterLayers, direction: Direction, column: number, shape: BodyShape): Picture => shrink(drawPose(layers, direction, column < 2 ? null : column - 2, shape, column === 1 ? 3 : 0));
+
 /** Bends the pictures of the standing character into a pose. */
 export function bendBody(layers: CharacterLayers, direction: Direction, { bob, lean, legs, arms }: Pose, { feetY, stretch }: BodyShape): Picture {
   const { width, height } = layers.body;

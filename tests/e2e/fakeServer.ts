@@ -14,6 +14,11 @@ export class FakeServer {
   online = true;
   answers = true;
   private readonly codes = new Map<string, typeof this.user>();
+  /** The logins that are valid, and whose they are. */
+  private readonly tokens = new Map<string, string>();
+
+  /** sign: makes a login for an account. The server of the world only accepts real ones. */
+  constructor(private readonly sign: (account: string) => string | Promise<string> = (account) => `token.${account}.x`) {}
 
   get row(): Row | undefined { return this.rows.get(this.user.id); }
 
@@ -43,7 +48,9 @@ export class FakeServer {
       const user = this.codes.get(code ?? '');
       if (!user) return this.answer(route, 400, { code: 400, error_code: 'flow_state_not_found', msg: 'invalid flow state' });
       this.codes.delete(code!);
-      return this.answer(route, 200, { access_token: `token.${user.id}.x`, token_type: 'bearer', expires_in: 3600, refresh_token: 'refresh', user: { id: user.id, aud: 'authenticated', email: 'tes@example.com', app_metadata: {}, user_metadata: { full_name: user.name }, created_at: '2026-01-01T00:00:00Z' } });
+      const token = await this.sign(user.id);
+      this.tokens.set(token, user.id);
+      return this.answer(route, 200, { access_token: token, token_type: 'bearer', expires_in: 3600, refresh_token: 'refresh', user: { id: user.id, aud: 'authenticated', email: 'tes@example.com', app_metadata: {}, user_metadata: { full_name: user.name }, created_at: '2026-01-01T00:00:00Z' } });
     }
     return this.answer(route, 204);
   }
@@ -52,7 +59,7 @@ export class FakeServer {
     if (!this.online) return route.abort('internetdisconnected');
     const request = route.request();
     if (request.method() === 'OPTIONS') return this.answer(route, 204);
-    const me = /token\.([\w-]+)\.x/.exec(request.headers().authorization ?? '')?.[1];
+    const me = this.tokens.get((request.headers().authorization ?? '').replace('Bearer ', ''));
     if (!me) return this.answer(route, 401, { code: '42501', message: 'permission denied for table saves' });
     const url = new URL(request.url());
     const wanted = (name: string) => url.searchParams.get(name)?.replace('eq.', '');

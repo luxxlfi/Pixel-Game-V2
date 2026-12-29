@@ -240,6 +240,19 @@ export function startAccount(): void {
   })();
 }
 
+/** Proves to the server of the world who is playing. null: without a login, or if it cannot be renewed right now. */
+export async function takeToken(): Promise<string | null> {
+  if (!link && account.state !== 'opening') return null;
+  try {
+    // The login may still be on its way.
+    await running;
+    const { data } = await (await connect()).auth.getSession();
+    return data.session?.access_token ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Goes to Google, which leads back to this page. */
 export async function logIn(): Promise<void> {
   show({ state: 'opening', note: null });

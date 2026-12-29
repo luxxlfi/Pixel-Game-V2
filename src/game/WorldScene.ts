@@ -6,15 +6,18 @@ import type { SwingKind } from '../data/swings';
 import { FINISHED, goalOn } from '../data/tutorial';
 import { mapOf, ONLY_ON, spriteGroups, worldPictureUrl, type LandArea, type MapName, type WorldAction, type WorldMap, type WorldSprite } from '../data/world';
 import type { CharacterAppearance, Direction } from '../types/character';
+import type { Step } from '../../server/src/protocol';
 import { CharacterPreviewScene } from './CharacterPreviewScene';
-import { drawPose, handAt, shrink, WALK_FRAMES, type CharacterLayers } from './walkFrames';
+import { drawColumn, handAt, topOf, WALK_COLUMNS, WALK_FRAMES, type CharacterLayers } from './walkFrames';
 import { Animal, type Surroundings } from './Animal';
 import { AtWork } from './AtWork';
+import { Crowd } from './Crowd';
 import { FarmField, type FieldDeed } from './FarmField';
 import { Fishing, type FishingStage } from './Fishing';
 import { Guide } from './Guide';
 import { House } from './House';
 import { drawMiniature } from './miniature';
+import { Outfits } from './Outfits';
 import { Paths, type Spot } from './path';
 import { PoseBook } from './PoseBook';
 import { Villager } from './Villager';
@@ -79,7 +82,18 @@ interface WorldSceneOptions {
   onSpeaker: (speaker: Speaker | null, leads: boolean) => void;
   /** Called all the time while somebody is close, with where their head is on the screen, from 0 to 1, and whether the player is above it. */
   onHead: (x: number, y: number, inTheWay: boolean) => void;
+  /** Called every frame with where the player is and how fast it walks, for the other people. */
+  onStep: (step: Step) => void;
+  /** Called when the player touches somebody, or with null next to everybody. */
+  onPerson: (id: string | null) => void;
+  /** Called every frame with where the heads are that watchHeads asked for, like onHead. Without a spot, somebody is not to be seen. */
+  onHeadOf: (id: string, x: number, y: number) => void;
+  /** Called a few times every second with where the other people are. */
+  onPlaces: (places: [id: string, x: number, y: number][]) => void;
 }
+
+/** The player, among the names of the other people. */
+export const SELF = 'me';
 
 /** The things of the player, as far as they matter in the world. */
 export interface Gear {
@@ -107,7 +121,7 @@ const GROUND_PIECES = 9;
 const SPEED = 172;
 const ANIMAL_FOOT = { halfWidth: 8, depth: 6 };
 /** Pictures of the player per direction: standing, breathing out, and the steps of the walk. */
-const HERO_FRAMES = 2 + WALK_FRAMES;
+const HERO_FRAMES = WALK_COLUMNS;
 const [HERO_WIDTH, HERO_HEIGHT, HERO_FEET] = [125, 146, 143];
 /** A thing that is higher than this turns see-through while the player is behind it. */
 const TALL = 130;
@@ -137,6 +151,8 @@ const FILL: WorldAction = { kind: 'fill', box: [0, 0, 0, 0], label: 'Isi air' };
 const AHEAD: Record<Direction, [number, number]> = { front: [0, 1], right: [1, 0], back: [0, -1], left: [-1, 0] };
 /** Milliseconds and strength with which the picture shakes: when the axe hits, and when the tree is down. */
 const [HIT_SHAKE, FALL_SHAKE] = [[90, 0.0011], [180, 0.0018]] as const;
+/** Seconds between two looks at where the others are on the small map. */
+const LOOKS = 0.2;
 const HOUSES = ['cabin', 'smithy', 'shop', 'barn', 'silo', 'windmill', 'stall-green', 'stall-red'];
 
 /** The pictures that the player needs to work with this. */
@@ -186,6 +202,11 @@ export class WorldScene extends Phaser.Scene {
   private fishing: Fishing | null = null;
   private atWork: AtWork | null = null;
   private poses: PoseBook | null = null;
+  /** The other people on this map, once the player can be seen. */
+  crowd: Crowd | null = null;
+  private outfits: Outfits | null = null;
+  private heads: string[] = [];
+  private untilLook = 0;
   private axeInBlock: Phaser.GameObjects.Sprite | null = null;
   private gear: Gear = { holding: null, onRack: [], axeAtHome: false, inShed: [], water: 0, full: false, farm: {}, hasRoom: () => true };
   private houses: House[] = [];
@@ -201,6 +222,8 @@ export class WorldScene extends Phaser.Scene {
   private leads = false;
   private action: WorldAction | FarmAction | null = null;
   private stretch = 1;
+  /** World pixels from the player's feet to the top of the head. */
+  private tall = 118;
   /** The pixels of the screen, and how large the player wants to see the world: 1 is the usual size. */
   private view = { width: 1, height: 1, zoom: 1 };
 
@@ -234,6 +257,8 @@ export class WorldScene extends Phaser.Scene {
     this.hero = null;
     this.fishing = null;
     this.atWork = null;
+    this.crowd?.clear();
+    this.crowd = null;
     this.cutFrames();
     for (let piece = 0; piece < GROUND_PIECES; piece += 1) {
       this.add.image((piece % 3) * (worldMap.width / 3), Math.floor(piece / 3) * (worldMap.height / 3), this.groundPiece(piece)).setOrigin(0).setDepth(-2);
@@ -281,7 +306,8 @@ export class WorldScene extends Phaser.Scene {
     stage.setAppearance(this.options.appearance);
     stage.events.once(Phaser.Scenes.Events.CREATE, () => {
       this.addPlayer(stage);
-      this.scene.stop(stage);
+      // It dresses the other people, too.
+      this.scene.sleep(stage);
       this.options.onReady();
     });
     this.scene.launch(stage);
@@ -505,14 +531,11 @@ export class WorldScene extends Phaser.Scene {
     if (this.wolf) people.push(['wolf', this.wolf.image]);
     if (this.guide?.isHere) people.push(['blue', this.guide.blue.image]);
     const room = this.roomAt(this.spot.x, this.spot.y);
-    const { main } = this.cameras;
-    const [wide, high] = [main.width / main.zoom, main.height / main.zoom];
     const heard = people
       .filter(([, { x, y }]) => this.roomAt(x, y) === room)
       .map(([name, image]) => {
         const head = image.y - image.displayOriginY - 6;
-        const onScreen: [number, number] = [(image.x - (main.scrollX + (main.width - wide) / 2)) / wide, (head - (main.scrollY + (main.height - high) / 2)) / high];
-        return { name, x: image.x, head, onScreen, leads: name === 'blue' && this.guide!.isLeading, far: Math.hypot(image.x - this.spot.x, image.y - this.spot.y) };
+        return { name, x: image.x, head, onScreen: this.onScreen(image.x, head), leads: name === 'blue' && this.guide!.isLeading, far: Math.hypot(image.x - this.spot.x, image.y - this.spot.y) };
       })
       .filter(({ name, far, leads, onScreen: [x, y] }) => (leads ? far < CALLS && x > 0.08 && x < 0.92 && y > 0.14 && y < 0.95 : far < (name === this.speaker ? QUIET : HEARD)))
       // Whoever is speaking goes on, so that two of them do not take turns. Blue leaves the word to everybody else while he leads.
@@ -525,6 +548,33 @@ export class WorldScene extends Phaser.Scene {
     if (speaker) this.options.onHead(...heard.onScreen, Math.abs(this.spot.x - heard.x) < 160 && this.spot.y < heard.head + 30 && this.spot.y > heard.head - BUBBLE);
   }
 
+  /** Where a spot of the map is on the screen, from 0 to 1. */
+  private onScreen(x: number, y: number): [number, number] {
+    const { main } = this.cameras;
+    const [wide, high] = [main.width / main.zoom, main.height / main.zoom];
+    return [(x - (main.scrollX + (main.width - wide) / 2)) / wide, (y - (main.scrollY + (main.height - high) / 2)) / high];
+  }
+
+  /** Above whose heads something is shown from now on. */
+  watchHeads(ids: string[]): void {
+    this.heads = ids;
+  }
+
+  private moveCrowd(seconds: number): void {
+    if (!this.crowd || !this.hero) return;
+    this.outfits?.update();
+    this.crowd.update(seconds);
+    for (const id of this.heads) {
+      const head = id === SELF ? { x: this.hero.x, y: this.hero.y - this.tall - 6 } : this.crowd.headOf(id);
+      const [x, y] = head ? this.onScreen(head.x, head.y) : [-9, -9];
+      this.options.onHeadOf(id, x, y);
+    }
+    this.untilLook -= seconds;
+    if (this.untilLook > 0) return;
+    this.untilLook = LOOKS;
+    this.options.onPlaces(this.crowd.places);
+  }
+
   /** The wolf has eaten. */
   thankPlayer(): void {
     this.wolf?.thank();
@@ -532,8 +582,11 @@ export class WorldScene extends Phaser.Scene {
 
   /** Tells what the player hits by touching the picture at a spot of the canvas. */
   tap(canvasX: number, canvasY: number): void {
-    if (!this.hero || !this.fishing || this.travelling || this.busy || this.fishing.isWaiting) return;
+    if (!this.hero || !this.fishing || this.travelling) return;
     const { x, y } = this.cameras.main.getWorldPoint(canvasX, canvasY);
+    const person = this.crowd?.at(x, y) ?? null;
+    this.options.onPerson(person);
+    if (person || this.busy || this.fishing.isWaiting) return;
     const [garden, cell] = this.findBed((one) => one.bedAt(x, y));
     if (garden && cell) {
       if (garden.isNear(cell, this.spot)) this.options.onField(cell);
@@ -625,6 +678,7 @@ export class WorldScene extends Phaser.Scene {
     this.moveAir(seconds);
     this.moveFish(seconds);
     this.lookAtPlayer();
+    this.moveCrowd(seconds);
     this.listen();
     this.fadeAndCull(seconds);
   }
@@ -749,7 +803,7 @@ export class WorldScene extends Phaser.Scene {
     DIRECTIONS.forEach((direction, row) => {
       const layers = worn[direction];
       for (let column = 0; column < HERO_FRAMES; column += 1) {
-        const { width, height, data } = shrink(drawPose(layers, direction, column < 2 ? null : column - 2, stage.bodyShape, column === 1 ? 3 : 0));
+        const { width, height, data } = drawColumn(layers, direction, column, stage.bodyShape);
         sheet.context.putImageData(new ImageData(data, width, height), column * HERO_WIDTH, row * HERO_HEIGHT);
         sheet.add(`${direction}-${column}`, 0, column * HERO_WIDTH, row * HERO_HEIGHT, HERO_WIDTH, HERO_HEIGHT);
       }
@@ -758,10 +812,16 @@ export class WorldScene extends Phaser.Scene {
       this.anims.create({ key: `walk-${direction}`, frames: frames(Array.from({ length: WALK_FRAMES }, (_, step) => step + 2)), frameRate: 16, repeat: -1 });
     });
     sheet.refresh();
+    this.tall = HERO_FEET - topOf(sheet.context.getImageData(0, 0, HERO_WIDTH, HERO_HEIGHT));
     this.stretch = stage.bodyShape.stretch;
     const poses = new PoseBook(this.textures, worn, stage.bodyShape, [HERO_WIDTH, HERO_HEIGHT]);
     this.poses = poses;
-    this.game.events.once(Phaser.Core.Events.DESTROY, () => poses.close());
+    const outfits = new Outfits(this.textures, stage, [HERO_WIDTH, HERO_HEIGHT, HERO_FEET]);
+    this.outfits = outfits;
+    this.game.events.once(Phaser.Core.Events.DESTROY, () => {
+      poses.close();
+      outfits.close();
+    });
     poses.ask(kindsFor(this.gear.holding));
     this.placePlayer();
   }
@@ -769,7 +829,8 @@ export class WorldScene extends Phaser.Scene {
   private placePlayer(): void {
     this.heroShadow = this.addShadow(24, 8);
     this.hero = this.add.sprite(this.spot.x, this.spot.y, 'player', `${this.spot.facing}-0`).setDisplayOrigin(Math.floor(HERO_WIDTH / 2), HERO_FEET);
-    if (!this.poses) throw new Error('The player is not drawn yet.');
+    if (!this.poses || !this.outfits) throw new Error('The player is not drawn yet.');
+    this.crowd = new Crowd(this, this.outfits, [HERO_WIDTH, HERO_FEET]);
     this.atWork = new AtWork(this, this.poses, this.options.onSwing);
     this.fishing = new Fishing(this, this.atWork, { isWater: (x, y) => isWater(this.map, x, y), onStage: this.options.onFishing });
     this.fishing.setItem(this.gear.holding);
@@ -798,6 +859,8 @@ export class WorldScene extends Phaser.Scene {
     this.heroShadow?.setPosition(x + 4, y - 2).setDepth(spot.y - 0.1);
     if (walking || this.walking || seconds === 0 || spot.facing !== before.facing) this.options.onMove(spot, walking);
     this.walking = walking;
+    const speed = (way: number) => (walking && seconds ? Math.round(way / seconds) : 0);
+    this.options.onStep({ x: Math.round(spot.x), y: Math.round(spot.y), vx: speed(spot.x - before.x), vy: speed(spot.y - before.y), facing: spot.facing });
     this.lookAround();
   }
 

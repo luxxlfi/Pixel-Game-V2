@@ -9,6 +9,8 @@ interface MiniMapProps {
   picture: string;
   /** Where the tutorial leads to. */
   goal: [number, number] | null;
+  /** The other people, whose places come with placePeople. */
+  people: string[];
   ref: Ref<HTMLElement>;
 }
 
@@ -33,8 +35,13 @@ export function moveMiniMap(element: HTMLElement | null, { x, y }: { x: number; 
   }
 }
 
+/** Says where the other people are. The next step of the player shows it. */
+export function placePeople(element: HTMLElement | null, places: [id: string, x: number, y: number][]) {
+  for (const [id, x, y] of places) Object.assign(element?.querySelector<HTMLElement>(`[data-person="${id}"]`)?.dataset ?? {}, { x, y });
+}
+
 /** The round map in the corner of the screen. */
-export function MiniMap({ name, map, picture, goal, ref }: MiniMapProps) {
+export function MiniMap({ name, map, picture, goal, people, ref }: MiniMapProps) {
   const { width, height, houses: [home], exits, things } = map;
   const wolf = things.find(([name]) => name === 'wolf');
   const seller = things.find(([name]) => name === 'seller-front');
@@ -53,6 +60,7 @@ export function MiniMap({ name, map, picture, goal, ref }: MiniMapProps) {
     <figure className="mini-map" aria-label={`Peta kecil: ${NAMES[name]}`} ref={ref}>
       <div className="mini-map-view"><img src={picture} alt="" style={size} /></div>
       {marks.map(([icon, x, y]) => <span key={icon} className={`mini-map-mark ${icon}`} data-x={x} data-y={y}><PixelIcon name={icon} /></span>)}
+      {people.map((id) => <i key={id} className="mini-map-mark person" data-person={id} />)}
       <i className="mini-map-player" />
       <figcaption>{NAMES[name]}</figcaption>
     </figure>
