@@ -142,18 +142,6 @@ test('whoever changes their mind at Google goes on without a login', async ({ br
   expect(new URL(page.url()).search).toBe('');
 });
 
-test('on a phone the whole page goes to Google, and the game in the frame is logged in afterwards', async ({ browser }) => {
-  const server = new FakeServer();
-  const page = await device(browser, server, { viewport: { width: 375, height: 640 }, hasTouch: true, isMobile: true });
-  const game = page.frameLocator('iframe[title="Sanverse"]');
-  await game.locator('.account-plate').evaluate((button: HTMLElement) => button.click());
-  await page.getByRole('link', { name: 'Pilih akun' }).click();
-  await expect(game.locator('.account-plate')).toHaveText('Budi Tes');
-  expect(new URL(page.url()).search).toBe('');
-  await page.reload();
-  await expect(game.locator('.account-plate')).toHaveText('Budi Tes');
-});
-
 test('a character needs a name', async ({ page }) => {
   await page.goto('/');
   await button(page, 'Mulai Game').click();

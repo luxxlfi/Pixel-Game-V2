@@ -10,8 +10,9 @@ function Game() {
   return <App key={useAccount().loads} />;
 }
 
-export function startGame(root: HTMLElement) {
-  startSound();
-  startAccount();
-  createRoot(root).render(<Game />);
-}
+const root = document.getElementById('root');
+if (!root) throw new Error('Root element was not found.');
+
+startSound();
+startAccount();
+createRoot(root).render(<Game />);

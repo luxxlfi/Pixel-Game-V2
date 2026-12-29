@@ -5,11 +5,8 @@ import { button, finish, reopenGame } from './characters';
 
 /** World pixels in a square of the maps. */
 export const CELL = 48;
-/**
- * The game as a phone shows it, on its side. The large screen keeps the frame around it away, which has its own tests in phone.spec.ts:
- * without it, a place in the game is the same place on the page.
- */
-export const PHONE = { viewport: { width: 844, height: 390 }, screen: { width: 1024, height: 768 }, hasTouch: true, isMobile: true };
+/** A phone on its side, as the game advises. */
+export const PHONE = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true };
 /** Drawing the village takes longer on a busy computer. */
 export const LOADING = { timeout: 45_000 };
 /** The player walks on between two looks, so they have to be close together. */

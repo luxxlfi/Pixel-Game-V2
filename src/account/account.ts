@@ -256,15 +256,13 @@ export async function takeToken(): Promise<string | null> {
 /** Goes to Google, which leads back to this page. */
 export async function logIn(): Promise<void> {
   show({ state: 'opening', note: null });
-  // On a phone the game sits in a frame, and Google does not let anybody log in there.
-  const page = window.frameElement ? window.parent : window;
   try {
     const { data, error } = await (await connect()).auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: page.location.origin + page.location.pathname, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } },
+      options: { redirectTo: window.location.origin + window.location.pathname, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } },
     });
     if (error) throw error;
-    page.location.assign(data.url);
+    window.location.assign(data.url);
   } catch (error) {
     console.warn('The login cannot start.', error);
     show({ state: 'out', note: NOTES.offline });

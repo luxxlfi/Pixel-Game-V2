@@ -31,6 +31,7 @@ const icons = {
   plus: ['..........', '....XX....', '....XX....', '....XX....', '.XXXXXXXX.', '.XXXXXXXX.', '....XX....', '....XX....', '....XX....', '..........'],
   minus: ['..........', '..........', '..........', '..........', '.XXXXXXXX.', '.XXXXXXXX.', '..........', '..........', '..........', '..........'],
   talk: ['.XXXXXXXX.', 'XXXXXXXXXX', 'X..XX..XXX', 'XXXXXXXXXX', 'XXXXXXXXXX', '.XXXXXXXX.', '..XXX.....', '..XX......', '..X.......', '..........'],
+  phone: ['.XXXXXXXX.', '.XX....XX.', '.XX....XX.', '.XX....XX.', '.XX....XX.', '.XX....XX.', '.XX....XX.', '.XXXXXXXX.', '.XXX..XXX.', '.XXXXXXXX.'],
   full: ['XXXX..XXXX', 'XX......XX', 'X........X', 'X........X', '..........', '..........', 'X........X', 'X........X', 'XX......XX', 'XXXX..XXXX'],
 } as const;
 

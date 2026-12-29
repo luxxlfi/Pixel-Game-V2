@@ -324,8 +324,11 @@ test.describe('on a phone', () => {
     await button(page, 'Pegang Penyiram').tap();
     await tap(5, 3);
     await expect.poll(async () => (await cell(page, '1:5,3')).wet).not.toBeNull();
-    await tap(5, 3);
-    await expect(page.getByText(/Jagung lagi tumbuh, tunggu 3 menit lagi/)).toBeVisible();
+    // Nothing else can be done while the player is still watering.
+    await expect(async () => {
+      await tap(5, 3);
+      await expect(page.getByText(/Jagung lagi tumbuh, tunggu 3 menit lagi/)).toBeVisible({ timeout: 700 });
+    }).toPass({ timeout: 12_000 });
   });
 });
 

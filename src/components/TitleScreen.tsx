@@ -83,6 +83,7 @@ export function TitleScreen({ character, unsaved, onStart, onCustomize }: TitleS
         <button type="button" className={`title-toggle ${effects ? '' : 'off'}`} aria-pressed={effects} aria-label="Efek suara" title={effects ? 'Matikan efek suara' : 'Nyalakan efek suara'} onClick={() => changeSound({ effectsOn: !effects })}><PixelIcon name="sound" /></button>
       </div>
       {open !== 'bye' && <AccountPlate onOpen={() => setOpen('account')} />}
+      <p className="turn-tip"><PixelIcon name="phone" /><span>Paling enak main miring.<br />Putar HP-mu, ya!</span></p>
       <span className="title-version">v{version}</span>
       {unsaved && <p className="bye-note title-notice" role="status">Browser ini tidak mengizinkan penyimpanan.</p>}
       {!unsaved && account.note && open !== 'account' && <p className="bye-note title-notice" role="status">{account.note}</p>}
