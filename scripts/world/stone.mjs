@@ -2,33 +2,16 @@
 import { savePng } from '../png.mjs';
 import { piece } from './art.mjs';
 import { saveGroup } from './atlas.mjs';
+import { channels, copy, darkDoorway, shadesOf, tidy, turningDoor } from './doors.mjs';
 import { BENCH, CHIMNEY, FIRE, FOOT, FRAME, LEAF, SHED, STEPS } from './stone-home.mjs';
 import { Sprite, noise, ramps, tone } from './kit.mjs';
-import { clamp } from './wood.mjs';
 
 const [outside, rooms] = ['outside', 'inside'].map((name) => piece(name, 1, 'stone'));
 const { width, height } = outside;
 /** The steps and the pots reach a little further than the house. */
 const SILL = STEPS[1];
 
-const parts = (color) => [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16));
-const palette = [...new Set([...outside.pixels, ...rooms.pixels])].filter((value) => value >= 0).map((value) => [value >> 16, (value >> 8) & 255, value & 255]);
-const found = new Map();
-/** The colour of the picture that is closest to this one times light, so that the file stays small. */
-function shaded(color, light) {
-  const key = `${color} ${light.toFixed(2)}`;
-  if (!found.has(key)) {
-    const wanted = parts(color).map((value) => value * light);
-    const far = (one) => one.reduce((sum, value, index) => sum + (value - wanted[index]) ** 2, 0);
-    const best = palette.reduce((least, one) => (far(one) < far(least) ? one : least));
-    found.set(key, `#${best.map((value) => value.toString(16).padStart(2, '0')).join('')}`);
-  }
-  return found.get(key);
-}
-/** Copies a part of a picture: into a sprite of the same size, to the same place. */
-function copy(from, to, [left, top, wide, high]) {
-  to.rect(left, top, wide, high, (x, y) => from.get(x, y));
-}
+const shade = shadesOf(outside, rooms);
 const whole = () => new Sprite(width, height);
 /** The corner of the wall comes close to the legs of the bench. */
 const onBench = (x, y) => x >= BENCH[0] && y >= BENCH[1] && x < BENCH[0] + BENCH[2] && y < BENCH[1] + BENCH[3] && !(x > 50 && y > 690);
@@ -44,35 +27,13 @@ function room() {
   return sprite;
 }
 
-/** Takes away loose spots that were left over when the house was cut out. */
-function tidy(sprite) {
-  const seen = new Uint8Array(width * height);
-  for (let start = 0; start < seen.length; start += 1) {
-    if (seen[start] || sprite.pixels[start] < 0) continue;
-    const spots = [start];
-    seen[start] = 1;
-    for (let next = 0; next < spots.length; next += 1) {
-      const [x, y] = [spots[next] % width, Math.floor(spots[next] / width)];
-      for (const [u, v] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
-        const at = v * width + u;
-        if (u < 0 || v < 0 || u >= width || v >= height || seen[at] || sprite.pixels[at] < 0) continue;
-        seen[at] = 1;
-        spots.push(at);
-      }
-    }
-    if (spots.length < 30) for (const at of spots) sprite.set(at % width, Math.floor(at / width), null);
-  }
-  return sprite;
-}
-
 /** The house without the shed and the bench. Behind the door, the dark room shows. */
 function open(indoors) {
   const sprite = whole();
   copy(outside, sprite, [0, 0, width, height]);
   for (let y = SHED.top; y < height; y += 1) for (let x = SHED.left; x < width; x += 1) sprite.set(x, y, null);
   for (let y = BENCH[1]; y < BENCH[1] + BENCH[3]; y += 1) for (let x = BENCH[0]; x < BENCH[0] + BENCH[2]; x += 1) if (onBench(x, y)) sprite.set(x, y, null);
-  const [left, top, wide, high] = LEAF;
-  sprite.rect(left, top, wide, high, (x, y, u, v) => shaded(indoors.get(x, y) ?? ramps.beam[1], clamp(0.3 + v * 0.45 - (u < 0.05 ? 0.15 : 0))));
+  darkDoorway(sprite, indoors, LEAF, shade);
   return tidy(sprite);
 }
 
@@ -95,24 +56,6 @@ function front() {
   return sprite;
 }
 
-/** The leaf turns into the house, on the hinges at its right: it gets narrower, and its free edge further away and so smaller. */
-function door() {
-  const [left, top, wide, high] = LEAF;
-  return [0, 0.3, 0.62, 0.86, 1].map((turned) => {
-    const sprite = new Sprite(wide, high);
-    const [reach, away] = [Math.max(9, wide * Math.cos(turned * 1.5)), 17 * Math.sin(turned * 1.5)];
-    for (let step = 0; step < reach; step += 1) {
-      const along = (step + 0.5) / reach;
-      const [from, to] = [away * along * 0.6, high - away * along];
-      sprite.rect(wide - 1 - step, from, 1, to - from, (x, y, u, v) => {
-        const color = outside.get(Math.floor(left + (1 - along) * wide), Math.floor(top + v * high));
-        return !color || turned === 0 ? color : step > reach - 2 || v < 0.012 ? shaded(color, 0.35) : shaded(color, 1 - turned * 0.32);
-      });
-    }
-    return sprite;
-  });
-}
-
 /** The fire in the stove: the glow wanders through the wood. */
 function fire() {
   const [left, top, wide, high] = FIRE;
@@ -121,8 +64,8 @@ function fire() {
     const sprite = new Sprite(wide, high);
     sprite.rect(0, 0, wide, high, (x, y) => {
       const color = rooms.get(left + x, top + y);
-      const [red, , blue] = parts(color);
-      return red - blue < 70 ? null : shaded(color, 0.72 + flicker(x / 5 + frame * 7.3, y / 5 + frame * 3.1) * 0.75);
+      const [red, , blue] = channels(color);
+      return red - blue < 70 ? null : shade(color, 0.72 + flicker(x / 5 + frame * 7.3, y / 5 + frame * 3.1) * 0.75);
     });
     return sprite;
   });
@@ -155,7 +98,7 @@ saveGroup('stone', [
   { name: 'stone-room', sprite: rooms2, foot: FOOT },
   { name: 'stone-front', sprite: front(), foot: FOOT },
   { name: 'stone-shed', sprite: shed(), foot: SHED.foot },
-  { name: 'stone-door', frames: door(), foot: [FOOT[0] - LEAF[0], FOOT[1] - LEAF[1]], rate: 14 },
+  { name: 'stone-door', frames: turningDoor(outside, LEAF, shade), foot: [FOOT[0] - LEAF[0], FOOT[1] - LEAF[1]], rate: 14 },
   { name: 'stone-fire', frames: fire(), foot: [Math.round(FIRE[2] / 2), FIRE[3]], rate: 7 },
   { name: 'stone-lid', sprite: lid(), foot: [27, 70] },
   { name: 'stone-bench', sprite: bench(), foot: [29, 125], solid: [[-24, -74, 50, 72]], shadow: [[4, -6, 26, 10]] },
@@ -167,7 +110,7 @@ const [wide, high] = [Math.floor(width / SMALL), Math.floor(height / SMALL)];
 const data = Buffer.alloc(wide * high * 4);
 for (let y = 0; y < high; y += 1) {
   for (let x = 0; x < wide; x += 1) {
-    const colors = Array.from({ length: SMALL * SMALL }, (_, index) => outside.get(x * SMALL + (index % SMALL), y * SMALL + Math.floor(index / SMALL))).filter(Boolean).map(parts);
+    const colors = Array.from({ length: SMALL * SMALL }, (_, index) => outside.get(x * SMALL + (index % SMALL), y * SMALL + Math.floor(index / SMALL))).filter(Boolean).map(channels);
     if (colors.length * 2 < SMALL * SMALL) continue;
     data.set([...[0, 1, 2].map((channel) => Math.round(colors.reduce((sum, color) => sum + color[channel], 0) / colors.length)), 255], (y * wide + x) * 4);
   }

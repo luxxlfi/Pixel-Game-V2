@@ -30,14 +30,14 @@ test('the closed door stops the player, and the roof opens up while the player i
   await page.keyboard.down('ArrowUp');
   await expect.poll(async () => { const { facing, walking } = await player(page); return `${facing} ${walking}`; }).toBe('back false');
   await page.keyboard.up('ArrowUp');
-  expect((await player(page)).y).toBeGreaterThan(house!.y);
+  expect((await player(page)).y).toBeGreaterThan(house.y);
   expect(await rug(page)).toBe(0);
   await goIn(page);
   await expect.poll(() => rug(page)).toBeGreaterThan(3000);
   await expect(page.getByRole('button', { name: 'Buka pintu' })).toBeHidden();
-  await hold(page, 'ArrowDown', ({ y }) => y > house!.y + 130);
+  await hold(page, 'ArrowDown', ({ y }) => y > house.y + 130);
   await expect.poll(() => rug(page)).toBe(0);
-  await hold(page, 'ArrowUp', ({ y }) => y < house!.y + 60);
+  await hold(page, 'ArrowUp', ({ y }) => y < house.y + 60);
   await expect(page.getByRole('button', { name: 'Buka pintu' }), 'the door has closed again').toBeVisible();
 });
 

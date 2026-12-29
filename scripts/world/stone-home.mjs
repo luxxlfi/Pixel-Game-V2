@@ -27,6 +27,8 @@ export const fading = [['stone-shed', ...SHED.foot]];
 export const rack = [[588, 553], [615, 553], [644, 553]];
 /** What shows while the chests are open. */
 export const lids = [['stone-lid', 584, 387], ['stone-lid', 640, 387]];
+/** Where the tools for the farm are to be seen: in the shed only. */
+export const tools = [];
 
 /** Left, top, width, height: the parts of the ground that count as indoors. */
 export const inside = [

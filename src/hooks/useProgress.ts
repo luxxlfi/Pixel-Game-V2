@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { addItem, ALL_PLACES, axesIn, countItem, moveStack, removeItem, rodsIn, sendAll, sendStack, settle, TOOLS_FIRST, type Place, type Places, type SlotRef } from '../data/inventory';
 import { bedOf, clearBed, CROPS, cropOfSeed, deedFor, getCrop, getLand, isSeed, isWork, LANDS, newBeds, removalOf, seedOf, woodOn, workOn, type CropId, type Farm } from '../data/farm';
 import { STONE_HOUSE } from '../data/house';
-import { FIRST_AXE, FISH, getAxe, getRod, isAxe, isRod, MATERIALS, priceOf, stackLimit, type AxeId, type FishId, type GoodsId, type ItemId, type RodId } from '../data/items';
+import { CAN_SIZE, FIRST_AXE, FISH, getAxe, getRod, isAxe, isRod, MATERIALS, priceOf, stackLimit, type AxeId, type FishId, type GoodsId, type ItemId, type RodId } from '../data/items';
 import { readProgress, writeProgress, type Progress } from '../storage/progressStorage';
 
 /** Nothing happens when there is no room, so that nothing gets lost. */
@@ -26,6 +26,8 @@ export interface ProgressActions {
   upgradeHouse: () => void;
   /** Does what can be done on one cell of the garden: till, plant, water or harvest. */
   work: (cell: string) => void;
+  /** Fills the watering can that the player holds. */
+  fillCan: () => void;
   /** Pulls out a plant that would stay for ever. */
   pull: (cell: string) => void;
   /** Takes the wood of a tree that this axe has felled. */
@@ -110,6 +112,7 @@ export function useProgress(): [Progress, ProgressActions] {
         return { ...places, level: land.level, farm: { ...now.farm, ...newBeds(land.tier) }, coins: now.coins - land.price + left * cropOfSeed(land.gift.id).seedPrice };
       }),
       upgradeHouse: () => change((now) => (now.house >= STONE_HOUSE.level || now.coins < STONE_HOUSE.price ? now : { ...now, house: STONE_HOUSE.level, coins: now.coins - STONE_HOUSE.price })),
+      fillCan: () => change((now) => (heldItem(now) === 'watering-can' ? { ...now, water: CAN_SIZE } : now)),
       pull: (cell) => change((now) => (removalOf(now.farm, cell, Date.now()) === 'pull' ? { ...now, farm: clearBed(now.farm, cell) } : now)),
       fell: (cell, axe) => {
         const time = Date.now();
@@ -130,9 +133,9 @@ export function useProgress(): [Progress, ProgressActions] {
         const time = Date.now();
         change((now) => {
           const held = heldItem(now);
-          const deed = deedFor(now.farm, cell, held, canHarvest(now), time);
+          const deed = deedFor(now.farm, cell, held, now.water, canHarvest(now), time);
           if (!isWork(deed) || getLand(bedOf(cell).tier).level > now.level) return now;
-          const next = { ...now, farm: workOn(now.farm, cell, deed, held, time) };
+          const next = { ...now, farm: workOn(now.farm, cell, deed, held, time), water: now.water - (deed === 'water' ? 1 : 0) };
           const { crop } = now.farm[cell] ?? {};
           if (deed === 'harvest' && crop) return addItem(next, { id: crop, count: getCrop(crop).gives }).places;
           return deed === 'plant' && isSeed(held) && now.hand !== null ? plantFromHand(next, now.hand, held) : next;

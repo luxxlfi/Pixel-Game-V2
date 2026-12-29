@@ -761,22 +761,6 @@ function emptyBasket() {
   return sprite;
 }
 
-function wateringCan() {
-  const sprite = new Sprite(50, 42);
-  const { metal } = ramps;
-  const shine = (px, py, along, across) => tone(metal, 0.62 - across * 0.24);
-  piece(sprite, metal[0], (part) => part.stroke([[34, 14], [43, 12], [46, 21], [37, 30]], 3, shine));
-  piece(sprite, metal[0], (part) => part.stroke([[20, 32], [13, 24], [8, 14]], (t) => 6.5 - t * 2, (px, py, along, across) => tone(metal, 0.56 + across * 0.24)));
-  piece(sprite, metal[0], (part) => part.stroke([[3, 15], [12, 9]], 5.6, (px, py, along, across) => metal[across < 0 ? 5 : (px + py) % 2 ? 1 : 3]));
-  piece(sprite, metal[0], (part) => {
-    part.polygon([[18, 16], [37, 16], [39, 35], [35, 39], [20, 39], [16, 35]], (px, py, u, v) => (abs(v - 0.3) < 0.04 || abs(v - 0.78) < 0.04 ? metal[1] : u > 0.18 && u < 0.3 ? metal[5] : tone(metal, 0.74 - u * 0.46)));
-  });
-  piece(sprite, metal[0], (part) => part.ellipse(27.5, 15, 10, 3.6, (px, py, u, v) => (hypot(u, v) > 0.72 ? metal[4] : metal[0])));
-  piece(sprite, metal[0], (part) => part.stroke([[18, 14], [21, 5], [33, 4], [37, 14]], 3, shine));
-  sprite.outline(THING_LINE);
-  return sprite;
-}
-
 /** Two striped boards on posts, with a lamp on each post, to close a road. */
 function roadBarrier() {
   const sprite = new Sprite(116, 88);
@@ -821,5 +805,4 @@ saveGroup('garden', [
   thing('basket-fruit', fruitBasket(), [[-24, -12, 48, 13]], [[4, -3, 28, 7]]),
   thing('basket-empty', emptyBasket(), [[-21, -11, 42, 12]], [[4, -3, 25, 7]]),
   thing('road-barrier', roadBarrier(), [[-54, -12, 108, 13]], [[5, -3, 56, 8]]),
-  thing('watering-can', wateringCan(), [[-12, -8, 24, 9]], [[4, -2, 20, 5]]),
 ]);

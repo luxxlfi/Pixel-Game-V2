@@ -7,7 +7,7 @@
   "step": 8,
   "exits": [{"box":[1670,0,154,130],"to":"plot","facing":"back"}],
   "arrivals": {"plot":[1747,187]},
-  "house": null,
+  "houses": [],
   "axe": null,
   "actions": [{"box":[2021,1181,182,115],"kind":"wolf","label":"Kasih makan serigala"},{"box":[1891,768,163,110],"kind":"shop","label":"Belanja di toko"},{"box":[888,768,187,120],"kind":"smith","label":"Temui pandai besi"}],
   "notices": [],

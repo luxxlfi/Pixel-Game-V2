@@ -14,6 +14,7 @@ import plotWater from '../../assets/world/plot-water.json';
 import widePlot from '../../assets/world/plot-2.json';
 import widePlotWater from '../../assets/world/plot-2-water.json';
 import river from '../../assets/world/river.json';
+import shed from '../../assets/world/shed.json';
 import shop from '../../assets/world/shop.json';
 import smithy from '../../assets/world/smithy.json';
 import stone from '../../assets/world/stone.json';
@@ -24,6 +25,7 @@ import wolf from '../../assets/world/wolf.json';
 import type { Direction } from '../types/character';
 import type { Tier } from './farm';
 import { STONE_HOUSE } from './house';
+import type { FarmToolId } from './items';
 
 const pictureUrls = import.meta.glob('../../assets/world/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
@@ -53,7 +55,7 @@ export type MapName = 'plot' | 'village';
 
 /** Something the player can do in a part of the map. */
 export interface WorldAction {
-  kind: 'door' | 'wardrobe' | 'rack' | 'chest' | 'axe' | 'wolf' | 'land' | 'house' | 'shop' | 'smith';
+  kind: 'door' | 'wardrobe' | 'rack' | 'chest' | 'axe' | 'wolf' | 'land' | 'house' | 'shop' | 'smith' | 'shed' | 'fill';
   box: Box;
   label: string;
   /** Only there while the plot is below this level. */
@@ -62,7 +64,7 @@ export interface WorldAction {
   tier?: Tier;
 }
 
-/** The house of the player, which is drawn by House.ts. Its furniture is among the things of the map. */
+/** The house of the player or the shed of the farm, which are drawn by House.ts. Their furniture is among the things of the map. */
 export interface HouseSite {
   /** The first part of the names of its sprites. */
   look: string;
@@ -79,6 +81,8 @@ export interface HouseSite {
   rack: Point[];
   /** What shows while a chest is open, one for each chest: name of the sprite and its spot. */
   lids: [string, number, number][];
+  /** Where the tools for the farm are to be seen while they are kept here. */
+  tools: [FarmToolId, number, number][];
   /** Fades away together with the roof. */
   fading: [string, number, number][];
 }
@@ -105,7 +109,8 @@ export interface WorldMap {
   exits: { box: Box; to: MapName; facing: Direction }[];
   /** Where the player stands who comes from another map. */
   arrivals: Partial<Record<MapName, Point>>;
-  house: HouseSite | null;
+  /** The houses that open up when the player goes in. The first is where the player lives. */
+  houses: HouseSite[];
   /** The block in which the first axe is stuck. */
   axe: Point | null;
   actions: WorldAction[];
@@ -136,9 +141,9 @@ const maps = { plot, village, widePlot } as unknown as Record<MapName | 'widePlo
 export const mapOf = (name: MapName, houseLevel: number): WorldMap => maps[name === 'plot' && houseLevel >= STONE_HOUSE.level ? 'widePlot' : name];
 
 /** The sprites in every picture file of assets/world. */
-export const spriteGroups = { trees, plants, cabin, cottage, farm, garden, river, 'plot-water': plotWater, 'plot-2-water': widePlotWater, house, home, fishing, chopping, animals, wolf, shop, smithy, stone, crops, people } as unknown as Record<string, Record<string, WorldSprite>>;
-/** These picture files belong to one ground only, and are not loaded for the others. */
-export const ONLY_ON: Partial<Record<string, string>> = { 'plot-water': 'plot', 'plot-2-water': 'plot-2', stone: 'plot-2' };
+export const spriteGroups = { trees, plants, cabin, cottage, farm, garden, river, 'plot-water': plotWater, 'plot-2-water': widePlotWater, house, home, fishing, chopping, animals, wolf, shop, smithy, stone, shed, crops, people } as unknown as Record<string, Record<string, WorldSprite>>;
+/** These picture files belong to some grounds only, and are not loaded for the others. */
+export const ONLY_ON: Partial<Record<string, string[]>> = { 'plot-water': ['plot'], 'plot-2-water': ['plot-2'], stone: ['plot-2'], shed: ['plot', 'plot-2'] };
 
 export function worldPictureUrl(name: string): string {
   const url = pictureUrls[`../../assets/world/${name}.png`];

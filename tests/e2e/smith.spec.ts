@@ -54,9 +54,9 @@ test('a better axe goes into the hand, and can only be bought once', async ({ pa
 
 test('the best axe fells a tree with two blows and gives more wood', async ({ page }) => {
   await enterWith(page, owner({ farm: { '3:5,1': { crop: 'coconut', step: 4, wet: null } }, bar: [{ id: 'axe-steel', count: 1 }], hand: 0 }));
-  await hold(page, 'ArrowDown', ({ y }) => y > 22.4 * CELL);
+  await hold(page, 'ArrowDown', ({ y }) => y > 27.4 * CELL);
   await hold(page, 'ArrowLeft', ({ x }) => x < 34 * CELL);
-  await hold(page, 'ArrowDown', ({ y }) => y > 29.3 * CELL);
+  await hold(page, 'ArrowDown', ({ y }) => y > 34.3 * CELL);
   await hold(page, 'ArrowLeft', ({ x }) => x < 33 * CELL);
   await page.keyboard.press('KeyQ');
   await page.waitForTimeout(700);

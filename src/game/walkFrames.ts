@@ -24,7 +24,7 @@ export const WALK_FRAMES = 8;
 /** Where a body of medium height bends, in pixels above the feet. thigh: just below the hands, where the legs part in a side view. */
 const BENDS = { shoulder: 190, elbow: 152, hip: 124, hand: 104, thigh: 96, ankle: 33 };
 
-interface Leg {
+export interface Leg {
   /** Pixels that the foot moves down. Less than 0 lifts it. */
   drop: number;
   /** Seen from the side: pixels that the foot moves ahead, and that the knee bends ahead. */
@@ -32,9 +32,11 @@ interface Leg {
   knee: number;
 }
 
-interface Pose {
+export interface Pose {
   /** Pixels that everything above the legs moves up. */
   bob: number;
+  /** Pixels that the shoulders and the head move to the right. The hips stay. */
+  lean: number;
   /** The left and the right one in the picture, or the near and the far one when seen from the side. */
   legs: [Leg, Leg];
   /** How far the arms swing, from -1 to 1. They move against the legs. */
@@ -45,7 +47,7 @@ interface Pose {
 function poseFor(direction: Direction, step: number | null, breath: number): Pose {
   if (step === null) {
     const still = { drop: 0, ahead: 0, knee: 0 };
-    return { bob: -breath, legs: [still, still], arms: 0 };
+    return { bob: -breath, lean: 0, legs: [still, still], arms: 0 };
   }
   const turn = (step / WALK_FRAMES) * Math.PI * 2;
   const legAt = (angle: number): Leg => {
@@ -56,7 +58,7 @@ function poseFor(direction: Direction, step: number | null, breath: number): Pos
     // From the front, a foot that comes closer is lower in the picture. From behind it is higher.
     return { drop: 7 * Math.cos(angle) * (direction === 'front' ? 1 : -1) - 19 * lifted, ahead: 0, knee: 0 };
   };
-  return { bob: Math.round(7 * Math.abs(Math.sin(turn)) - 2), legs: [legAt(turn), legAt(turn + Math.PI)], arms: Math.cos(turn) };
+  return { bob: Math.round(7 * Math.abs(Math.sin(turn)) - 2), lean: 0, legs: [legAt(turn), legAt(turn + Math.PI)], arms: Math.cos(turn) };
 }
 
 /** Where the hand is that holds things, in pixels of the shrunken pictures from the spot between the feet. In a side view that is the near hand. */
@@ -70,11 +72,11 @@ export function handAt(direction: Direction, step: number | null, stretch: numbe
   };
 }
 
-const pixelsOf = ({ data }: Picture) => new Uint32Array(data.buffer, data.byteOffset, data.length / 4);
+export const pixelsOf = ({ data }: Picture) => new Uint32Array(data.buffer, data.byteOffset, data.length / 4);
 /** 0 up to from, 1 at to and beyond. */
 const rise = (value: number, from: number, to: number) => Math.max(0, Math.min(1, (value - from) / (to - from)));
-/** Three quarters of the brightness, for the leg on the far side. */
-const dim = (color: number) => (((color & 0xfefefe) >>> 1) + ((color & 0xfcfcfc) >>> 2)) | 0xff000000;
+/** Three quarters of the brightness, for the arm and the leg on the far side. */
+export const dim = (color: number) => (((color & 0xfefefe) >>> 1) + ((color & 0xfcfcfc) >>> 2)) | 0xff000000;
 
 /** The first column with something in it, and the one after the last. */
 function columnsOf(pictures: Uint32Array[], width: number): [number, number] {
@@ -91,13 +93,17 @@ function columnsOf(pictures: Uint32Array[], width: number): [number, number] {
 /** The columns of a character stay the same in all of its steps. */
 const columnsOfLayers = new WeakMap<CharacterLayers, [number, number]>();
 
-/** Draws one step of a walk by bending the pictures of the standing character. */
-export function drawPose(layers: CharacterLayers, direction: Direction, step: number | null, { feetY, stretch }: BodyShape, breath = 0): Picture {
+/** Draws one step of a walk. step and breath: as in poseFor. */
+export function drawPose(layers: CharacterLayers, direction: Direction, step: number | null, shape: BodyShape, breath = 0): Picture {
+  return bendBody(layers, direction, poseFor(direction, step, breath), shape);
+}
+
+/** Bends the pictures of the standing character into a pose. */
+export function bendBody(layers: CharacterLayers, direction: Direction, { bob, lean, legs, arms }: Pose, { feetY, stretch }: BodyShape): Picture {
   const { width, height } = layers.body;
   const [behind, body, head] = [pixelsOf(layers.behind), pixelsOf(layers.body), pixelsOf(layers.head)];
   const result: Picture = { width, height, data: new Uint8ClampedArray(width * height * 4) };
   const pixels = pixelsOf(result);
-  const { bob, legs, arms } = poseFor(direction, step, breath);
   const at = (bend: keyof typeof BENDS) => feetY - BENDS[bend] * stretch;
   const [shoulder, elbow, hip, hand, thigh, ankle] = [at('shoulder'), at('elbow'), at('hip'), at('hand'), at('thigh'), at('ankle')];
   const centerX = width / 2;
@@ -114,11 +120,11 @@ export function drawPose(layers: CharacterLayers, direction: Direction, step: nu
     const color = from[v * width + u];
     if (color >>> 24 > 127) pixels[target] = far ? dim(color) : color;
   };
-  /** A row that is not bent. */
-  const putRow = (picture: Uint32Array, row: number, line: number) => {
+  /** A row that only moves sideways. */
+  const putRow = (picture: Uint32Array, row: number, line: number, shift: number) => {
     if (row < 0 || row >= height) return;
     for (let x = from; x < to; x += 1) {
-      const color = picture[row * width + x];
+      const color = picture[row * width + x - shift];
       if (color >>> 24 > 127) pixels[line + x] = color;
     }
   };
@@ -131,21 +137,22 @@ export function drawPose(layers: CharacterLayers, direction: Direction, step: nu
   for (let y = 0; y < height; y += 1) {
     const row = y + bob;
     const line = y * width;
-    putRow(behind, row, line);
+    const aside = Math.round(lean * (1 - rise(row, shoulder, hip)));
+    putRow(behind, row, line, aside);
     if (row < shoulder) {
-      putRow(body, row, line);
+      putRow(body, row, line, aside);
     } else if (direction === 'front' || direction === 'back') {
       for (const side of [-1, 1]) {
         const own = row < hip ? row : legRow(y, hip, legs[side < 0 ? 0 : 1].drop);
         const swing = 7 * arms * side * rise(own, shoulder, hand) * (1 - rise(own, hand + 6, hand + 24)) * (direction === 'front' ? 1 : -1);
-        for (let x = side < 0 ? from : Math.ceil(centerX); x < (side < 0 ? centerX : to); x += 1) put(body, x, own - swing * rise(Math.abs(x - centerX), 30, 40), line + x);
+        for (let x = side < 0 ? from : Math.ceil(centerX); x < (side < 0 ? centerX : to); x += 1) put(body, x - aside, own - swing * rise(Math.abs(x - centerX), 30, 40), line + x);
       }
     } else {
       const ahead = direction === 'right' ? 1 : -1;
       if (row < thigh) {
         // The hand takes the clothes around it along.
         const swing = 9 * ahead * arms * rise(row, elbow, hand) * (1 - rise(row, hand, thigh));
-        for (let x = from; x < to; x += 1) put(body, x + swing * Math.max(0, 1 - Math.abs(x - centerX) / 46), row, line + x);
+        for (let x = from; x < to; x += 1) put(body, x - aside + swing * Math.max(0, 1 - Math.abs(x - centerX) / 46), row, line + x);
       } else {
         for (const far of [true, false]) {
           const leg = legs[far ? 1 : 0];
@@ -156,7 +163,7 @@ export function drawPose(layers: CharacterLayers, direction: Direction, step: nu
         }
       }
     }
-    putRow(head, row, line);
+    putRow(head, row, line, Math.round(lean));
   }
   return result;
 }

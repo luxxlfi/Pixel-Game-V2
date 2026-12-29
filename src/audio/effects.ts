@@ -1,6 +1,6 @@
 /** Short sounds, made on the spot. */
 
-export type EffectName = 'click' | 'open' | 'cast' | 'splash' | 'bite' | 'hit' | 'miss' | 'catch' | 'lost' | 'coin' | 'door' | 'eat' | 'dig' | 'plant' | 'water' | 'chop' | 'fall';
+export type EffectName = 'click' | 'open' | 'swing' | 'cast' | 'splash' | 'bite' | 'hit' | 'miss' | 'catch' | 'lost' | 'coin' | 'door' | 'eat' | 'dig' | 'plant' | 'water' | 'chop' | 'fall';
 
 interface Tone {
   /** Seconds after the start. */
@@ -26,7 +26,9 @@ interface Noise {
 const EFFECTS: Record<EffectName, { tones?: Tone[]; noise?: Noise[] }> = {
   click: { tones: [{ from: 620, to: 880, length: 0.06, volume: 0.16, type: 'triangle' }] },
   open: { tones: [{ from: 523, length: 0.1, volume: 0.14, type: 'triangle' }, { at: 0.06, from: 784, length: 0.14, volume: 0.14, type: 'triangle' }] },
-  cast: { noise: [{ from: 700, to: 2600, length: 0.26, volume: 0.22, filter: 'bandpass' }] },
+  swing: { noise: [{ from: 500, to: 1900, length: 0.13, volume: 0.17, filter: 'bandpass' }] },
+  // The rod first goes back.
+  cast: { noise: [{ at: 0.24, from: 700, to: 2600, length: 0.26, volume: 0.22, filter: 'bandpass' }] },
   splash: { noise: [{ from: 2400, to: 420, length: 0.4, volume: 0.3, filter: 'lowpass' }], tones: [{ from: 420, to: 170, length: 0.16, volume: 0.16 }] },
   bite: { tones: [0, 0.11, 0.22].map((at) => ({ at, from: 988, to: 1175, length: 0.09, volume: 0.1, type: 'square' as const })) },
   hit: { tones: [{ from: 784, to: 1047, length: 0.13, volume: 0.22 }] },
@@ -35,7 +37,7 @@ const EFFECTS: Record<EffectName, { tones?: Tone[]; noise?: Noise[] }> = {
   lost: { tones: [392, 330, 262].map((from, index) => ({ at: index * 0.13, from, length: 0.24, volume: 0.17, type: 'triangle' as const })) },
   coin: { tones: [{ from: 988, length: 0.08, volume: 0.09, type: 'square' }, { at: 0.07, from: 1319, length: 0.3, volume: 0.09, type: 'square' }] },
   door: { noise: [{ from: 500, to: 160, length: 0.16, volume: 0.35, filter: 'lowpass' }], tones: [{ from: 150, to: 92, length: 0.2, volume: 0.26, type: 'triangle' }] },
-  dig: { noise: [{ at: 0.12, from: 900, to: 240, length: 0.16, volume: 0.42, filter: 'lowpass' }], tones: [{ at: 0.12, from: 140, to: 70, length: 0.12, volume: 0.28, type: 'triangle' }] },
+  dig: { noise: [{ from: 900, to: 240, length: 0.16, volume: 0.42, filter: 'lowpass' }], tones: [{ from: 140, to: 70, length: 0.12, volume: 0.28, type: 'triangle' }] },
   chop: { noise: [{ from: 2200, to: 500, length: 0.07, volume: 0.36, filter: 'bandpass' }], tones: [{ from: 260, to: 120, length: 0.1, volume: 0.34, type: 'triangle' }] },
   fall: { noise: [{ from: 700, to: 120, length: 0.34, volume: 0.42, filter: 'lowpass' }], tones: [{ from: 96, to: 48, length: 0.3, volume: 0.36, type: 'triangle' }] },
   plant: { noise: [0, 0.07].map((at) => ({ at, from: 700, to: 380, length: 0.07, volume: 0.2, filter: 'lowpass' as const })), tones: [{ from: 392, to: 523, length: 0.12, volume: 0.13, type: 'triangle' }] },

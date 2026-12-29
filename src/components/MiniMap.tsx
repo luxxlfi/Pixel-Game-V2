@@ -33,12 +33,12 @@ export function moveMiniMap(element: HTMLElement | null, { x, y }: { x: number; 
 
 /** The round map in the corner of the screen. */
 export function MiniMap({ name, map, picture, ref }: MiniMapProps) {
-  const { width, height, house, exits, things } = map;
+  const { width, height, houses: [home], exits, things } = map;
   const wolf = things.find(([name]) => name === 'wolf');
   const seller = things.find(([name]) => name === 'seller-front');
   const smith = things.find(([name]) => name === 'smith-front');
   const marks: [PixelIconName, number, number][] = [
-    ...(house ? [['home', house.x, house.y - 200] as [PixelIconName, number, number]] : []),
+    ...(home ? [['home', home.x, home.y - 200] as [PixelIconName, number, number]] : []),
     ...(wolf ? [['paw', wolf[1], wolf[2] - 40] as [PixelIconName, number, number]] : []),
     ...(seller ? [['basket', seller[1], seller[2] - 40] as [PixelIconName, number, number]] : []),
     ...(smith ? [['hammer', smith[1], smith[2] - 40] as [PixelIconName, number, number]] : []),

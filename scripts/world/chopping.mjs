@@ -2,6 +2,7 @@
 import { savePng } from '../png.mjs';
 import { Sprite, THING_LINE, noise, ramps, tone } from './kit.mjs';
 import { saveGroup } from './atlas.mjs';
+import { bladeOf, momentsOf, trails } from './swings.mjs';
 
 const ICONS = 'assets/items';
 const SPLIT = ['#4a3324', '#7a5f3c', '#a08552', '#c0a566', '#d9c27e', '#ecdba0'];
@@ -33,18 +34,31 @@ function drawAxe(sprite, look, [gripX, gripY], angle, { blade = 1, length = 44, 
   sprite.outline(THING_LINE);
 }
 
-/** How the axe is held and swung, by the way the player looks: angle, length of the handle, and the side of the blade. */
-const POSES = {
-  right: { hold: [64, 40, 1], back: [128, 42, 1], swing: [48, 46, 1], hit: [6, 46, 1] },
-  front: { hold: [116, 40, -1], back: [82, 34, -1], swing: [128, 36, -1], hit: [-104, 34, -1] },
-  back: { hold: [64, 40, 1], back: [106, 36, 1], swing: [78, 30, 1], hit: [70, 24, 1] },
-};
+/** How the axe is carried, by the way the player looks: angle, length of the handle, and the side of the blade. */
+const CARRIED = { right: [64, 40, 1], left: [116, 40, -1], front: [116, 40, -1], back: [64, 40, 1] };
 const SIDE = 144;
-const axes = Object.keys(LOOKS).flatMap((look) => Object.entries(POSES).flatMap(([side, poses]) => Object.entries(poses).flatMap(([pose, [angle, length, blade]]) => [[side, angle, blade], ...(side === 'right' ? [['left', 180 - angle, -blade]] : [])].map(([to, turned, edge]) => {
+const axes = Object.keys(LOOKS).flatMap((look) => [
+  ...Object.entries(CARRIED).map(([side, held]) => [`${side}-hold`, ...held]),
+  ...momentsOf('chop').map(([name, { angle, length }, side]) => [name, angle, length, bladeOf(side)]),
+].map(([name, angle, length, blade]) => {
   const sprite = new Sprite(SIDE, SIDE);
-  drawAxe(sprite, look, [SIDE / 2, SIDE / 2], turned, { blade: edge, length });
-  return { name: `${look}-${to}-${pose}`, sprite, foot: [SIDE / 2, SIDE / 2] };
-}))));
+  drawAxe(sprite, look, [SIDE / 2, SIDE / 2], angle, { blade, length });
+  return { name: `${look}-${name}`, sprite, foot: [SIDE / 2, SIDE / 2] };
+}));
+
+/** The flash where the axe hits. */
+function flash() {
+  return [[4, 12], [6, 19], [2, 22]].map(([thick, long], picture) => {
+    const sprite = new Sprite(56, 56);
+    for (let ray = 0; ray < 8; ray += 1) {
+      const [angle, reach] = [(ray / 8) * Math.PI * 2 + 0.3, long * (ray % 2 ? 0.62 : 1)];
+      const at = (away) => [28 + Math.cos(angle) * away, 28 + Math.sin(angle) * away];
+      sprite.stroke([at(picture === 2 ? long * 0.55 : 0), at(reach)], (along) => Math.max(1, thick * (1 - along)), picture === 0 ? '#ffffff' : ray % 2 ? '#ffd97a' : '#fff6d8');
+    }
+    if (picture < 2) sprite.ellipse(28, 28, 5 - picture * 2, 5 - picture * 2, '#ffffff');
+    return sprite;
+  });
+}
 
 /** Draws one part with its own outline, on top of what is there. */
 function layer(sprite, draw) {
@@ -102,6 +116,8 @@ for (const [name, sprite] of [...icons, ['wood', pile(1)]]) {
 
 saveGroup('chopping', [
   ...axes,
+  ...trails('chop', { colors: ['#9fc4cc', '#dcefef', '#ffffff'] }),
+  { name: 'flash', frames: flash(), foot: [28, 28], rate: 24 },
   { name: 'axe-rack', sprite: rack(), foot: [46, 72], solid: [[-42, -14, 84, 14]], shadow: [[2, -2, 48, 8]] },
   { name: 'held-wood', sprite: single(), foot: [17, 14] },
 ]);

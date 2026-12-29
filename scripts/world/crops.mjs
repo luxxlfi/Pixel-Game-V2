@@ -4,6 +4,7 @@ import { piece } from './art.mjs';
 import { saveGroup } from './atlas.mjs';
 import { board } from './garden.mjs';
 import { Sprite, THING_LINE, ramps, tone } from './kit.mjs';
+import { bladeOf, momentsOf, trails } from './swings.mjs';
 
 const ICONS = 'assets/items';
 /** Name in the game, name of the pictures, and how many there are. Trees are drawn larger. */
@@ -69,13 +70,19 @@ function houseSign() {
 /** The ground of the farm, which the game puts together while the player works on it. */
 const soil = [['farm-soil', 'soil'], ['farm-soil-hole', 'soil-hole']].map(([name, art]) => ({ name, sprite: piece(art, 3), foot: [0, 0] }));
 
-function hoe() {
-  const sprite = new Sprite(48, 60);
-  sprite.stroke([[10, 55], [34, 10]], 5, (x, y, along, across) => tone(ramps.beam, 0.66 - across * 0.3));
-  sprite.polygon([[30, 5], [38, 8], [46, 24], [40, 26], [31, 14]], (x, y, u, v) => tone(ramps.metal, 0.84 - v * 0.44));
+/** The hoe. grip: where the hand is, angle: where the handle points (0 is right, 90 is up). blade: 1 when it is on the right of the handle, -1 on the left. */
+function hoe(size, [gripX, gripY], angle, { length, below, blade = 1 }) {
+  const sprite = new Sprite(...size);
+  const [cos, sin] = [Math.cos((angle * Math.PI) / 180), -Math.sin((angle * Math.PI) / 180)];
+  /** A spot along the handle, and pixels to the side of the blade. */
+  const at = (along, side = 0) => [gripX + cos * along - sin * side * blade, gripY + sin * along + cos * side * blade];
+  sprite.stroke([at(-below), at(length)], 5, (x, y, along, across) => tone(ramps.beam, 0.66 - across * 0.3));
+  sprite.polygon([at(length + 2, -4), at(length + 3, 5), at(length - 4, 13), at(length - 14, 17), at(length - 16, 12), at(length - 6, 6), at(length - 5, -4)], (x, y, u, v) => tone(ramps.metal, 0.9 - v * 0.44));
   sprite.outline(THING_LINE);
   return sprite;
 }
+/** The can as the owner of the game painted it, with its spout at the right. */
+const can = () => piece('can', 1, 'shed');
 
 // ---------------------------------------------------------------- Pictures in the bag
 
@@ -115,7 +122,9 @@ const icons = Object.entries(PRODUCE).flatMap(([name, [art, scale]]) => {
   middle(icon, piece(art, scale));
   return [[name, icon], [`seed-${name}`, seedBag(ON_BAG[name])]];
 });
-for (const [name, sprite] of icons) {
+const tools = [['hoe', hoe([SIZE, SIZE], [14, 34], 56, { length: 29, below: 10 })], ['watering-can', new Sprite(SIZE, SIZE)]];
+middle(tools[1][1], can());
+for (const [name, sprite] of [...icons, ...tools]) {
   const data = Buffer.alloc(SIZE * SIZE * 4);
   sprite.pixels.forEach((value, pixel) => { if (value >= 0) data.writeUInt32BE(((value << 8) | 255) >>> 0, pixel * 4); });
   savePng(`${ICONS}/${name}.png`, { width: SIZE, height: SIZE, data }, { small: true });
@@ -136,6 +145,20 @@ function smallBag(spot) {
 const inHand = (name, sprite) => ({ name: `held-${name}`, sprite, foot: [Math.round(sprite.width / 2), Math.round(sprite.height / 2)] });
 const held = Object.keys(PRODUCE).flatMap((name) => [inHand(name, piece(PRODUCE[name][0], HELD[name])), inHand(`seed-${name}`, smallBag(SPOT[name]))]);
 
+const hoeing = momentsOf('till').map(([name, { angle, length }, side]) => ({ name: `hoe-${name}`, sprite: hoe([152, 152], [76, 76], angle, { length, below: 16, blade: bladeOf(side) }), foot: [76, 76] }));
+/** Dust that rolls away to both sides from where the hoe hits. */
+const dust = [[8, 7, 6], [16, 6, 9], [23, 4.5, 12], [28, 2.6, 14]].map(([away, size, up], picture) => {
+  const sprite = new Sprite(76, 40);
+  for (const side of [-1, 1]) {
+    for (const [far, high, part] of [[1, 0, 1], [0.6, 0.55, 0.8], [0.25, 0.2, 0.6]]) {
+      if (picture === 3 && part < 0.7) continue;
+      const [x, y, radius] = [38 + side * away * far, 30 - up * high * 0.7, size * part];
+      sprite.ellipse(x, y, radius, radius * 0.86, (px, py, u, v) => (u * 0.5 + v > 0.35 ? '#a98258' : u * 0.4 + v < -0.3 ? '#ead2a4' : '#cfae7c'));
+    }
+  }
+  return sprite;
+});
+
 saveGroup('crops', [
   ...plants,
   ...crates,
@@ -147,5 +170,12 @@ saveGroup('crops', [
   standing('house-sign', houseSign(), { shadow: [[4, -3, 44, 7]] }),
   ...soil,
   ...held,
-  { name: 'hoe', sprite: hoe(), foot: [10, 55] },
+  { name: 'hoe', sprite: hoe([56, 96], [16, 92], 84, { length: 80, below: 0 }), foot: [16, 93] },
+  ...hoeing,
+  ...trails('till', { colors: ['#b9a98a', '#ece2c6', '#fffdf2'] }),
+  { name: 'dust', frames: dust, foot: [38, 32], rate: 14 },
+  { name: 'held-hoe', sprite: hoe([80, 80], [30, 56], 68, { length: 46, below: 18 }), foot: [30, 56] },
+  standing('watering-can', can(), { solid: [[-12, -8, 24, 9]], shadow: [[2, -2, 20, 5]] }),
+  // The hand is at the handle on top.
+  { name: 'held-watering-can', sprite: can(), foot: [19, 3] },
 ]);

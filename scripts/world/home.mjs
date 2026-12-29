@@ -24,6 +24,8 @@ export const furniture = [
 export const lids = [['chest-open', 494, 508]];
 /** What fades away together with the roof. */
 export const fading = [];
+/** Where the tools for the farm are to be seen: in the shed only. */
+export const tools = [];
 /** The three places on the rack, from the left. */
 export const rack = [[326, 270], [354, 270], [382, 270]];
 

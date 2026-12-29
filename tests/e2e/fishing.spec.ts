@@ -11,9 +11,9 @@ const stage = (page: Page) => page.locator('.world-host').getAttribute('data-fis
 
 /** From the door of the house to the jetty. */
 async function walkToThePond(page: Page) {
-  await hold(page, 'ArrowDown', ({ y }) => y > 20 * CELL);
+  await hold(page, 'ArrowDown', ({ y }) => y > 25 * CELL);
   await hold(page, 'ArrowRight', ({ x }) => x > 50 * CELL);
-  await hold(page, 'ArrowDown', ({ y }) => y > 23.6 * CELL);
+  await hold(page, 'ArrowDown', ({ y }) => y > 28.6 * CELL);
 }
 
 /** Throws the line to a spot on the screen, measured from the middle, and waits until a fish has to be landed. */
@@ -56,8 +56,8 @@ test('everything that the player can use can be reached on foot', () => {
   const seen = reach(plot, closed);
   for (const kind of ['door', 'wardrobe', 'rack', 'chest']) expect(near(plot, kind, seen), kind).toBe(true);
   expect(near(village, 'wolf', reach(village, undefined, village.arrivals.plot)), 'the wolf').toBe(true);
-  expect(isWater(plot, 52.6 * CELL, 27 * CELL)).toBe(true);
-  expect(isWater(plot, 41 * CELL, 20 * CELL), 'the road').toBe(false);
+  expect(isWater(plot, 52.6 * CELL, 32 * CELL)).toBe(true);
+  expect(isWater(plot, 41 * CELL, 25 * CELL), 'the road').toBe(false);
 });
 
 test('a fish that is pulled in goes into the bag, and one that gets away does not', async ({ page }) => {
@@ -71,7 +71,7 @@ test('a fish that is pulled in goes into the bag, and one that gets away does no
   // Walking pulls the line in.
   await page.mouse.click(640 + 110, 360 + 110);
   await expect.poll(() => stage(page)).toBe('waiting');
-  await hold(page, 'ArrowUp', ({ y }) => y < 23.4 * CELL);
+  await hold(page, 'ArrowUp', ({ y }) => y < 28.4 * CELL);
   await expect.poll(() => stage(page)).toBe('ready');
 
   await hookFish(page, 110, 110);

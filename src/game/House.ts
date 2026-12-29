@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { RodId } from '../data/items';
+import type { FarmToolId, RodId } from '../data/items';
 import type { HouseSite } from '../data/world';
 import { isInside, PLAYER_FOOT } from './ground';
 import type { WorldScene } from './WorldScene';
@@ -7,7 +7,7 @@ import type { WorldScene } from './WorldScene';
 /** The door falls shut behind a player who is further away than this. It can be opened from every spot that is closer. */
 const LEAVES = 110;
 
-/** The player's house: a door that opens, and a roof and a front that fade away while the player is inside. */
+/** The player's house or the shed of the farm: a door that opens, and a roof and a front that fade away while the player is inside. */
 export class House {
   private isOpen: boolean;
   private indoors: boolean;
@@ -20,6 +20,7 @@ export class House {
   private readonly lids: Phaser.GameObjects.Sprite[];
   /** One for each place of the rack. */
   private readonly rods: Phaser.GameObjects.Sprite[];
+  private readonly tools: { id: FarmToolId; image: Phaser.GameObjects.Sprite }[];
 
   constructor(private readonly scene: WorldScene, private readonly site: HouseSite, smoke: Phaser.GameObjects.Image[], player: { x: number; y: number }) {
     const { look, x, y } = site;
@@ -34,6 +35,7 @@ export class House {
     if (this.isOpen) this.door.setFrame(`${look}-door-${scene.spriteInfo(`${look}-door`).frames.length - 1}`);
     this.lids = site.lids.map(([name, left, foot]) => scene.addSprite(name, left, foot).setDepth(foot + 0.05).setVisible(false));
     this.rods = site.rack.map(([left, foot]) => scene.addSprite('rod-wood-standing', left, foot).setDepth(foot + 0.05).setVisible(false));
+    this.tools = site.tools.map(([id, left, foot]) => ({ id, image: scene.addSprite(id, left, foot).setDepth(foot + 0.05).setVisible(false) }));
     this.fade(1);
   }
 
@@ -62,6 +64,17 @@ export class House {
     });
   }
 
+  /** Shows the tools that are kept here. */
+  setTools(inShed: FarmToolId[]): void {
+    for (const { id, image } of this.tools) image.setVisible(inShed.includes(id));
+  }
+
+  /** How far it is from this spot to the door. */
+  distance({ x, y }: { x: number; y: number }): number {
+    const [left, top, width, height] = this.site.door;
+    return Math.hypot(x - left - width / 2, y - top - height);
+  }
+
   /** Opens this chest, counted from 0, and closes every other one. */
   setChest(open: number | null): void {
     this.lids.forEach((lid, index) => lid.setVisible(index === open));
@@ -69,8 +82,7 @@ export class House {
 
   update(seconds: number, { x, y }: { x: number; y: number }): void {
     this.indoors = this.holds(x, y);
-    const [left, top, width, height] = this.site.door;
-    if (this.isOpen && !this.indoors && Math.hypot(x - left - width / 2, y - top - height) > LEAVES) {
+    if (this.isOpen && !this.indoors && this.distance({ x, y }) > LEAVES) {
       this.isOpen = false;
       this.door.playReverse({ key: `${this.site.look}-door`, repeat: 0 });
     }

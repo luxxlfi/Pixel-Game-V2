@@ -134,4 +134,4 @@ const forge = [['smith-front', 19.95, 16.6], ['axe-rack', 21.5, 16.3]];
 export const laterThings = [...newHouses, ...market, ...forge, ['wolf', 43.2, 25.3], ['coin-crate', 44.75, 25.35], ['fish-sign', 46.35, 25.2]];
 /** What the player can do in the box: kind, and what the button says. */
 export const actions = [{ kind: 'wolf', box: [42.1, 24.6, 3.8, 2.4], label: 'Kasih makan serigala' }, { kind: 'shop', box: [39.4, 16, 3.4, 2.3], label: 'Belanja di toko' }, { kind: 'smith', box: [18.5, 16, 3.9, 2.5], label: 'Temui pandai besi' }];
-export const [house, axe] = [null, null];
+export const [houses, axe] = [[], null];

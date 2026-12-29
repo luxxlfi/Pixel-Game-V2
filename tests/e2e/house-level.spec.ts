@@ -9,15 +9,15 @@ import { CELL, enterWith, enterWorld, hold, player, reach, saved, slot } from '.
 const [plot, wide] = [plotData, wideData] as unknown as WorldMap[];
 const owner = (more: object) => ({ schemaVersion: 7, coins: 0, level: 1, house: 1, farm: {}, bag: [], bar: [], chest: [], chest2: [], rack: [], hand: null, ...more });
 /** How far the player can be from the door when the button to open it shows. */
-const farthest = ({ house, actions }: WorldMap) => {
+const farthest = ({ houses: [house], actions }: WorldMap) => {
   const [left, top, width, height] = actions.find(({ kind }) => kind === 'door')!.box;
-  const [x, y] = [house!.door[0] + house!.door[2] / 2, house!.door[1] + house!.door[3]];
+  const [x, y] = [house.door[0] + house.door[2] / 2, house.door[1] + house.door[3]];
   return Math.max(...[left, left + width].flatMap((u) => [top, top + height].map((v) => Math.hypot(u - x, v - y))));
 };
 const near = ([x, y]: [number, number]) => ({ x: expect.closeTo(x, -1), y: expect.closeTo(y, -1) });
 /** From the front of the stone house up the stairs, to the chests. */
 async function goToChests(page: Page) {
-  const { x, y } = wide.house!;
+  const { x, y } = wide.houses[0];
   await page.getByRole('button', { name: 'Buka pintu' }).click();
   await hold(page, 'ArrowUp', (place) => place.y < y - 190);
   await hold(page, 'ArrowRight', (place) => place.x > x + 116);
@@ -30,10 +30,12 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('on the wide plot everything can be reached on foot, the gardens are the same, and the walls of the house are closed', () => {
-  const closed = (x: number, y: number) => closedAreas(wide, 1).some(({ box }) => isInside(box, x, y));
-  const open = reach(wide, closed);
+  const openAt = (level: number) => reach(wide, (x, y) => closedAreas(wide, level).some(({ box }) => isInside(box, x, y)));
+  const [open, later] = [openAt(1), openAt(2)];
+  // The way to the shed leads through the first garden.
+  const inShed = (left: number) => left < wide.houses[0].x - 9 * CELL;
   for (const { kind, tier, box: [left, top, width, height] } of wide.actions) {
-    const spots = [0.2, 0.5, 0.8].flatMap((u) => [0.2, 0.5, 0.8].map((v) => open((left + width * u) / CELL, (top + height * v) / CELL)));
+    const spots = [0.2, 0.5, 0.8].flatMap((u) => [0.2, 0.5, 0.8].map((v) => (kind === 'shed' || (kind === 'door' && inShed(left)) ? later : open)((left + width * u) / CELL, (top + height * v) / CELL)));
     expect(spots.some(Boolean), `${kind} ${tier ?? ''}`).toBe(true);
   }
   const places: Record<string, [number, number]> = { jetty: [58, 28.6], gate: [44, 38], village: [44, 49.2], 'road to the city': [65.6, 40], kitchen: [41, 13], bedroom: [46, 9.9], 'right of the house': [54, 16], 'left of the house': [34, 16] };
@@ -59,7 +61,7 @@ test('the door stays open for whoever opens it, from every spot', () => {
 test('the sign in front of the house sells the stone house, and the plot gets wider', async ({ page }) => {
   const farm = { '1:0,0': { crop: 'corn', step: 1, wet: null } };
   await enterWith(page, owner({ coins: 10_400, level: 2, farm, bag: [{ id: 'koi', count: 3 }], chest: [{ id: 'nila', count: 2 }] }));
-  await hold(page, 'ArrowDown', ({ y }) => y > 19 * CELL);
+  await hold(page, 'ArrowDown', ({ y }) => y > 24 * CELL);
   await hold(page, 'ArrowRight', ({ x }) => x > 43.6 * CELL);
   await page.getByRole('button', { name: 'Baca papan' }).click();
   const sign = page.getByRole('dialog', { name: 'Rumah Batu' });
@@ -86,7 +88,7 @@ test('the sign in front of the house sells the stone house, and the plot gets wi
 
 test('without the coins the house stays as it is, and there is one chest', async ({ page }) => {
   await enterWith(page, owner({ coins: 9999 }));
-  await hold(page, 'ArrowDown', ({ y }) => y > 19 * CELL);
+  await hold(page, 'ArrowDown', ({ y }) => y > 24 * CELL);
   await hold(page, 'ArrowRight', ({ x }) => x > 43.6 * CELL);
   await page.getByRole('button', { name: 'Baca papan' }).click();
   await expect(page.getByRole('button', { name: 'Upgrade rumah' })).toBeDisabled();
@@ -95,14 +97,14 @@ test('without the coins the house stays as it is, and there is one chest', async
 
 test('while the line is out, the key for the sign does nothing', async ({ page }) => {
   await enterWith(page, owner({ coins: 10_400, bar: [{ id: 'rod-steel', count: 1 }], hand: 0 }));
-  await hold(page, 'ArrowDown', ({ y }) => y > 19 * CELL);
+  await hold(page, 'ArrowDown', ({ y }) => y > 24 * CELL);
   await hold(page, 'ArrowRight', ({ x }) => x > 44.6 * CELL);
   await expect(page.getByRole('button', { name: 'Baca papan' })).toBeVisible();
   const world = page.locator('.world-host');
   const { x, y } = await player(page);
   const { width, height } = (await world.boundingBox())!;
   // Into the pond, below on the right.
-  await world.click({ position: { x: width / 2 + 48 * CELL - x, y: height / 2 + 50 + 25.4 * CELL - y } });
+  await world.click({ position: { x: width / 2 + 48 * CELL - x, y: height / 2 + 50 + 30.4 * CELL - y } });
   await expect(world).toHaveAttribute('data-fishing', /casting|waiting/);
   await page.keyboard.press('KeyE');
   await expect(page.getByRole('dialog', { name: 'Rumah Batu' })).toBeHidden();

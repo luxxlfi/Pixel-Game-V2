@@ -11,8 +11,8 @@ interface ChestPanelProps {
   progress: Progress;
   actions: ProgressActions;
   sorting: Sorting;
-  /** The chest that is open. */
-  chest: Chest;
+  /** The chest that is open, or the shed. */
+  chest: Chest | 'shed';
   onChest: (chest: Chest) => void;
   onClose: () => void;
 }
@@ -37,19 +37,20 @@ function Side({ place, slots, sorting, verb, onAll, heading }: SideProps) {
   );
 }
 
-/** The chest in the house, next to the bag. The larger house has two of them. */
+/** The chest in the house or the shed of the farm, next to the bag. The larger house has two chests. */
 export function ChestPanel({ progress, actions, sorting, chest, onChest, onClose }: ChestPanelProps) {
   const all = (from: Place, to: Place) => () => {
     sorting.clear();
     actions.sendAll(from, to);
   };
-  const chests = progress.house > 1 && (
+  const inShed = chest === 'shed';
+  const chests = progress.house > 1 && !inShed && (
     <div className="chest-tabs">
       {CHESTS.map((one, index) => <button key={one} type="button" aria-pressed={one === chest} onClick={() => onChest(one)}>Kotak {index + 1}<small>{usedSlots(progress[one])}/{progress[one].length}</small></button>)}
     </div>
   );
   return (
-    <WorldPanel title="Kotak penyimpanan" ribbon="blue" wide withBar onClose={onClose}>
+    <WorldPanel title={inShed ? 'Gudang pertanian' : 'Kotak penyimpanan'} ribbon={inShed ? 'green' : 'blue'} wide withBar onClose={onClose}>
       <div className="chest-sides">
         <Side place={chest} slots={progress[chest]} sorting={sorting} verb="Ambil semua" onAll={all(chest, 'bag')} heading={chests || undefined} />
         <Side place="bag" slots={progress.bag} sorting={sorting} verb="Simpan semua" onAll={all('bag', chest)} />

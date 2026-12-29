@@ -221,6 +221,10 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .slot-box.dragged img, .slot-box.dragged .count { opacity: .35; }
 .slot-box:focus-visible { z-index: 1; }
 .count { position: absolute; right: 1px; bottom: -2px; color: #fff; font-size: 17px; font-weight: 700; line-height: 1.2; text-shadow: 1px 0 #2a140b, -1px 0 #2a140b, 0 1px #2a140b, 0 -1px #2a140b, 1px 1px #2a140b, -1px 1px #2a140b, 1px -1px #2a140b, -1px -1px #2a140b; }
+/* How much water is left in the watering can. */
+.can-water { position: absolute; right: 3px; bottom: 1px; left: 3px; height: 8px; border: 2px solid #2a140b; background: #6b5140; pointer-events: none; }
+.can-water i { display: block; height: 100%; background: linear-gradient(#8fd6ee 50%, #3f9bc8 50%); }
+.can-water.empty { background: #b8432f; }
 .slot-ghost { position: fixed; z-index: 9; width: 52px; height: 52px; object-fit: contain; pointer-events: none; transform: translate(-50%, -50%) scale(1.15); }
 
 /* The five slots at the bottom */
@@ -269,7 +273,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .panel-close:hover { filter: brightness(1.15); }
 .slot-grid { --slot: 60px; display: grid; grid-template-columns: repeat(var(--columns), var(--slot)); justify-content: center; gap: 6px; }
 .slot-grid.bag { --columns: 6; }
-.slot-grid.chest, .slot-grid.chest2 { --columns: 5; }
+.slot-grid.chest, .slot-grid.chest2, .slot-grid.shed { --columns: 5; }
 .slot-grid.rack { --slot: 68px; --columns: 3; gap: 12px; margin-bottom: 12px; }
 .slot-box.unfit img, .slot-box.unfit .count { opacity: .4; }
 .slot-count { display: flex; align-items: center; justify-content: space-between; margin-top: 10px !important; padding: 6px 4px 0; border-top: 2px solid #dfc08d; font-size: 18px; font-weight: 700; }

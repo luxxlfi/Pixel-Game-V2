@@ -2,6 +2,7 @@
 import { savePng } from '../png.mjs';
 import { Sprite, THING_LINE, noise, ramps, random, smooth, tone } from './kit.mjs';
 import { saveGroup } from './atlas.mjs';
+import { momentsOf, trails } from './swings.mjs';
 import { clamp, planks } from './wood.mjs';
 
 const ICONS = 'assets/items';
@@ -53,12 +54,8 @@ function drawRod(sprite, name, points) {
   sprite.outline(THING_LINE);
 }
 
-/** How a rod is held, by the way the player looks: angle (0 is right, 90 is up), length, and how far the tip hangs down. */
-const POSES = {
-  right: { hold: [58, 92, 3], back: [128, 84, -4], out: [30, 88, 3], bend: [44, 84, 34] },
-  front: { hold: [123, 92, 3], back: [100, 66, 0], out: [-112, 46, 0], bend: [-122, 48, 12] },
-  back: { hold: [57, 92, 3], back: [16, 60, 0], out: [77, 88, 2], bend: [66, 84, 26] },
-};
+/** How a rod is carried, by the way the player looks: angle (0 is right, 90 is up), length, and how far the tip hangs down. */
+const CARRIED = { right: [58, 92, 3], left: [122, 92, 3], front: [123, 92, 3], back: [57, 92, 3] };
 
 function heldRod(name, [angle, length, sag]) {
   const middle = 116;
@@ -70,10 +67,10 @@ function heldRod(name, [angle, length, sag]) {
   return { sprite, foot: [middle, middle], tip: [Math.round(cos * length), Math.round(sin * length + sag)] };
 }
 
-const rods = Object.keys(RODS).flatMap((name) => Object.entries(POSES).flatMap(([side, poses]) => Object.entries(poses).flatMap(([pose, [angle, length, sag]]) => [
-  { name: `${name}-${side}-${pose}`, ...heldRod(name, [angle, length, sag]) },
-  ...(side === 'right' ? [{ name: `${name}-left-${pose}`, ...heldRod(name, [180 - angle, length, sag]) }] : []),
-])));
+const rods = Object.keys(RODS).flatMap((rod) => [
+  ...Object.entries(CARRIED).map(([side, held]) => [`${side}-hold`, held]),
+  ...['cast', 'wait', 'pull', 'land'].flatMap(momentsOf).map(([name, { angle, length, sag }]) => [name, [angle, length, sag]]),
+].map(([name, held]) => ({ name: `${rod}-${name}`, ...heldRod(rod, held) })));
 
 // ---------------------------------------------------------------- On the water
 
@@ -207,6 +204,7 @@ function sign() {
 
 saveGroup('fishing', [
   ...rods,
+  ...trails('cast', { band: 0.13, past: 0, colors: ['#a9cbd0', '#dcefef', '#ffffff'] }),
   { name: 'float-air', sprite: float(0, 0), foot: [24, 26] },
   { name: 'float', frames: [float(1, 8), float(2, 11), float(1, 14), float(0, 17)], foot: [24, 26], rate: 4 },
   { name: 'float-bite', frames: [float(7, 9), float(4, 13), float(9, 17)], foot: [24, 26], rate: 9 },

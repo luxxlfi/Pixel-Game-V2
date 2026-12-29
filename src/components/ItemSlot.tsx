@@ -1,9 +1,12 @@
-import type { ButtonHTMLAttributes, PointerEvent } from 'react';
+import { createContext, useContext, type ButtonHTMLAttributes, type PointerEvent } from 'react';
 import { isSameSlot, type Slots, type Place, type SlotRef, type Stack } from '../data/inventory';
-import { itemPictureUrl, labelOf } from '../data/items';
+import { CAN_SIZE, itemPictureUrl, labelOf } from '../data/items';
 import type { Sorting } from '../hooks/useSorting';
 
-export const PLACE_NAMES: Record<Place, string> = { bag: 'Tas', bar: 'Bar bawah', chest: 'Kotak', chest2: 'Kotak kedua', rack: 'Rak' };
+export const PLACE_NAMES: Record<Place, string> = { bag: 'Tas', bar: 'Bar bawah', chest: 'Kotak', chest2: 'Kotak kedua', rack: 'Rak', shed: 'Gudang' };
+
+/** How many beds the water in the can is still enough for. */
+export const CanWater = createContext(CAN_SIZE);
 
 interface ItemSlotProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   at: SlotRef;
@@ -12,11 +15,14 @@ interface ItemSlotProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 /** One place for one kind of item, with how many there are. */
 export function ItemSlot({ at, stack, className = '', children, ...button }: ItemSlotProps) {
-  const label = stack ? `${labelOf(stack.id)}${stack.count > 1 ? ` ${stack.count}` : ''}` : 'kosong';
+  const water = useContext(CanWater);
+  const isCan = stack?.id === 'watering-can';
+  const label = isCan ? `${labelOf(stack.id)}, air ${water} dari ${CAN_SIZE}` : stack ? `${labelOf(stack.id)}${stack.count > 1 ? ` ${stack.count}` : ''}` : 'kosong';
   return (
     <button type="button" className={`slot-box ${className}`} data-slot={`${at.place}:${at.index}`} data-item={stack?.id} aria-label={`${PLACE_NAMES[at.place]} ${at.index + 1}: ${label}`} title={stack ? labelOf(stack.id) : undefined} {...button}>
       {stack && <img src={itemPictureUrl(stack.id)} alt="" draggable={false} />}
       {stack && stack.count > 1 && <b className="count">{stack.count}</b>}
+      {isCan && <i className={`can-water ${water ? '' : 'empty'}`} data-water={water}><i style={{ width: `${(water / CAN_SIZE) * 100}%` }} /></i>}
       {children}
     </button>
   );

@@ -1,9 +1,10 @@
-import { cropOfSeed, getCrop, isCrop, isSeed, type CropId, type SeedId } from './farm';
+import { cropOfSeed, getCrop, getLand, isCrop, isSeed, type CropId, type SeedId } from './farm';
 
 const pictureUrls = import.meta.glob('../../assets/items/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
 export type RodId = 'rod-wood' | 'rod-bamboo' | 'rod-steel';
 export type AxeId = 'axe-old' | 'axe-iron' | 'axe-steel';
+export type FarmToolId = 'hoe' | 'watering-can';
 export type MaterialId = 'wood';
 export type FishId = 'mujair' | 'lele' | 'nila' | 'gurame' | 'koi';
 
@@ -65,6 +66,14 @@ export const AXES: Axe[] = [
 ];
 export const FIRST_AXE: AxeId = 'axe-old';
 
+/** How many beds one filling of the watering can is enough for. */
+export const CAN_SIZE = 10;
+/** They are kept in the shed above the first garden. */
+export const FARM_TOOLS: { id: FarmToolId; label: string; about: string }[] = [
+  { id: 'hoe', label: 'Cangkul', about: `Pegang, terus cangkul tanah di ${getLand(1).label}.` },
+  { id: 'watering-can', label: 'Penyiram', about: `Sekali isi cukup buat ${CAN_SIZE} kali siram. Isi ulang di kolam.` },
+];
+
 /** price: coins that the smith gives for one piece. */
 export const MATERIALS: { id: MaterialId; label: string; price: number }[] = [
   { id: 'wood', label: 'Kayu', price: 30 },
@@ -79,16 +88,18 @@ export const FISH: Fish[] = [
 ];
 
 /** What was harvested has the name of its plant. */
-export type ItemId = RodId | AxeId | FishId | MaterialId | SeedId | CropId;
+export type ItemId = RodId | AxeId | FarmToolId | FishId | MaterialId | SeedId | CropId;
 export const isRod = (id: ItemId): id is RodId => RODS.some((rod) => rod.id === id);
 export const isAxe = (id: ItemId): id is AxeId => AXES.some((axe) => axe.id === id);
+export const isFarmTool = (id: ItemId): id is FarmToolId => FARM_TOOLS.some((tool) => tool.id === id);
 export const isMaterial = (id: ItemId): id is MaterialId => MATERIALS.some((material) => material.id === id);
 export const isFish = (id: ItemId): id is FishId => FISH.some((fish) => fish.id === id);
 export const getRod = (id: RodId) => RODS.find((rod) => rod.id === id)!;
 export const getAxe = (id: AxeId) => AXES.find((axe) => axe.id === id)!;
+export const getFarmTool = (id: FarmToolId) => FARM_TOOLS.find((tool) => tool.id === id)!;
 export const getMaterial = (id: MaterialId) => MATERIALS.find((material) => material.id === id)!;
 export const getFish = (id: FishId) => FISH.find((fish) => fish.id === id)!;
-const THINGS = [...RODS, ...AXES, ...FISH, ...MATERIALS];
+const THINGS = [...RODS, ...AXES, ...FARM_TOOLS, ...FISH, ...MATERIALS];
 export const labelOf = (id: ItemId) => (isSeed(id) ? `Bibit ${cropOfSeed(id).label}` : isCrop(id) ? getCrop(id).produce : THINGS.find((thing) => thing.id === id)!.label);
 export const isItem = (id: unknown): id is ItemId => THINGS.some((thing) => thing.id === id) || isCrop(id) || isSeed(id);
 /** What somebody buys from the player: fish, the harvest, and wood. */
@@ -96,7 +107,7 @@ export type GoodsId = FishId | CropId | MaterialId;
 /** Coins for one piece, from the wolf, in the shop, or from the smith. */
 export const priceOf = (id: GoodsId) => (isCrop(id) ? getCrop(id) : isMaterial(id) ? getMaterial(id) : getFish(id)).price;
 /** How many of an item fit into one slot. */
-export const stackLimit = (id: ItemId) => (isRod(id) || isAxe(id) ? 1 : isFish(id) ? 10 : 20);
+export const stackLimit = (id: ItemId) => (isRod(id) || isAxe(id) || isFarmTool(id) ? 1 : isFish(id) ? 10 : 20);
 
 /** Which fish bites. roll: a number from 0 to 1. */
 export function fishFor(rod: RodId, roll = Math.random()): FishId {

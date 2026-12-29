@@ -1,0 +1,167 @@
+{
+  "chop": {
+    "until": [0.08, 0.2, 0.235, 0.27, 0.42, 0.54],
+    "right": [
+      { "hand": [7, 56], "angle": 96, "length": 46, "second": 9, "lean": -1, "sink": 0, "stance": 2 },
+      { "hand": [-6, 68], "angle": 138, "length": 44, "second": 8, "lean": -4, "sink": -1, "stance": 4 },
+      { "hand": [12, 74], "angle": 88, "length": 46, "second": 8, "lean": 0, "sink": 0, "stance": 5 },
+      { "hand": [24, 62], "angle": 38, "length": 48, "second": 8, "lean": 4, "sink": 1, "stance": 7 },
+      { "hand": [22, 44], "angle": -6, "length": 48, "second": 8, "lean": 7, "sink": 3, "stance": 8 },
+      { "hand": [14, 46], "angle": 34, "length": 46, "second": 9, "lean": 2, "sink": 1, "stance": 4 }
+    ],
+    "front": [
+      { "hand": [-8, 50], "angle": 112, "length": 40, "second": 9, "lean": 0, "sink": 0, "stance": 0 },
+      { "hand": [-15, 68], "angle": 100, "length": 42, "second": 7, "lean": -2, "sink": -1, "stance": 1 },
+      { "hand": [-19, 60], "angle": 156, "length": 44, "second": 7, "lean": -2, "sink": 0, "stance": 2 },
+      { "hand": [-12, 47], "angle": 222, "length": 44, "second": 7, "lean": 0, "sink": 2, "stance": 3 },
+      { "hand": [0, 40], "angle": 280, "length": 42, "second": 7, "lean": 1, "sink": 4, "stance": 4 },
+      { "hand": [-4, 43], "angle": 258, "length": 38, "second": 8, "lean": 0, "sink": 2, "stance": 2 }
+    ],
+    "back": [
+      { "hand": [10, 52], "angle": 66, "length": 40, "second": 9, "lean": 0, "sink": 0, "stance": 0 },
+      { "hand": [20, 66], "angle": 38, "length": 44, "second": 7, "lean": 3, "sink": -1, "stance": 1 },
+      { "hand": [15, 75], "angle": 74, "length": 50, "second": 7, "lean": 1, "sink": 0, "stance": 2, "far": true },
+      { "hand": [0, 76], "angle": 114, "length": 50, "second": 7, "lean": -1, "sink": 1, "stance": 3, "far": true },
+      { "hand": [-6, 60], "angle": 150, "length": 46, "second": 7, "lean": -3, "sink": 3, "stance": 4, "far": true },
+      { "hand": [4, 52], "angle": 120, "length": 40, "second": 8, "lean": 0, "sink": 2, "stance": 2, "far": true }
+    ]
+  },
+  "till": {
+    "until": [0.09, 0.22, 0.255, 0.29, 0.46, 0.6],
+    "right": [
+      { "hand": [7, 56], "angle": 92, "length": 50, "second": 11, "lean": -1, "sink": 0, "stance": 2 },
+      { "hand": [-4, 72], "angle": 130, "length": 50, "second": 10, "lean": -4, "sink": -1, "stance": 4 },
+      { "hand": [14, 74], "angle": 72, "length": 50, "second": 10, "lean": 1, "sink": 0, "stance": 5 },
+      { "hand": [23, 58], "angle": 14, "length": 50, "second": 10, "lean": 6, "sink": 2, "stance": 7 },
+      { "hand": [13, 38], "angle": -46, "length": 50, "second": 11, "lean": 9, "sink": 5, "stance": 8 },
+      { "hand": [8, 41], "angle": -38, "length": 50, "second": 11, "lean": 5, "sink": 3, "stance": 5 }
+    ],
+    "front": [
+      { "hand": [-8, 50], "angle": 108, "length": 46, "second": 11, "lean": 0, "sink": 0, "stance": 0 },
+      { "hand": [-15, 68], "angle": 98, "length": 46, "second": 9, "lean": -2, "sink": -1, "stance": 1 },
+      { "hand": [-19, 60], "angle": 154, "length": 46, "second": 9, "lean": -2, "sink": 0, "stance": 2 },
+      { "hand": [-12, 46], "angle": 220, "length": 46, "second": 9, "lean": 0, "sink": 2, "stance": 3 },
+      { "hand": [0, 36], "angle": 276, "length": 50, "second": 10, "lean": 1, "sink": 6, "stance": 4 },
+      { "hand": [-3, 40], "angle": 268, "length": 46, "second": 10, "lean": 0, "sink": 4, "stance": 3 }
+    ],
+    "back": [
+      { "hand": [10, 52], "angle": 68, "length": 44, "second": 11, "lean": 0, "sink": 0, "stance": 0 },
+      { "hand": [20, 66], "angle": 40, "length": 46, "second": 9, "lean": 3, "sink": -1, "stance": 1 },
+      { "hand": [15, 75], "angle": 76, "length": 52, "second": 9, "lean": 1, "sink": 0, "stance": 2, "far": true },
+      { "hand": [1, 76], "angle": 112, "length": 52, "second": 9, "lean": -1, "sink": 2, "stance": 3, "far": true },
+      { "hand": [-4, 58], "angle": 142, "length": 48, "second": 10, "lean": -2, "sink": 5, "stance": 4, "far": true },
+      { "hand": [4, 50], "angle": 118, "length": 44, "second": 10, "lean": 0, "sink": 3, "stance": 3, "far": true }
+    ]
+  },
+  "cast": {
+    "until": [0.1, 0.27, 0.305, 0.34, 0.5],
+    "right": [
+      { "hand": [8, 54], "angle": 84, "length": 90, "second": -8, "lean": -1, "sink": 0, "stance": 2, "sag": 2 },
+      { "hand": [-3, 68], "angle": 134, "length": 86, "second": -8, "lean": -4, "sink": -1, "stance": 4, "sag": 8 },
+      { "hand": [13, 72], "angle": 86, "length": 84, "second": -8, "lean": 1, "sink": 0, "stance": 6, "sag": -26 },
+      { "hand": [23, 62], "angle": 36, "length": 88, "second": -8, "lean": 5, "sink": 1, "stance": 8, "sag": -20 },
+      { "hand": [19, 50], "angle": 20, "length": 90, "second": -8, "lean": 4, "sink": 1, "stance": 7, "sag": 6 }
+    ],
+    "front": [
+      { "hand": [-9, 50], "angle": 112, "length": 84, "second": -8, "lean": 0, "sink": 0, "stance": 0, "sag": 2 },
+      { "hand": [-14, 67], "angle": 96, "length": 70, "second": -7, "lean": -2, "sink": -1, "stance": 1, "sag": 2 },
+      { "hand": [-18, 60], "angle": 148, "length": 70, "second": -7, "lean": -2, "sink": 0, "stance": 2, "sag": -12 },
+      { "hand": [-12, 50], "angle": 212, "length": 60, "second": -7, "lean": 0, "sink": 1, "stance": 3, "sag": -10 },
+      { "hand": [-5, 45], "angle": 246, "length": 48, "second": -7, "lean": 1, "sink": 2, "stance": 3, "sag": 2 }
+    ],
+    "back": [
+      { "hand": [10, 50], "angle": 58, "length": 84, "second": -8, "lean": 0, "sink": 0, "stance": 0, "sag": 2 },
+      { "hand": [18, 60], "angle": 12, "length": 66, "second": -7, "lean": 3, "sink": -1, "stance": 1, "sag": 6 },
+      { "hand": [17, 68], "angle": 40, "length": 78, "second": -7, "lean": 2, "sink": 0, "stance": 2, "far": true, "sag": -10 },
+      { "hand": [12, 68], "angle": 72, "length": 82, "second": -7, "lean": 0, "sink": 0, "stance": 3, "far": true, "sag": -6 },
+      { "hand": [11, 47], "angle": 80, "length": 88, "second": -7, "lean": -1, "sink": 1, "stance": 3, "far": true, "sag": 3 }
+    ]
+  },
+  "wait": {
+    "until": [0.9, 1.8],
+    "right": [
+      { "hand": [15, 47], "angle": 28, "length": 90, "second": -8, "lean": 1, "sink": 0, "stance": 4, "sag": 4 },
+      { "hand": [15, 46], "angle": 27, "length": 90, "second": -8, "lean": 1, "sink": 1, "stance": 4, "sag": 5 }
+    ],
+    "front": [
+      { "hand": [-5, 44], "angle": 248, "length": 48, "second": -7, "lean": 0, "sink": 0, "stance": 2, "sag": 1 },
+      { "hand": [-5, 43], "angle": 248, "length": 48, "second": -7, "lean": 0, "sink": 1, "stance": 2, "sag": 2 }
+    ],
+    "back": [
+      { "hand": [12, 46], "angle": 78, "length": 88, "second": -7, "lean": 0, "sink": 0, "stance": 2, "far": true, "sag": 3 },
+      { "hand": [12, 45], "angle": 78, "length": 88, "second": -7, "lean": 0, "sink": 1, "stance": 2, "far": true, "sag": 4 }
+    ]
+  },
+  "pull": {
+    "until": [0.2, 0.38],
+    "right": [
+      { "hand": [9, 50], "angle": 46, "length": 86, "second": -8, "lean": -4, "sink": 1, "stance": 7, "sag": 36 },
+      { "hand": [6, 53], "angle": 56, "length": 86, "second": -8, "lean": -6, "sink": 2, "stance": 8, "sag": 42 }
+    ],
+    "front": [
+      { "hand": [-7, 46], "angle": 238, "length": 50, "second": -7, "lean": 1, "sink": 1, "stance": 3, "sag": 14 },
+      { "hand": [-8, 49], "angle": 234, "length": 54, "second": -7, "lean": 2, "sink": 0, "stance": 4, "sag": 18 }
+    ],
+    "back": [
+      { "hand": [13, 46], "angle": 66, "length": 84, "second": -7, "lean": -1, "sink": 1, "stance": 3, "far": true, "sag": 28 },
+      { "hand": [15, 49], "angle": 58, "length": 84, "second": -7, "lean": -2, "sink": 2, "stance": 4, "far": true, "sag": 32 }
+    ]
+  },
+  "land": {
+    "until": [0.1, 0.5],
+    "right": [
+      { "hand": [4, 66], "angle": 84, "length": 88, "second": -8, "lean": -6, "sink": -1, "stance": 7, "sag": 12 },
+      { "hand": [2, 70], "angle": 104, "length": 88, "second": -8, "lean": -7, "sink": -1, "stance": 8, "sag": -6 }
+    ],
+    "front": [
+      { "hand": [-12, 62], "angle": 126, "length": 84, "second": -7, "lean": -1, "sink": -1, "stance": 2, "sag": 8 },
+      { "hand": [-13, 68], "angle": 108, "length": 86, "second": -7, "lean": -2, "sink": -2, "stance": 3, "sag": 3 }
+    ],
+    "back": [
+      { "hand": [14, 62], "angle": 60, "length": 84, "second": -7, "lean": 1, "sink": -1, "stance": 2, "sag": 10 },
+      { "hand": [15, 68], "angle": 74, "length": 86, "second": -7, "lean": 2, "sink": -2, "stance": 3, "sag": 4 }
+    ]
+  },
+  "pour": {
+    "until": [0.1, 0.2, 0.52, 0.62],
+    "right": [
+      { "hand": [13, 42], "angle": 4, "length": 0, "second": null, "lean": 1, "sink": 0, "stance": 3 },
+      { "hand": [19, 49], "angle": -8, "length": 0, "second": null, "lean": 2, "sink": 0, "stance": 4 },
+      { "hand": [21, 48], "angle": -34, "length": 0, "second": null, "lean": 4, "sink": 1, "stance": 5 },
+      { "hand": [15, 42], "angle": -6, "length": 0, "second": null, "lean": 1, "sink": 0, "stance": 3 }
+    ],
+    "front": [
+      { "hand": [-11, 40], "angle": 4, "length": 0, "second": null, "lean": 0, "sink": 0, "stance": 0 },
+      { "hand": [-9, 46], "angle": -8, "length": 0, "second": null, "lean": -1, "sink": 1, "stance": 1 },
+      { "hand": [-8, 44], "angle": -34, "length": 0, "second": null, "lean": -1, "sink": 2, "stance": 2 },
+      { "hand": [-11, 40], "angle": -6, "length": 0, "second": null, "lean": 0, "sink": 0, "stance": 1 }
+    ],
+    "back": [
+      { "hand": [13, 42], "angle": 4, "length": 0, "second": null, "lean": 0, "sink": 0, "stance": 0 },
+      { "hand": [15, 50], "angle": -8, "length": 0, "second": null, "lean": 1, "sink": 0, "stance": 1 },
+      { "hand": [15, 52], "angle": -34, "length": 0, "second": null, "lean": 1, "sink": 1, "stance": 2 },
+      { "hand": [13, 42], "angle": -6, "length": 0, "second": null, "lean": 0, "sink": 0, "stance": 1 }
+    ]
+  },
+  "fill": {
+    "until": [0.12, 0.26, 0.62, 0.78],
+    "right": [
+      { "hand": [14, 40], "angle": 0, "length": 0, "second": null, "lean": 3, "sink": 2, "stance": 4 },
+      { "hand": [18, 33], "angle": -12, "length": 0, "second": null, "lean": 7, "sink": 5, "stance": 6 },
+      { "hand": [19, 28], "angle": -26, "length": 0, "second": null, "lean": 10, "sink": 8, "stance": 7 },
+      { "hand": [14, 40], "angle": 0, "length": 0, "second": null, "lean": 3, "sink": 2, "stance": 4 }
+    ],
+    "front": [
+      { "hand": [-12, 38], "angle": 0, "length": 0, "second": null, "lean": 0, "sink": 2, "stance": 1 },
+      { "hand": [-11, 32], "angle": -12, "length": 0, "second": null, "lean": -1, "sink": 5, "stance": 2 },
+      { "hand": [-11, 28], "angle": -26, "length": 0, "second": null, "lean": -1, "sink": 8, "stance": 3 },
+      { "hand": [-12, 38], "angle": 0, "length": 0, "second": null, "lean": 0, "sink": 2, "stance": 1 }
+    ],
+    "back": [
+      { "hand": [13, 40], "angle": 0, "length": 0, "second": null, "lean": 0, "sink": 2, "stance": 1 },
+      { "hand": [13, 36], "angle": -12, "length": 0, "second": null, "lean": 1, "sink": 5, "stance": 2 },
+      { "hand": [13, 33], "angle": -26, "length": 0, "second": null, "lean": 1, "sink": 8, "stance": 3 },
+      { "hand": [13, 40], "angle": 0, "length": 0, "second": null, "lean": 0, "sink": 2, "stance": 1 }
+    ]
+  }
+}

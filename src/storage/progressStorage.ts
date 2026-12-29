@@ -1,7 +1,7 @@
 import { accepts, addItem, ALL_PLACES, CARRIED, CHESTS, emptySlots, rodsIn, settle, type Inventory, type Place, type Slots } from '../data/inventory';
 import { cropOfSeed, MAX_LEVEL, normalizeFarm, type Farm } from '../data/farm';
 import { STONE_HOUSE } from '../data/house';
-import { AXES, FISH, FIRST_ROD, isAxe, isItem, isRod, RODS, stackLimit, type ItemId } from '../data/items';
+import { AXES, CAN_SIZE, FARM_TOOLS, FISH, FIRST_ROD, isItem, RODS, stackLimit, type ItemId } from '../data/items';
 
 /** What the player owns. Everything that reads or writes it goes through this file, so that it can move to a server later. */
 export interface Progress extends Inventory {
@@ -12,14 +12,17 @@ export interface Progress extends Inventory {
   house: number;
   /** The beds of all gardens, and what grows there. */
   farm: Farm;
+  /** How many beds the water in the can is still enough for. */
+  water: number;
 }
 
 export const PROGRESS_KEY = 'pixel-world:progress';
-const SCHEMA_VERSION = 7;
+const SCHEMA_VERSION = 8;
 
-const nothing = (): Progress => ({ coins: 0, level: 1, house: 1, farm: {}, bag: emptySlots('bag'), bar: emptySlots('bar'), chest: emptySlots('chest'), chest2: emptySlots('chest2'), rack: emptySlots('rack'), hand: null });
+const nothing = (): Progress => ({ coins: 0, level: 1, house: 1, farm: {}, bag: emptySlots('bag'), bar: emptySlots('bar'), chest: emptySlots('chest'), chest2: emptySlots('chest2'), rack: emptySlots('rack'), shed: emptySlots('shed'), hand: null, water: CAN_SIZE });
 const withFirstRod = (progress: Progress) => addItem(progress, { id: FIRST_ROD, count: 1 }, ['rack']).places;
-export const newProgress = (): Progress => withFirstRod(nothing());
+const withFarmTools = (progress: Progress, ids: ItemId[] = FARM_TOOLS.map(({ id }) => id)) => ids.reduce((now, id) => addItem(now, { id, count: 1 }, ['shed', ...CARRIED]).places, progress);
+export const newProgress = (): Progress => withFarmTools(withFirstRod(nothing()));
 
 const wholeNumber = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0);
 const fieldsOf = (value: unknown) => (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
@@ -48,12 +51,13 @@ function fromCounts(saved: Record<string, unknown>): Progress {
 function normalizeProgress(value: unknown): Progress {
   if (!value || typeof value !== 'object') return newProgress();
   const saved = fieldsOf(value);
-  // Every rod and every axe is in one place only.
-  const left = new Set<ItemId>([...RODS, ...AXES].map(({ id }) => id));
+  // Every rod, every axe and every tool of the farm is in one place only.
+  const single = new Set<ItemId>([...RODS, ...AXES, ...FARM_TOOLS].map(({ id }) => id));
+  const left = new Set(single);
   const readSlots = (place: Place, slots = saved[place]): Slots => emptySlots(place).map((_empty, index) => {
     const { id, count } = fieldsOf(Array.isArray(slots) ? slots[index] : null);
     const amount = isItem(id) ? Math.min(wholeNumber(count), stackLimit(id)) : 0;
-    return isItem(id) && amount && accepts(place, id) && (!(isRod(id) || isAxe(id)) || left.delete(id)) ? { id, count: amount } : null;
+    return isItem(id) && amount && accepts(place, id) && (!single.has(id) || left.delete(id)) ? { id, count: amount } : null;
   });
   let progress: Progress;
   if (Array.isArray(saved.bag)) {
@@ -68,8 +72,11 @@ function normalizeProgress(value: unknown): Progress {
   const { rack } = saved;
   const listed = Array.isArray(rack) && rack.some((id) => typeof id === 'string');
   progress = { ...progress, rack: readSlots('rack', listed ? RODS.map(({ id }) => (rack.includes(id) ? { id, count: 1 } : null)) : rack) };
-  // The first rod is on the rack if it is nowhere else, as for a new player.
+  // Until version 7, there was no shed.
+  progress = { ...progress, shed: readSlots('shed'), water: saved.water === undefined ? CAN_SIZE : Math.min(CAN_SIZE, wholeNumber(saved.water)) };
+  // The first rod is on the rack if it is nowhere else, and the tools of the farm are in the shed, as for a new player.
   if (left.has(FIRST_ROD)) progress = withFirstRod(progress);
+  progress = withFarmTools(progress, FARM_TOOLS.map(({ id }) => id).filter((id) => left.has(id)));
   const level = Math.max(1, Math.min(MAX_LEVEL, wholeNumber(saved.level)));
   const { farm, misplaced } = normalizeFarm(saved.farm, level);
   // Seeds that come out of the ground go into the bag, and are paid out if it is full.

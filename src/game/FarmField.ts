@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
-import { bedKey, bedOf, CELL, deedFor, getCrop, grown, isBed, removalOf, secondsLeft, woodOn, type CropId, type Deed, type Farm, type Land, type Patch } from '../data/farm';
-import type { Axe, ItemId } from '../data/items';
+import { bedKey, bedOf, CELL, deedFor, getCrop, grown, isBed, removalOf, secondsLeft, woodOn, type CropId, type Deed, type Farm, type Land, type Patch, type Work } from '../data/farm';
+import type { Axe } from '../data/items';
 import type { Direction } from '../types/character';
 import { isInside } from './ground';
-import type { Thing, WorldScene } from './WorldScene';
+import type { Gear, Thing, WorldScene } from './WorldScene';
 
 /** The ground is put together from quarters of a cell. */
 const PART = CELL / 2;
@@ -115,8 +115,8 @@ export class FarmField {
     return Math.hypot(spot.x - x, spot.y - y) < REACH;
   }
 
-  deed(cell: string, held: ItemId | null, hasRoom: (crop: CropId) => boolean): Deed {
-    return deedFor(this.farm, cell, held, hasRoom, Date.now());
+  deed(cell: string, { holding, water, hasRoom }: Gear): Deed {
+    return deedFor(this.farm, cell, holding, water, hasRoom, Date.now());
   }
 
   /** How the plant on a bed can be taken away from where the player stands. */
@@ -139,7 +139,8 @@ export class FarmField {
     const side = player.x > image.x ? -1 : 1;
     const cuts = (this.cuts.get(bed) ?? 0) + 1;
     this.cuts.set(bed, cuts);
-    this.sprinkle(image.x - side * 8, image.y - 26, [0xd3b178, 0xbb945c, 0x7d5637], 8, 18, 24);
+    this.scene.playOnce('flash', image.x - side * 8, image.y - 32).setDepth(Math.max(image.y, player.y) + 59);
+    this.sprinkle(image.x - side * 8, image.y - 26, [0xd3b178, 0xbb945c, 0x7d5637], 10, 26, 24);
     this.dropLeaves(image.x, image.y - image.height * 0.7, image.width * 0.3, 5);
     if (cuts < hits) {
       this.scene.tweens.chain({ targets: image, tweens: [{ angle: side * 2.4, duration: 50 }, { angle: side * -1.6, duration: 70 }, { angle: 0, duration: 60 }] });
@@ -181,21 +182,18 @@ export class FarmField {
     return false;
   }
 
-  /** The work on a bed: the tool, and what flies around. crop: what is harvested. */
-  show(deed: Deed | 'pull', cell: string, player: { x: number; y: number }, crop: CropId | null): void {
+  /** What flies around when a bed is worked on. crop: what is harvested. */
+  show(deed: Work | 'pull', cell: string, player: { x: number; y: number }, crop: CropId | null): void {
     const { x, y } = this.middle(cell);
     if (deed === 'till') {
-      const hoe = this.scene.addSprite('hoe', x - 16, y + 14).setDepth(y + 60).setAngle(-52);
-      this.scene.tweens.add({ targets: hoe, angle: 34, duration: 170, ease: 'Quad.easeIn', onComplete: () => this.sprinkle(x, y + 8, [0x925336, 0x6f2f25, 0xa06a44], 9, 20) });
-      this.scene.tweens.add({ targets: hoe, alpha: 0, delay: 240, duration: 140, onComplete: () => hoe.destroy() });
+      this.scene.playOnce('dust', x, y + 10).setDepth(y + 57);
+      this.sprinkle(x, y + 8, [0x925336, 0x6f2f25, 0xa06a44], 12, 26);
     } else if (deed === 'pull') {
       this.sprinkle(x, y + 6, [0x6ea34d, 0x4c6b3f, 0x925336, 0x6f2f25], 14, 30);
     } else if (deed === 'plant') {
       this.sprinkle(x, y - 8, [0xf3d68c, 0xc79d62, 0x8a5e34], 6, 10);
     } else if (deed === 'water') {
-      const can = this.scene.addSprite('watering-can', x + 26, y - 14).setDepth(y + 60).setAngle(0);
-      this.scene.tweens.add({ targets: can, angle: -26, duration: 130, yoyo: true, hold: 260, onComplete: () => can.destroy() });
-      for (const delay of [90, 180, 270]) this.scene.time.delayedCall(delay, () => this.sprinkle(x - 4, y - 12, [0x5fabc0, 0x94cfd6, 0x3a8dac], 5, 8, 26));
+      for (const delay of [0, 80, 160, 240]) this.scene.time.delayedCall(delay, () => this.sprinkle(x, y - 12, [0x5fabc0, 0x94cfd6, 0x3a8dac], 5, 8, 26));
     } else if (deed === 'harvest' && crop) {
       this.sprinkle(x, y, [0x6ea34d, 0xa4bf62, 0x925336], 8, 18);
       const prize = this.scene.addSprite(`held-${crop}`, x, y - 10).setDepth(player.y + 60);
@@ -223,7 +221,8 @@ export class FarmField {
     }
   }
 
-  private middle(cell: string): { x: number; y: number } {
+  /** The spot of the map in the middle of a bed. */
+  middle(cell: string): { x: number; y: number } {
     const { column, row } = bedOf(cell);
     const { size, pitch } = this.land;
     return { x: this.left + (column * pitch[0] + size / 2) * CELL, y: this.top + (row * pitch[1] + size / 2) * CELL };

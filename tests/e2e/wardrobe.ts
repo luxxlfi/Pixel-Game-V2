@@ -4,9 +4,9 @@ import type { WorldMap } from '../../src/data/world';
 import { button, drawn } from './characters';
 import { enterWorld, hold, player, worldReady } from './walking';
 
-export const { house, axe } = plotData as unknown as WorldMap;
+export const { houses: [house, shed], axe } = plotData as unknown as WorldMap;
 /** Where the sprites of the house have their upper left corner: the scripts that draw it count from there. */
-export const [LEFT, TOP] = [house!.x - 236, house!.y - 590];
+export const [LEFT, TOP] = [house.x - 236, house.y - 590];
 
 /** From the front of the house to the middle of the room. */
 export async function goIn(page: Page) {

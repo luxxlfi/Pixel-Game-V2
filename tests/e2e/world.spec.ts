@@ -53,13 +53,14 @@ test('every place of the village can be reached on foot from the road, and the o
 test('on the plot the house, the pond and the gate are open, and the rest waits for a higher level', () => {
   const closedAt = (level: number) => (x: number, y: number) => closedAreas(plot, level).some(({ box }) => isInside(box, x, y));
   const [first, second] = [reach(plot, closedAt(1)), reach(plot, closedAt(2))];
-  const places: Record<string, [number, number]> = { door: [41, 14.4], jetty: [50, 23.6], pond: [44.4, 24], gate: [41, 33], village: [41, 44.4], 'road to the city': [57.6, 35] };
+  const places: Record<string, [number, number]> = { door: [41, 19.4], jetty: [50, 28.6], pond: [44.4, 29], gate: [41, 38], village: [41, 49.2], 'road to the city': [57.6, 40] };
   for (const [name, [x, y]] of Object.entries(places)) expect(first(x, y), name).toBe(true);
-  expect(first(52.6, 27), 'in the pond').toBe(false);
-  expect(first(64, 35), 'behind the barrier').toBe(false);
-  expect(first(28, 13), 'the field at level 1').toBe(false);
-  expect(second(28, 13), 'the field at level 2').toBe(true);
-  for (const [x, y] of [[14, 13], [20, 26], [54, 13]]) expect(second(x, y), `the land at ${x}, ${y} at level 2`).toBe(false);
+  expect(first(52.6, 32), 'in the pond').toBe(false);
+  expect(first(64, 40), 'behind the barrier').toBe(false);
+  expect(first(28, 18), 'the field at level 1').toBe(false);
+  expect(second(28, 18), 'the field at level 2').toBe(true);
+  expect([first(28, 13.4), second(28, 13.4)], 'in front of the shed').toEqual([false, true]);
+  for (const [x, y] of [[14, 18], [20, 31], [54, 18]]) expect(second(x, y), `the land at ${x}, ${y} at level 2`).toBe(false);
   const arrive = plot.arrivals.village!;
   expect(isSolid(plot, ...arrive, PLAYER_FOOT) || plot.exits.some(({ box }) => isInside(box, ...arrive))).toBe(false);
 });
@@ -67,19 +68,19 @@ test('on the plot the house, the pond and the gate are open, and the rest waits 
 test('the road leads to the village and back, and the land that is still closed says so', async ({ page }) => {
   await enterWorld(page);
   expect((await player(page)).map).toBe('plot');
-  await hold(page, 'ArrowDown', ({ y }) => y > 19.6 * CELL);
+  await hold(page, 'ArrowDown', ({ y }) => y > 24.6 * CELL);
   await hold(page, 'ArrowLeft', ({ x }) => x < 26 * CELL);
   await page.keyboard.down('ArrowUp');
   await expect(page.getByText('Lahan ini masih penuh semak. Baca papannya buat buka kebun.')).toBeVisible();
   await expect.poll(async () => (await player(page)).walking).toBe(false);
-  expect((await player(page)).y).toBeGreaterThan(18 * CELL);
+  expect((await player(page)).y).toBeGreaterThan(23 * CELL);
   await page.keyboard.up('ArrowUp');
-  await hold(page, 'ArrowDown', ({ y }) => y > 19.6 * CELL);
+  await hold(page, 'ArrowDown', ({ y }) => y > 24.6 * CELL);
   await expect(page.getByText('Lahan ini masih penuh semak.')).toBeHidden();
   await hold(page, 'ArrowRight', ({ x }) => x > 40.7 * CELL);
   await hold(page, 'ArrowDown', ({ map }) => map === 'village');
   await hold(page, 'ArrowUp', ({ map }) => map === 'plot');
-  expect((await player(page)).y).toBeGreaterThan(40 * CELL);
+  expect((await player(page)).y).toBeGreaterThan(45 * CELL);
 });
 
 test('the player walks in every direction with the arrows and with WASD, and stops when the key is let go', async ({ page }) => {
@@ -101,7 +102,7 @@ test('the player walks in every direction with the arrows and with WASD, and sto
 
 test('the cabin stops the player, who keeps standing in front of the door', async ({ page }) => {
   await enterWorld(page);
-  const { y: wall } = plot.house!;
+  const { y: wall } = plot.houses[0];
   await page.keyboard.down('ArrowUp');
   await expect.poll(async () => { const { facing, walking } = await player(page); return `${facing} ${walking}`; }).toBe('back false');
   const stopped = await player(page);
@@ -195,7 +196,7 @@ test('the small round map moves with the player, on both maps', async ({ page })
   };
   await expect(map).toContainText('Rumah kamu');
   await agrees(plot);
-  await hold(page, 'ArrowDown', ({ y }) => y > 20 * CELL);
+  await hold(page, 'ArrowDown', ({ y }) => y > 25 * CELL);
   await agrees(plot);
   await hold(page, 'ArrowDown', ({ map }) => map === 'village');
   await expect(map).toContainText('Kampung');

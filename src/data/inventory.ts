@@ -1,4 +1,5 @@
-import { AXES, isRod, RODS, stackLimit, type AxeId, type ItemId, type RodId } from './items';
+import { isCrop, isSeed } from './farm';
+import { AXES, isFarmTool, isRod, RODS, stackLimit, type AxeId, type ItemId, type RodId } from './items';
 
 export interface Stack {
   id: ItemId;
@@ -10,13 +11,15 @@ export type Slots = (Stack | null)[];
 /** The larger house has the second chest. */
 export type Chest = 'chest' | 'chest2';
 export const CHESTS: Chest[] = ['chest', 'chest2'];
-/** The bag, the bar at the bottom of the screen, and the chests and the rack for rods in the house. Only what lies in the bar can be held. */
-export type Place = 'bag' | 'bar' | Chest | 'rack';
+/** The bag, the bar at the bottom of the screen, the chests and the rack for rods in the house, and the shed of the farm. Only what lies in the bar can be held. */
+export type Place = 'bag' | 'bar' | Chest | 'rack' | 'shed';
+/** What can be opened to put things in. */
+export type Store = Exclude<Place, 'bag' | 'bar'>;
 export type Places = Record<Place, Slots>;
-export const SLOT_COUNT: Record<Place, number> = { bag: 12, bar: 5, chest: 20, chest2: 20, rack: 3 };
+export const SLOT_COUNT: Record<Place, number> = { bag: 12, bar: 5, chest: 20, chest2: 20, rack: 3, shed: 20 };
 export const ALL_PLACES = Object.keys(SLOT_COUNT) as Place[];
-/** Only rods stand on the rack. */
-export const accepts = (place: Place, id: ItemId) => place !== 'rack' || isRod(id);
+/** Only rods stand on the rack, and only what belongs to the farm goes into the shed. */
+export const accepts = (place: Place, id: ItemId) => (place === 'rack' ? isRod(id) : place !== 'shed' || isFarmTool(id) || isSeed(id) || isCrop(id));
 
 export interface SlotRef {
   place: Place;
@@ -29,7 +32,7 @@ export const usedSlots = (slots: Slots) => slots.filter(Boolean).length;
 
 /** What the player carries. New things go into the bag first, and into the bar when the bag is full. */
 export const CARRIED: Place[] = ['bag', 'bar'];
-/** Rods, axes and seeds go where the player can take them in the hand. */
+/** Rods, axes, seeds and the tools of the farm go where the player can take them in the hand. */
 export const TOOLS_FIRST: Place[] = ['bar', 'bag'];
 
 /** How many of an item are in these places. */

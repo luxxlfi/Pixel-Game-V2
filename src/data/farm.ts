@@ -124,19 +124,21 @@ export function grown(patch: Patch, now: number): Patch {
 
 /** What can be done with a bed, or why nothing can. */
 export type Work = 'till' | 'plant' | 'water' | 'harvest';
-export type Deed = Work | 'no-seed' | 'other-tier' | 'growing' | 'full';
+export type Deed = Work | 'no-hoe' | 'no-seed' | 'other-tier' | 'no-can' | 'dry-can' | 'growing' | 'full';
 export const isWork = (deed: Deed): deed is Work => deed === 'till' || deed === 'plant' || deed === 'water' || deed === 'harvest';
 
-/** held: what the player has in the hand. hasRoom: whether a harvest still fits into the bag. */
-export function deedFor(farm: Farm, key: string, held: ItemId | null, hasRoom: (crop: CropId) => boolean, now: number): Deed {
-  if (!farm[key]) return 'till';
+/** held: what the player has in the hand. water: how often the can still waters a bed. hasRoom: whether a harvest still fits into the bag. */
+export function deedFor(farm: Farm, key: string, held: ItemId | null, water: number, hasRoom: (crop: CropId) => boolean, now: number): Deed {
+  if (!farm[key]) return held === 'hoe' ? 'till' : 'no-hoe';
   const patch = grown(farm[key], now);
   if (patch.crop === null) {
     if (!isSeed(held)) return 'no-seed';
     return cropOfSeed(held).tier === bedOf(key).tier ? 'plant' : 'other-tier';
   }
   if (isRipe(patch)) return hasRoom(patch.crop) ? 'harvest' : 'full';
-  return patch.wet === null ? 'water' : 'growing';
+  if (patch.wet !== null) return 'growing';
+  if (held !== 'watering-can') return 'no-can';
+  return water > 0 ? 'water' : 'dry-can';
 }
 
 /** The farm after the work on one bed. */

@@ -2,7 +2,7 @@
 
 There are two maps: `plot`, the land of the player with the house and the pond, and `village`. The road out of the gate leads to the village. The plot has a second version, `plot-2`, which is wider: it takes the place of the first one when the player buys the stone house.
 
-Everything in this folder is made by the scripts in `scripts/world/`. Most of it is drawn there, in the style of the reference pictures. The trees, bushes, rocks and dead wood, the ground, the plants of the garden, the harvest, the people of the village, and the stone house are cut out of the owner's asset pictures: the clean pieces are in `scripts/world/art/`, and `art.mjs` hands them out. Do not edit the PNG or JSON files by hand: change a script and run it again from the project folder.
+Everything in this folder is made by the scripts in `scripts/world/`. Most of it is drawn there, in the style of the reference pictures. The trees, bushes, rocks and dead wood, the ground, the plants of the garden, the harvest, the people of the village, the stone house, and the shed for the farm are cut out of the owner's asset pictures: the clean pieces are in `scripts/world/art/`, and `art.mjs` hands them out. Do not edit the PNG or JSON files by hand: change a script and run it again from the project folder.
 
 | Script | Draws |
 | --- | --- |
@@ -10,19 +10,22 @@ Everything in this folder is made by the scripts in `scripts/world/`. Most of it
 | `plants.mjs` | bushes, ferns, grass, mushrooms, rocks, and dead wood from the owner's picture. The flower beds, reeds, and water lilies are not in it and are drawn |
 | `cabin.mjs` | the log cabin, the parts of the player's cabin that opens up, smoke, firewood, crates, and sacks |
 | `house.mjs` | the furniture inside the house |
-| `fishing.mjs` | the rods in the player's hand, floats, the wolf's crate of coins and its sign, and the pictures of rods and fish in `assets/items/` |
-| `chopping.mjs` | the axes in the player's hand, the smith's rack, the wood that jumps out of a felled tree, and the pictures of axes and wood in `assets/items/` |
+| `fishing.mjs` | the rods in the player's hand and at work, floats, the wolf's crate of coins and its sign, and the pictures of rods and fish in `assets/items/` |
+| `chopping.mjs` | the axes in the player's hand and at work, the smith's rack, the wood that jumps out of a felled tree, and the pictures of axes and wood in `assets/items/` |
 | `people.mjs` | the woman of the shop and the smith: how they breathe and close their eyes |
 | `cottage.mjs` | the well, lamps, signs, benches, barrels, and flower pots |
 | `smithy.mjs` | the smith's house, on the left in the village |
 | `shop.mjs` | the shop "Toko Sanverse", on the right in the village, and its wagon |
 | `farm.mjs` | the barn, the silo, the windmill, hay, and farm tools |
-| `crops.mjs` | the plants of the garden in every step, tilled earth, crates of vegetables, the signs at the closed lands and in front of the house, the hoe, and the pictures of seeds and harvest in `assets/items/` |
+| `crops.mjs` | the plants of the garden in every step, tilled earth, crates of vegetables, the signs at the closed lands and in front of the house, the hoe, the watering can, and the pictures of seeds, harvest and farm tools in `assets/items/` |
 | `garden.mjs` | fences, scarecrows, market stalls, and baskets |
 | `river.mjs` | the bridge, sparkles and ripples on the water, and fish, splashes and butterflies |
 | `animals.mjs` | the animals |
 | `room.mjs` | the floor and the walls inside the cabin (`home.png`) |
-| `stone.mjs` | the stone house, taken apart into the outside, the rooms, the door, and the shed (`stone.png`), and its small picture for the panel |
+| `stone.mjs` | the stone house, taken apart into the outside, the rooms, the door, and its shed (`stone.png`), and its small picture for the panel |
+| `shed.mjs` | the shed for the farm above the first garden: outside, room and door (`shed.png`) |
+| `doors.mjs` | nothing by itself: takes the door out of the picture of a house |
+| `swings.mjs` | nothing by itself: how the tools are held at work, and the trails that they leave in the air |
 | `wood.mjs` | nothing by itself: logs, boards and stone walls for the buildings |
 | `ground.mjs`, `tiles.mjs` | nothing by itself: grass, earth, and paving for the maps |
 | `map.mjs` | for each map the ground (`plot-ground-0` to `plot-ground-8`) and a list of what stands where (`plot.json`), and with `waves.mjs` the moving water of the pond (`plot-water`). The same for `plot-2` |
@@ -50,23 +53,35 @@ The sign in front of the cabin sells the stone house for the price in `src/data/
 | Tier 2 | 3 | 16 cells with two free ones between them | stay, 3 pieces per harvest |
 | Tier 3 | 4 | 12 places of 2 by 2 cells | trees, stay, 5 pieces per harvest |
 
-A bed only takes the plants of its own tier. Plants that stay can be pulled out. A young tree too, but a grown one has to be felled with an axe: `wood` in `farm.ts` says how much wood each step gives, and `hits` in `src/data/items.ts` how often an axe has to hit. After that the bed is free for another tree. `src/game/Axe.ts` swings the axe, and `FarmField.ts` lets the tree fall. The first axe is stuck in the block in front of the player's house (`axe` in `plot.mjs`). The smith in front of the forge in the village buys the wood and sells better axes, which need fewer blows and give extra wood: see `src/components/SmithPanel.tsx`. The trees of the forest cannot be felled.
+A bed only takes the plants of its own tier. Plants that stay can be pulled out. A young tree too, but a grown one has to be felled with an axe: `wood` in `farm.ts` says how much wood each step gives, and `hits` in `src/data/items.ts` how often an axe has to hit. After that the bed is free for another tree. `FarmField.ts` lets the tree fall. The first axe is stuck in the block in front of the player's house (`axe` in `plot.mjs`). The smith in front of the forge in the village buys the wood and sells better axes, which need fewer blows and give extra wood: see `src/components/SmithPanel.tsx`. The trees of the forest cannot be felled.
+
+Tilling needs the hoe in the hand, and watering the watering can. One filling is enough for 10 beds (`CAN_SIZE` in `items.ts`): then the player taps the water of the pond with the can in the hand, or presses E beside it. Both tools are kept in the shed above the first garden, which has 20 slots and only takes tools, seeds, and harvest. `scripts/world/shed-home.mjs` says what is where in it, as `home.mjs` does for the cabin.
 
 `src/game/FarmField.ts` shows one garden, `src/components/LandPanel.tsx` is the sign, and `src/components/ShopPanel.tsx` the shop in the village, where `src/game/Villager.ts` moves the woman. She buys only the harvest, the wolf takes only fish, and the smith only wood.
 
 A plant starts as `<name>-0` in `crops.mjs`. `steps` in `farm.ts` says which picture belongs to which step, and `back` to which step it returns after a harvest.
 
+## The player at work
+
+`src/data/swings.json` holds every kind of work, moment by moment: `chop`, `till`, `pour`, `fill`, and for the rod `cast`, `wait`, `pull` and `land`. `until` says when each moment ends, in seconds. A moment says where the hand is, where the tool points, how far the second hand is along the tool, and how the body leans, sinks, and stands. The left side is the right one turned around.
+
+- `src/game/arms.ts` takes the arms off the dressed character and draws them again so that the hands reach the tool. It works with all clothes.
+- `src/game/PoseBook.ts` keeps these pictures. `poseWorker.ts` draws them in a thread of its own as soon as the player holds a tool.
+- `src/game/AtWork.ts` shows them with the tool and its trail. The tree or the bed only changes in the moment of the hit (`HIT` in `src/data/swings.ts`).
+
+After a change in `swings.json`, run `chopping.mjs`, `crops.mjs`, and `fishing.mjs`, which draw the tools and the trails for it.
+
 ## The house, fishing, and the wolf
 
 The inside of the house lies on the plot, below the roof. `src/game/House.ts` lets the roof and the front fade away while the player is inside. `scripts/world/home.mjs` says where the furniture stands, in pixels of the picture of the cabin. After a change there, run `cabin.mjs`, `room.mjs`, and `map.mjs`. `stone-home.mjs` does the same for the stone house, whose furniture is part of the picture of its rooms: run `stone.mjs` and `map.mjs`.
 
-`actions` in `home.mjs`, `stone-home.mjs`, `plot.mjs`, and `village.mjs` are the places where the player can do something: open the door, use the wardrobe, the rack, or the chest, take the axe, read the sign, go shopping, talk to the smith, or feed the wolf. With `until`, a place is only there below that level. The button only shows while the player stands in the box.
+`actions` in `home.mjs`, `stone-home.mjs`, `shed-home.mjs`, `plot.mjs`, and `village.mjs` are the places where the player can do something: open the door, use the wardrobe, the rack, or the chest, take the axe, read the sign, go shopping, talk to the smith, or feed the wolf. With `until`, a place is only there below that level. The button only shows while the player stands in the box.
 
 Prices, chances, and how hard each fish is to land are in `src/data/items.ts`. How the line is thrown and pulled in is in `src/game/Fishing.ts`, and the game with the bar in `src/components/FishingGame.tsx`.
 
 The wolf gives coins for fish and sells rods: `src/game/Wolf.ts` moves it on the map, `src/components/WolfPanel.tsx` is what opens.
 
-The bag has 12 slots, the bar at the bottom of the screen 5, each chest 20, and the rack 3, only for rods (`SLOT_COUNT` in `src/data/inventory.ts`). Ten fish of a kind fit into one slot, and twenty seeds or pieces of the harvest (`stackLimit` in `src/data/items.ts`). Only what lies in the bar can be held. Coins and things are only saved in the browser, by `src/storage/progressStorage.ts`, which also reads the saves from before there were slots.
+The bag has 12 slots, the bar at the bottom of the screen 5, each chest 20, the shed 20, and the rack 3, only for rods (`SLOT_COUNT` in `src/data/inventory.ts`). Ten fish of a kind fit into one slot, and twenty seeds or pieces of the harvest (`stackLimit` in `src/data/items.ts`). Only what lies in the bar can be held. Coins and things are only saved in the browser, by `src/storage/progressStorage.ts`, which also reads the saves from before there were slots.
 
 The small round map in the corner is drawn once for each map from everything that stands on it (`src/game/miniature.ts`). `src/components/MiniMap.tsx` moves it so that the player stays in the middle.
 

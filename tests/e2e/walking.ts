@@ -46,7 +46,7 @@ export async function belongings(page: Page) {
 }
 
 /** A slot of the bag, the bar, a chest, or the rack, counted from 0. */
-export const slot = (page: Page, place: 'bag' | 'bar' | 'chest' | 'chest2' | 'rack', index: number) => page.locator(`[data-slot="${place}:${index}"]`);
+export const slot = (page: Page, place: 'bag' | 'bar' | 'chest' | 'chest2' | 'shed' | 'rack', index: number) => page.locator(`[data-slot="${place}:${index}"]`);
 
 /** Starts the game with these things and goes into the world. */
 export async function enterWith(page: Page, progress: object) {

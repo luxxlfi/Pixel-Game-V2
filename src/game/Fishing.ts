@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
-import { fishFor, getRod, isAxe, isFish, isMaterial, isRod, type AxeId, type FishId, type ItemId, type RodId } from '../data/items';
+import { fishFor, getRod, isAxe, isFarmTool, isFish, isRod, type AxeId, type FishId, type ItemId, type RodId } from '../data/items';
+import { HIT, startOf, type SwingKind } from '../data/swings';
+import type { AtWork } from './AtWork';
 import { layFingers } from './fingers';
 import type { WorldSpot, WorldScene } from './WorldScene';
 import type { Direction } from '../types/character';
@@ -18,8 +20,10 @@ interface FishingOptions {
   onStage: (stage: FishingStage, fish: FishId | null) => void;
 }
 
-/** Seconds: swinging the rod back, the flight of the float, how long a fish needs to reach it, the mark above the head, and showing the catch. */
-const [SWING, FLIGHT, APPROACH, MARK, LANDING, SHOW] = [0.26, 0.46, 1.3, 0.75, 0.5, 1.3];
+/** Seconds until the line flies away. */
+const SWING = startOf('cast', HIT.cast);
+/** Seconds: the flight of the float, how long a fish needs to reach it, the mark above the head, and showing the catch. */
+const [FLIGHT, APPROACH, MARK, LANDING, SHOW] = [0.46, 1.3, 0.75, 0.5, 1.3];
 const WAIT = [1.8, 4.6] as const;
 /** The float does not land closer to the feet than this. */
 const NEAREST = 38;
@@ -28,7 +32,8 @@ const LINE = 0xf1e6c8;
 /** What the player holds, and what happens at the other end of the line. */
 export class Fishing {
   private rod: RodId | null = null;
-  /** Something else from the bar, held up for everyone to see. The axe is drawn by Axe.ts. */
+  private axe: AxeId | null = null;
+  /** Something else from the bar, held up for everyone to see. */
   private shown: Exclude<ItemId, RodId | AxeId> | null = null;
   private stage: FishingStage = 'ready';
   private clock = 0;
@@ -37,7 +42,9 @@ export class Fishing {
   private caught = false;
   private announced = false;
   private goal = { x: 0, y: 0 };
-  private readonly rodImage: Phaser.GameObjects.Sprite;
+  /** The end of the rod. */
+  private tip = { x: 0, y: 0 };
+  private readonly toolImage: Phaser.GameObjects.Sprite;
   private readonly fingers: Phaser.GameObjects.Sprite;
   private readonly float: Phaser.GameObjects.Sprite;
   private readonly mark: Phaser.GameObjects.Sprite;
@@ -46,8 +53,8 @@ export class Fishing {
   private readonly heldThing: Phaser.GameObjects.Image;
   private readonly line: Phaser.GameObjects.Graphics;
 
-  constructor(private readonly scene: WorldScene, private readonly options: FishingOptions) {
-    this.rodImage = scene.addSprite('rod-wood-front-hold', 0, 0).setVisible(false);
+  constructor(private readonly scene: WorldScene, private readonly atWork: AtWork, private readonly options: FishingOptions) {
+    this.toolImage = scene.addSprite('rod-wood-front-hold', 0, 0).setVisible(false);
     this.fingers = scene.add.sprite(0, 0, 'player').setVisible(false);
     this.float = scene.addSprite('float-air', 0, 0).setVisible(false);
     this.mark = scene.addSprite('bite-mark', 0, 0).play('bite-mark').setVisible(false);
@@ -74,10 +81,11 @@ export class Fishing {
     const rod = item !== null && isRod(item) ? item : null;
     if (rod !== this.rod && !this.busy) this.reelIn();
     this.rod = rod;
+    this.axe = item !== null && isAxe(item) ? item : null;
     this.shown = item !== null && !isRod(item) && !isAxe(item) ? item : null;
     if (!this.shown) return;
-    if (isFish(this.shown)) this.heldThing.setTexture(`item-${this.shown}`).setOrigin(0.5);
-    else this.heldThing.setTexture(isMaterial(this.shown) ? 'chopping' : 'crops', `held-${this.shown}-0`).setOrigin(0.5);
+    if (isFish(this.shown)) this.heldThing.setTexture(`item-${this.shown}`).setFlipX(false).setOrigin(0.5);
+    else this.scene.lookLike(this.heldThing, `held-${this.shown}`);
   }
 
   /** Throws the line towards a spot. Returns where the player looks then, or null if there is no water within reach. */
@@ -115,25 +123,35 @@ export class Fishing {
     this.enter('landing');
   }
 
-  /** hand: where the rod is held. hero: the picture of the player in this moment. */
-  update(seconds: number, hand: Hand, hero: Phaser.GameObjects.Sprite, facing: Direction): void {
+  /** hand: where things are held. hero: the picture of the player in this moment. working: the player uses the tool, which AtWork shows. */
+  update(seconds: number, hand: Hand, hero: Phaser.GameObjects.Sprite, facing: Direction, working: boolean): void {
     this.clock += seconds;
     this.play(hero);
     this.line.clear();
-    this.rodImage.setVisible(this.rod !== null);
-    this.heldThing.setVisible(this.shown !== null).setPosition(hand.x, hand.y).setDepth(hero.depth + 0.02);
+    // Tools point away from the body.
+    if (this.shown !== null && isFarmTool(this.shown)) this.scene.lookLike(this.heldThing, `held-${this.shown}`, { turned: facing === 'left' || facing === 'front' });
+    const pose = this.pose();
+    const tool = this.rod ?? this.axe;
+    const idle = !working && !pose;
+    this.heldThing.setVisible(idle && this.shown !== null).setPosition(hand.x, hand.y).setDepth(hero.depth + 0.02);
+    this.toolImage.setVisible(idle && tool !== null);
     layFingers(this.fingers, hand, hero);
-    this.fingers.setVisible(this.rod !== null || this.shown !== null);
-    if (!this.rod) return;
+    this.fingers.setVisible(idle && (tool !== null || this.shown !== null));
+    if (pose && this.rod) {
+      this.tip = this.atWork.show(pose, this.clock, this.rod, hero, facing, this.stage === 'waiting' || this.stage === 'bite');
+      if (this.float.visible) this.drawLine(this.tip.x, this.tip.y, hero.depth + (facing === 'back' ? -0.04 : 0.01));
+    } else if (tool) {
+      this.scene.lookLike(this.toolImage, `${tool}-${facing}-hold`);
+      this.toolImage.setPosition(hand.x, hand.y).setDepth(hero.depth + 0.02);
+    }
+  }
 
-    const pose = this.stage === 'casting' ? (this.clock < SWING ? 'back' : 'out') : this.stage === 'waiting' ? 'out' : this.stage === 'bite' || (this.stage === 'landing' && this.clock < LANDING * 0.4) ? 'bend' : 'hold';
-    const name = `${this.rod}-${facing}-${pose}`;
-    const { foot, tip } = this.scene.spriteInfo(name);
-    // Swung over the shoulder, or thrown away from the viewer, the rod is on the far side of the body.
-    const far = (facing === 'front' && pose === 'back') || (facing === 'back' && pose !== 'hold' && pose !== 'back');
-    this.rodImage.setTexture('fishing', `${name}-0`).setDisplayOrigin(...foot).setPosition(hand.x, hand.y).setDepth(hero.depth + (far ? -0.03 : 0.02));
-    if (far) this.fingers.setVisible(false);
-    if (this.float.visible && tip) this.drawLine(hand.x + tip[0], hand.y + tip[1], hero.depth + (far ? -0.04 : 0.01));
+  /** How the player stands while the line is out, or null. */
+  private pose(): SwingKind | null {
+    if (this.stage === 'casting') return 'cast';
+    if (this.stage === 'waiting') return 'wait';
+    if (this.stage === 'bite') return 'pull';
+    return this.stage === 'landing' && this.clock < LANDING ? 'land' : null;
   }
 
   private enter(stage: FishingStage): void {
@@ -162,8 +180,8 @@ export class Fishing {
         this.enter('waiting');
         return;
       }
-      const fromY = hero.y - 70;
-      this.showFloat('float-air', Phaser.Math.Linear(hero.x, goal.x, flown), Phaser.Math.Linear(fromY, goal.y, flown) - Math.sin(flown * Math.PI) * 46).setDepth(hero.depth + 40);
+      // The end of the rod follows the float a little.
+      this.showFloat('float-air', Phaser.Math.Linear(this.tip.x, goal.x, flown), Phaser.Math.Linear(this.tip.y, goal.y, flown) - Math.sin(flown * Math.PI) * 34).setDepth(hero.depth + 40);
     } else if (this.stage === 'waiting') {
       this.showFish(clock - (this.wait - APPROACH));
       if (clock < this.wait) return;

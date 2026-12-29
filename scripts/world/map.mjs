@@ -13,7 +13,7 @@ import { drawWaves } from './waves.mjs';
 const FOLDER = 'assets/world';
 /** Size of the squares in which the map remembers where nobody can walk. */
 const STEP = 8;
-const sprites = Object.assign({}, ...['trees', 'plants', 'cabin', 'cottage', 'farm', 'garden', 'river', 'house', 'fishing', 'wolf', 'shop', 'smithy', 'crops', 'chopping', 'people', 'stone'].map((group) => JSON.parse(fs.readFileSync(`${FOLDER}/${group}.json`, 'utf8'))));
+const sprites = Object.assign({}, ...['trees', 'plants', 'cabin', 'cottage', 'farm', 'garden', 'river', 'house', 'fishing', 'wolf', 'shop', 'smithy', 'crops', 'chopping', 'people', 'stone', 'shed'].map((group) => JSON.parse(fs.readFileSync(`${FOLDER}/${group}.json`, 'utf8'))));
 
 /** Everything that stands on the map: what the layout names, and the forest and the plants that grow where there is room. wild: what grows. */
 function stock(layout, next) {
@@ -110,13 +110,19 @@ function buildMap(mapName, layout) {
   const { things } = stock(layout, next);
   const place = (name, x, y) => things.push({ name, x: Math.round(x * CELL), y: Math.round(y * CELL), ...sprites[name] });
 
-  // The house of the player: its picture is taken apart by the game, and its furniture stands on the floor inside.
-  const home = layout.house && things.find(({ name }) => name === layout.house.building);
-  const [toX, toY] = home ? [home.x - layout.house.FOOT[0], home.y - layout.house.FOOT[1]] : [0, 0];
-  const moved = ([left, top, ...size]) => [left + toX, top + toY, ...size];
-  const movedThing = ([name, ...spot]) => [name, ...moved(spot)];
-  const indoors = home ? layout.house.furniture.map(([name, x, y]) => ({ name, x: x + toX, y: y + toY, ...sprites[name] })) : [];
-  const house = home && { look: layout.house.look, wideRooms: layout.house.wideRooms, x: home.x, y: home.y, inside: layout.house.inside.map(moved), door: moved(layout.house.door), rack: layout.house.rack.map(moved), lids: layout.house.lids.map(movedThing), fading: layout.house.fading.map(movedThing) };
+  // The houses that open up: their pictures are taken apart by the game, and their furniture stands on the floor inside.
+  const homes = layout.houses.map((home) => ({ home, stands: things.find(({ name }) => name === home.building) }));
+  const buildings = new Set(homes.map(({ stands }) => stands));
+  const [indoors, houses, houseWalls, houseActions] = [[], [], [], []];
+  for (const { home, stands } of homes) {
+    const [toX, toY] = [stands.x - home.FOOT[0], stands.y - home.FOOT[1]];
+    const moved = ([left, top, ...size]) => [left + toX, top + toY, ...size];
+    const movedThing = ([name, ...spot]) => [name, ...moved(spot)];
+    indoors.push(...home.furniture.map(([name, x, y]) => ({ name, x: x + toX, y: y + toY, ...sprites[name] })));
+    houses.push({ look: home.look, wideRooms: home.wideRooms, x: stands.x, y: stands.y, inside: home.inside.map(moved), door: moved(home.door), rack: home.rack.map(moved), lids: home.lids.map(movedThing), tools: home.tools.map(movedThing), fading: home.fading.map(movedThing) });
+    houseWalls.push(...home.walls.map(moved));
+    houseActions.push(...home.actions.map(({ box, ...rest }) => ({ box: moved(box), ...rest })));
+  }
 
   // The bridge: its back edge is where it is sorted, the railing in front has its own place.
   const { length, depth, rise } = sprites.bridge;
@@ -162,8 +168,8 @@ function buildMap(mapName, layout) {
 
   // Where nobody can walk: water, the edge of the map, and the foot of everything solid.
   const walls = [
-    ...[...things.filter((thing) => thing !== home), ...indoors].flatMap((thing) => thing.solid.map(([x, y, width, height]) => [thing.x + x, thing.y + y, width, height])),
-    ...(home ? layout.house.walls.map(moved) : []),
+    ...[...things.filter((thing) => !buildings.has(thing)), ...indoors].flatMap((thing) => thing.solid.map(([x, y, width, height]) => [thing.x + x, thing.y + y, width, height])),
+    ...houseWalls,
     ...(bridge ? [[bridge.x - length / 2, bridge.top - 4, length, 12], [bridge.x - length / 2, bridge.top + depth - 6, length, 12]] : []),
     ...layout.walls.map(pixels),
   ];
@@ -189,7 +195,7 @@ function buildMap(mapName, layout) {
   }
 
   const lists = {
-    things: [...things.filter((thing) => thing !== home), ...indoors].sort((a, b) => a.y - b.y).map(({ name, x, y }) => [name, x, y]),
+    things: [...things.filter((thing) => !buildings.has(thing)), ...indoors].sort((a, b) => a.y - b.y).map(({ name, x, y }) => [name, x, y]),
     floating: [...(waves ? [waves] : []), ...layout.lilies.map(([name, x, y]) => [name, ...pixels([x, y])]), ...glints, ...jetties.map((spot) => ['jetty', ...spot])],
     fish: layout.fish.map(pixels),
     animals: layout.animals.map(([kind, ...area]) => [kind, ...pixels(area)]),
@@ -201,8 +207,8 @@ function buildMap(mapName, layout) {
     ground: mapName, width: WIDTH, height: HEIGHT, start: pixels([layout.start.x, layout.start.y]), bridge, step: STEP,
     exits: layout.exits.map(({ box, ...rest }) => ({ box: pixels(box), ...rest })),
     arrivals: Object.fromEntries(Object.entries(layout.arrivals).map(([from, spot]) => [from, pixels(spot)])),
-    house, axe: layout.axe && pixels(layout.axe),
-    actions: [...layout.actions.map(({ box, ...rest }) => ({ box: pixels(box), ...rest })), ...(home ? layout.house.actions.map(({ box, ...rest }) => ({ box: moved(box), ...rest })) : [])],
+    houses, axe: layout.axe && pixels(layout.axe),
+    actions: [...layout.actions.map(({ box, ...rest }) => ({ box: pixels(box), ...rest })), ...houseActions],
     notices: layout.notices.map(({ box, text }) => ({ box: pixels(box), text })),
     gardens: layout.gardens.map(pixels),
     areas: layout.areas.map(({ box, level, text, cover }) => ({ box: pixels(box), level, text, cover: cover.map(([name, x, y]) => [name, ...pixels([x, y])]).sort((a, b) => a[2] - b[2]) })),
