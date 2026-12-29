@@ -4,7 +4,7 @@ import villageData from '../../assets/world/village.json' with { type: 'json' };
 import type { WorldMap } from '../../src/data/world';
 import { closedAreas, isInside, isSolid, PLAYER_FOOT } from '../../src/game/ground';
 import { button, openGame, reopenGame } from './characters';
-import { CELL, enterWorld, hold, OFTEN, player, reach, worldReady } from './walking';
+import { CELL, enterWorld, hold, OFTEN, player, reach, worldReady, PHONE } from './walking';
 import { leaveWardrobe, openClothes, TOP } from './wardrobe';
 
 const [plot, village] = [plotData, villageData] as unknown as WorldMap[];
@@ -144,7 +144,7 @@ test('the player wears what was chosen at the wardrobe, and the choice is saved'
 });
 
 test.describe('on a phone', () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test.use(PHONE);
 
   test('the round arrows move the player, also when the finger slides to another arrow', async ({ page }) => {
     await enterWorld(page);

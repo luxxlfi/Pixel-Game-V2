@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { button } from './characters';
-import { belongings, CELL, enterWith, hold, slot } from './walking';
+import { belongings, CELL, enterWith, hold, slot, PHONE } from './walking';
 
 const fish = (id: string, count: number) => ({ id, count });
 const rod = { id: 'rod-wood', count: 1 };
@@ -86,7 +86,7 @@ test('without a free slot the line stays out of the water, so that no fish gets 
 });
 
 test.describe('on a phone', () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test.use(PHONE);
 
   test('a finger drags things from the bag to the bar', async ({ page }) => {
     await enterWith(page, { schemaVersion: 3, coins: 0, bag: [fish('nila', 4)], bar: [rod], chest: [], hand: 0, rack: [] });

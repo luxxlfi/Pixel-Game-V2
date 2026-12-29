@@ -4,7 +4,7 @@ import villageData from '../../assets/world/village.json' with { type: 'json' };
 import type { WorldMap } from '../../src/data/world';
 import { closedAreas, isInside, isWater } from '../../src/game/ground';
 import { button, reopenGame } from './characters';
-import { belongings, CELL, enterWith, enterWorld, hold, reach, slot } from './walking';
+import { belongings, CELL, enterWith, enterWorld, hold, reach, slot, PHONE } from './walking';
 
 const [plot, village] = [plotData, villageData] as unknown as WorldMap[];
 const stage = (page: Page) => page.locator('.world-host').getAttribute('data-fishing');
@@ -119,12 +119,12 @@ test('the wolf gives coins for the fish it eats, and swaps a better rod for them
 });
 
 test.describe('on a phone', () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test.use(PHONE);
 
   test('a tap on the water throws the line, and the game can be played with taps', async ({ page }) => {
     await enterWith(page, { coins: 0, fish: {}, rods: ['rod-wood'], holding: 'rod-wood' });
     await walkToThePond(page);
-    await page.touchscreen.tap(290, 470);
+    await page.touchscreen.tap(517, 243);
     await expect(page.getByRole('dialog', { name: 'Tarik ikannya' })).toBeVisible({ timeout: 20_000 });
     await playGame(page, true);
     await expect(page.getByText(/^Dapat /)).toBeVisible();

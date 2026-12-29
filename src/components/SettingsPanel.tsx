@@ -4,16 +4,19 @@ import { useSound } from '../hooks/useSound';
 import { PixelIcon } from './PixelIcon';
 import { WorldPanel } from './WorldPanel';
 
+/** On a phone, the game sits in a frame. The page around it has to fill the screen, because it turns the frame. */
+const page = window.frameElement?.ownerDocument ?? document;
+
 /** Whether the page fills the screen, and how to change that. null: the browser cannot do it, for example on an iPhone. */
 function useFullScreen(): { full: boolean; toggle: () => void } | null {
-  const [full, setFull] = useState(() => document.fullscreenElement !== null);
+  const [full, setFull] = useState(() => page.fullscreenElement !== null);
   useEffect(() => {
-    const look = () => setFull(document.fullscreenElement !== null);
-    document.addEventListener('fullscreenchange', look);
-    return () => document.removeEventListener('fullscreenchange', look);
+    const look = () => setFull(page.fullscreenElement !== null);
+    page.addEventListener('fullscreenchange', look);
+    return () => page.removeEventListener('fullscreenchange', look);
   }, []);
-  if (!document.fullscreenEnabled) return null;
-  return { full, toggle: () => void (full ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}) };
+  if (!page.fullscreenEnabled) return null;
+  return { full, toggle: () => void (full ? page.exitFullscreen() : page.documentElement.requestFullscreen()).catch(() => {}) };
 }
 
 interface VolumeProps {

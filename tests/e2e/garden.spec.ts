@@ -5,7 +5,7 @@ import { bedKey, CROPS, deedFor, getCrop, grown, isRipe, LANDS, newBeds, normali
 import type { WorldMap } from '../../src/data/world';
 import { closedAreas, isInside } from '../../src/game/ground';
 import { button, reopenGame } from './characters';
-import { belongings, CELL, enterWith, enterWorld, hold, player, reach, saved } from './walking';
+import { belongings, CELL, enterWith, enterWorld, hold, player, reach, saved, PHONE } from './walking';
 
 const [plot, village] = [plotData, villageData] as unknown as WorldMap[];
 const seeds = (id: CropId, count: number) => ({ id: `seed-${id}`, count });
@@ -286,7 +286,7 @@ test('the shop buys the harvest and sells seeds, and the fish stay for the wolf'
 });
 
 test.describe('on a phone', () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test.use(PHONE);
 
   test('a tap on the earth plants and waters, and tells how long it takes', async ({ page }) => {
     await enterWith(page, owner({ farm: newBeds(1), bar: [seeds('corn', 3)], hand: 0 }));
@@ -295,7 +295,7 @@ test.describe('on a phone', () => {
     // On this screen a pixel of the world is a pixel of the screen, and 50 pixels above the foot of the player is the middle.
     const { x, y } = await player(page);
     const [left, top] = plot.gardens[0];
-    const tap = (column: number, row: number) => page.touchscreen.tap(390 / 2 + left + (column + 0.5) * CELL - x, 844 / 2 + top + (row + 0.5) * CELL - (y - 50));
+    const tap = (column: number, row: number) => page.touchscreen.tap(PHONE.viewport.width / 2 + left + (column + 0.5) * CELL - x, PHONE.viewport.height / 2 + top + (row + 0.5) * CELL - (y - 50));
     await tap(5, 3);
     await expect.poll(async () => (await cell(page, '1:5,3')).crop).toBe('corn');
     await tap(5, 3);
