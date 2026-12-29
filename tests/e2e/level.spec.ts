@@ -25,7 +25,8 @@ test('every level needs more than the one before, up to the top', () => {
   expect(steps.every((step, index) => index === 0 || step > steps[index - 1])).toBe(true);
   expect(standing(startOf(4) + 7)).toEqual({ level: 4, done: 7, size: startOf(5) - startOf(4) });
   expect(standing(startOf(TOP_LEVEL) + 1000)).toMatchObject({ level: TOP_LEVEL, size: null });
-  expect(bonusBetween(1, 3)).toBe(1000 + 150);
+  expect([2, 3, 4, 5, 6].map((level) => bonusBetween(level - 1, level))).toEqual([1000, 2000, 5000, 10_000, 300]);
+  expect(bonusBetween(1, 3), 'two levels at once').toBe(1000 + 2000);
 });
 
 test('coins from a thousand on are written short', () => {
