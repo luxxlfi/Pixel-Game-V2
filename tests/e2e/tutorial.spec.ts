@@ -71,11 +71,11 @@ test('Blue comes to a new player, shows the first things, and leaves whoever wan
 
 test('Blue walks ahead, comes back for a player who goes the wrong way, and stays at the goal', async ({ page }) => {
   await enterWith(page, learner(2, {}));
-  await expect(bubble(page)).toContainText('Sini, ikutin gue!');
+  await expect(bubble(page)).toContainText('Sini, ikutin aku!');
   // The pond is on the right.
   await hold(page, 'ArrowDown', ({ y }) => y > 24.4 * CELL);
   await hold(page, 'ArrowLeft', ({ x }) => x < 22 * CELL);
-  await expect(bubble(page)).toContainText('Sini, ikutin gue!');
+  await expect(bubble(page)).toContainText('Sini, ikutin aku!');
   await hold(page, 'ArrowRight', ({ x }) => x > 46 * CELL);
   await expect(bubble(page)).toContainText('Tangkap 1 ikan di kolam, ya!');
 });
@@ -97,9 +97,9 @@ test('the wolf asks for food above its head, and Blue goes on once it has eaten'
   await expect(bubble(page), 'nothing stands above the panel').toBeHidden();
   await button(page, 'Kasih 1 Mujair').click();
   await page.keyboard.press('Escape');
-  await expect(talk(page)).toContainText('Gampang, kan?');
+  await expect(talk(page)).toContainText('nanti aku kasih hadiah');
   await hearOut(page);
-  await expect(goal(page)).toContainText('Mancing sampai Level 2');
+  await expect(goal(page)).toContainText('Pancing beberapa ikan lagi');
   expect((await saved(page)).tutorial).toBe(4);
 });
 

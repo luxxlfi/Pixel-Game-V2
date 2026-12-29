@@ -21,11 +21,11 @@ interface Lesson {
 
 const fishOf = (progress: Progress) => FISH.reduce((sum, { id }) => sum + countItem(progress, id, ALL_PLACES), 0);
 
-/** Blue's first words, before the first lesson. */
+/** Blue's first words, before the first lesson. He says "aku" and "kamu", and he never talks about levels. */
 export const HELLO = [
   'Eh, kamu juga orang luar yang masuk dunia ini, ya?',
-  'Akhirnya gue ada teman! Gue Blue, orang pertama yang nyasar ke sini.',
-  'Sini, gue tunjukin beberapa hal biar kamu nggak bosan di sini.',
+  'Akhirnya aku ada teman! Aku Blue, orang pertama yang nyasar ke sini.',
+  'Sini, aku tunjukin beberapa hal biar kamu nggak bosan di sini.',
 ];
 
 /** What Blue shows to a new player, one after the other. */
@@ -55,14 +55,14 @@ export const LESSONS: Lesson[] = [
     isDone: (now, before) => fishOf(now) < fishOf(before) && now.coins > before.coins,
   },
   {
-    goal: 'Mancing sampai Level 2',
-    says: ['Gampang, kan? Sekarang mancing terus sampai kamu Level 2.', 'Bonusnya 1k koin, pas banget buat buka kebun pertama kamu!'],
+    goal: 'Pancing beberapa ikan lagi di kolam',
+    says: ['Gampang, kan? Kamu pancing beberapa ikan dulu biar terbiasa, nanti aku kasih hadiah!'],
     place: 'pier',
     isDone: ({ xp }) => levelOf(xp) >= LANDS[0].needs,
   },
   {
     goal: 'Baca papan di halaman rumah, terus buka Kebun Tier 1',
-    says: ['Wih, udah Level 2! Baca papan di halaman rumah kamu, terus buka Kebun Tier 1.'],
+    says: ['Wih, kamu udah jago mancing! Hadiah dari aku udah masuk, ya.', 'Sekarang baca papan di halaman rumah kamu, terus buka Kebun Tier 1.'],
     place: 'sign',
     isDone: ({ level }) => level >= LANDS[0].level,
   },
@@ -83,20 +83,20 @@ export const LESSONS: Lesson[] = [
 export const FINISHED = LESSONS.length;
 
 /** What Blue calls while he walks ahead. */
-export const FOLLOW = 'Sini, ikutin gue!';
+export const FOLLOW = 'Sini, ikutin aku!';
 export const GOODBYE = [
-  'Keren! Udah, segitu dulu dari gue. Sisanya kamu pasti bisa sendiri.',
+  'Keren! Udah, segitu dulu dari aku. Sisanya kamu pasti bisa sendiri.',
   'Kalau tanamannya udah gede, panen, terus jual ke Toko Sanverse di kampung.',
-  'Gue nongkrong di kampung, ya. Mampir aja kalau mau ngobrol!',
+  'Aku nongkrong di kampung, ya. Mampir aja kalau mau ngobrol!',
 ];
-export const SKIPPED = ['Oke, jelajahi sendiri aja dulu! Kalau butuh apa-apa, gue nongkrong di kampung.'];
+export const SKIPPED = ['Oke, jelajahi sendiri aja dulu! Kalau butuh apa-apa, aku nongkrong di kampung.'];
 /** What Blue says after the tutorial, one each time. */
 export const TIPS = [
   'Makin bagus pancingnya, makin sering ikan langka nyambar. Serigala Putih jual, lho.',
   'Rajin-rajin nyiram, ya. Tanaman cuma tumbuh kalau tanahnya basah.',
   'Pohon pisang sama kelapa yang udah gede bisa ditebang. Kayunya laku di Pandai Besi.',
   'Tas kamu penuh? Simpan barangnya di kotak dalam rumah.',
-  'Coba tekan level kamu di kiri atas. Di situ kelihatan apa aja yang bakal kebuka.',
+  'Coba tekan bar EXP di kiri atas. Di situ kelihatan apa aja yang bakal kebuka.',
 ];
 
 /** Goes on to the next lesson that the player has not done yet. */
