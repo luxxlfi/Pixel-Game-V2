@@ -67,6 +67,16 @@ test('people in the village see each other come, walk, rise and leave', async ()
   third.leave();
 });
 
+// Has to come before the other tests with logins: afterwards the server knows the keys for them already.
+test('the login of everybody counts when several come at the same moment', async () => {
+  const names = ['Budi', 'Sari', 'Tono'];
+  const tokens = await Promise.all(names.map((name) => server.login(`akun-${name}`)));
+  const players = await Promise.all(names.map((name, index) => new Player().join(name, tokens[index])));
+  const answers = await Promise.all(players.map((player) => player.here()));
+  expect(answers.map(({ mayTalk }) => mayTalk)).toEqual([true, true, true]);
+  for (const player of players) player.leave();
+});
+
 test('only those who are logged in can talk, and only with a real login', async () => {
   const listener = await new Player().join('Budi');
   await listener.here();

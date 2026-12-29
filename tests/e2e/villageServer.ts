@@ -33,7 +33,8 @@ export class VillageServer {
   async start(): Promise<void> {
     this.keys = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']) as CryptoKeyPair;
     const jwk = await crypto.subtle.exportKey('jwk', this.keys.publicKey);
-    this.project = createServer((_request, response) => response.setHeader('content-type', 'application/json').end(JSON.stringify({ keys: [{ ...jwk, kid: 'tes', alg: 'ES256' }] })));
+    // Like the real one, it takes a moment to answer.
+    this.project = createServer((_request, response) => void setTimeout(() => response.setHeader('content-type', 'application/json').end(JSON.stringify({ keys: [{ ...jwk, kid: 'tes', alg: 'ES256' }] })), 200));
     await new Promise<void>((done) => this.project!.listen(0, '127.0.0.1', done));
     this.folder = mkdtempSync(join(tmpdir(), 'sanverse-dunia-'));
     this.child = spawn(process.execPath, [WRANGLER, 'dev', '--ip', '127.0.0.1', '--port', String(this.port), '--inspector-port', String(this.port + 1000), '--var', `SUPABASE_URL:${this.projectUrl}`, '--persist-to', this.folder, '--show-interactive-dev-session=false'], { cwd: FOLDER, env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' }, stdio: 'pipe' });

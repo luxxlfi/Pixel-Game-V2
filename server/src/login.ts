@@ -10,6 +10,8 @@ const read = (text: string) => JSON.parse(new TextDecoder().decode(bytes(text)))
 export class Logins {
   private keys: Key[] = [];
   private at = 0;
+  /** The last look for the keys. Whoever comes while it is still on its way waits for it, too. */
+  private looking: Promise<void> = Promise.resolve();
 
   constructor(private readonly project: string) {}
 
@@ -33,14 +35,19 @@ export class Logins {
 
   private async keyOf(kid: string): Promise<Key | undefined> {
     const find = () => this.keys.find((key) => key.kid === kid);
-    const age = Date.now() - this.at;
-    if (age < (find() ? KEEP : LOOK)) return find();
-    this.at = Date.now();
+    if (Date.now() - this.at >= (find() ? KEEP : LOOK)) {
+      this.at = Date.now();
+      this.looking = this.fetchKeys();
+    }
+    await this.looking;
+    return find();
+  }
+
+  private async fetchKeys(): Promise<void> {
     try {
       const answer = await fetch(`${this.project}/auth/v1/.well-known/jwks.json`);
       if (answer.ok) this.keys = ((await answer.json()) as { keys: Key[] }).keys;
     } catch { /* The keys from before still count. */ }
-    return find();
   }
 }
 
