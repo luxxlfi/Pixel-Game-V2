@@ -1,6 +1,6 @@
 /** Short sounds, made on the spot. */
 
-export type EffectName = 'click' | 'open' | 'swing' | 'cast' | 'splash' | 'bite' | 'hit' | 'miss' | 'catch' | 'lost' | 'coin' | 'door' | 'eat' | 'dig' | 'plant' | 'water' | 'chop' | 'fall';
+export type EffectName = 'click' | 'open' | 'swing' | 'cast' | 'splash' | 'bite' | 'hit' | 'miss' | 'catch' | 'lost' | 'coin' | 'door' | 'eat' | 'dig' | 'plant' | 'water' | 'chop' | 'fall' | 'level';
 
 interface Tone {
   /** Seconds after the start. */
@@ -42,6 +42,7 @@ const EFFECTS: Record<EffectName, { tones?: Tone[]; noise?: Noise[] }> = {
   fall: { noise: [{ from: 700, to: 120, length: 0.34, volume: 0.42, filter: 'lowpass' }], tones: [{ from: 96, to: 48, length: 0.3, volume: 0.36, type: 'triangle' }] },
   plant: { noise: [0, 0.07].map((at) => ({ at, from: 700, to: 380, length: 0.07, volume: 0.2, filter: 'lowpass' as const })), tones: [{ from: 392, to: 523, length: 0.12, volume: 0.13, type: 'triangle' }] },
   water: { noise: [0.05, 0.16, 0.27].map((at) => ({ at, from: 3200, to: 1500, length: 0.17, volume: 0.13, filter: 'bandpass' as const })) },
+  level: { tones: [523, 659, 784, 1047, 784, 1047, 1319].map((from, index) => ({ at: [0, 0.1, 0.2, 0.3, 0.46, 0.56, 0.66][index], from, length: index === 6 ? 0.8 : 0.2, volume: 0.18, type: 'triangle' as const })) },
   eat: { noise: [0.3, 0.46, 0.62].map((at) => ({ at, from: 1500, to: 520, length: 0.08, volume: 0.3, filter: 'bandpass' as const })) },
 };
 

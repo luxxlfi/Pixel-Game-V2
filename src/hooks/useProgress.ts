@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { addItem, ALL_PLACES, axesIn, countItem, moveStack, removeItem, rodsIn, sendAll, sendStack, settle, TOOLS_FIRST, type Place, type Places, type SlotRef } from '../data/inventory';
 import { bedOf, clearBed, CROPS, cropOfSeed, deedFor, getCrop, getLand, isSeed, isWork, LANDS, newBeds, removalOf, seedOf, woodOn, workOn, type CropId, type Farm } from '../data/farm';
 import { STONE_HOUSE } from '../data/house';
-import { CAN_SIZE, FIRST_AXE, FISH, getAxe, getRod, isAxe, isRod, MATERIALS, priceOf, stackLimit, type AxeId, type FishId, type GoodsId, type ItemId, type RodId } from '../data/items';
+import { CAN_SIZE, FIRST_AXE, FISH, getAxe, getFish, getRod, isAxe, isRod, MATERIALS, priceOf, stackLimit, type AxeId, type FishId, type GoodsId, type ItemId, type RodId } from '../data/items';
+import { bonusBetween, FELL_XP, levelOf, WORK_XP } from '../data/level';
 import { readProgress, writeProgress, type Progress } from '../storage/progressStorage';
 
 /** Nothing happens when there is no room, so that nothing gets lost. */
@@ -57,13 +58,19 @@ export const heldRod = (progress: Progress): RodId | null => {
 };
 /** Every rod and every axe of the player, wherever it is. */
 export const ownedTools = (progress: Progress): ItemId[] => [...rodsIn(progress, ALL_PLACES), ...axesIn(progress, ALL_PLACES)];
-export const canBuyTool = (progress: Progress, id: RodId | AxeId) => progress.coins >= (isRod(id) ? getRod(id) : getAxe(id)).price && !ownedTools(progress).includes(id) && addItem(progress, { id, count: 1 }, TOOLS_FIRST).left === 0;
+export function canBuyTool(progress: Progress, id: RodId | AxeId): boolean {
+  const { price, needs } = isRod(id) ? getRod(id) : getAxe(id);
+  return progress.coins >= price && levelOf(progress.xp) >= needs && !ownedTools(progress).includes(id) && addItem(progress, { id, count: 1 }, TOOLS_FIRST).left === 0;
+}
 /** Seeds go where the player can take them in the hand. */
 const SEEDS_FIRST = TOOLS_FIRST;
 export const canBuySeeds = (progress: Progress, id: CropId, count: number) => progress.coins >= getCrop(id).seedPrice * count && addItem(progress, { id: seedOf(id), count }, SEEDS_FIRST).left === 0;
 export const canHarvest = (places: Places) => (id: CropId) => addItem(places, { id, count: getCrop(id).gives }).left === 0;
 /** Whether every kind of fish still fits, so that no catch has to go back into the water. */
 export const canCarryAnyFish = (places: Places) => FISH.every(({ id }) => addItem(places, { id, count: 1 }).left === 0);
+
+/** Adds experience, and the coins for every level that the player reaches with it. */
+export const learn = (now: Progress, xp: number): Progress => ({ ...now, xp: now.xp + xp, coins: now.coins + bonusBetween(levelOf(now.xp), levelOf(now.xp + xp)) });
 
 /** Takes one seed out of the hand. When the last one is gone, the hand takes the same seeds from the rest of the bar and the bag. */
 function plantFromHand(progress: Progress, hand: number, seed: ItemId): Progress {
@@ -92,7 +99,7 @@ export function useProgress(): [Progress, ProgressActions] {
       move: (from, to) => change((now) => moveStack(now, from, to)),
       send: (from, to) => change((now) => sendStack(now, from, to)),
       sendAll: (from, to) => change((now) => sendAll(now, from, to)),
-      catchFish: (id) => change((now) => addItem(now, { id, count: 1 }).places),
+      catchFish: (id) => change((now) => learn(addItem(now, { id, count: 1 }).places, getFish(id).xp)),
       sell: (id, count) => change((now) => sell(now, id, count)),
       sellAll: (group) => change((now) => GOODS[group].reduce<Progress>((all, { id }) => sell(all, id, Infinity), now)),
       buyTool: (id) => change((now) => {
@@ -106,19 +113,19 @@ export function useProgress(): [Progress, ProgressActions] {
       buySeeds: (id, count) => change((now) => (canBuySeeds(now, id, count) ? { ...addItem(now, { id: seedOf(id), count }, SEEDS_FIRST).places, coins: now.coins - getCrop(id).seedPrice * count } : now)),
       openLand: () => change((now) => {
         const land = LANDS.find(({ level }) => level === now.level + 1);
-        if (!land || now.coins < land.price) return now;
+        if (!land || now.coins < land.price || levelOf(now.xp) < land.needs) return now;
         const { places, left } = addItem(now, land.gift, SEEDS_FIRST);
         // Seeds that do not fit are paid out.
         return { ...places, level: land.level, farm: { ...now.farm, ...newBeds(land.tier) }, coins: now.coins - land.price + left * cropOfSeed(land.gift.id).seedPrice };
       }),
-      upgradeHouse: () => change((now) => (now.house >= STONE_HOUSE.level || now.coins < STONE_HOUSE.price ? now : { ...now, house: STONE_HOUSE.level, coins: now.coins - STONE_HOUSE.price })),
+      upgradeHouse: () => change((now) => (now.house >= STONE_HOUSE.level || now.coins < STONE_HOUSE.price || levelOf(now.xp) < STONE_HOUSE.needs ? now : { ...now, house: STONE_HOUSE.level, coins: now.coins - STONE_HOUSE.price })),
       fillCan: () => change((now) => (heldItem(now) === 'watering-can' ? { ...now, water: CAN_SIZE } : now)),
       pull: (cell) => change((now) => (removalOf(now.farm, cell, Date.now()) === 'pull' ? { ...now, farm: clearBed(now.farm, cell) } : now)),
       fell: (cell, axe) => {
         const time = Date.now();
         change((now) => {
           const count = woodFor(now.farm, cell, axe, time);
-          return count && canCarryWood(now, count) ? { ...addItem(now, { id: 'wood', count }).places, farm: clearBed(now.farm, cell) } : now;
+          return count && canCarryWood(now, count) ? learn({ ...addItem(now, { id: 'wood', count }).places, farm: clearBed(now.farm, cell) }, FELL_XP) : now;
         });
       },
       takeAxe: () => change((now) => {
@@ -135,9 +142,10 @@ export function useProgress(): [Progress, ProgressActions] {
           const held = heldItem(now);
           const deed = deedFor(now.farm, cell, held, now.water, canHarvest(now), time);
           if (!isWork(deed) || getLand(bedOf(cell).tier).level > now.level) return now;
-          const next = { ...now, farm: workOn(now.farm, cell, deed, held, time), water: now.water - (deed === 'water' ? 1 : 0) };
+          const done = { ...now, farm: workOn(now.farm, cell, deed, held, time), water: now.water - (deed === 'water' ? 1 : 0) };
           const { crop } = now.farm[cell] ?? {};
-          if (deed === 'harvest' && crop) return addItem(next, { id: crop, count: getCrop(crop).gives }).places;
+          if (deed === 'harvest') return crop ? learn(addItem(done, { id: crop, count: getCrop(crop).gives }).places, getCrop(crop).xp) : done;
+          const next = learn(done, WORK_XP[deed]);
           return deed === 'plant' && isSeed(held) && now.hand !== null ? plantFromHand(next, now.hand, held) : next;
         });
       },

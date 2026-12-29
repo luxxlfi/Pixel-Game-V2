@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import plotData from '../../assets/world/plot.json' with { type: 'json' };
 import villageData from '../../assets/world/village.json' with { type: 'json' };
 import { bedKey, CROPS, deedFor, getCrop, grown, isRipe, LANDS, newBeds, normalizeFarm, removalOf, woodOn, workOn, type CropId, type Farm } from '../../src/data/farm';
+import { FELL_XP, startOf } from '../../src/data/level';
 import type { WorldMap } from '../../src/data/world';
 import { closedAreas, isInside } from '../../src/game/ground';
 import { button, reopenGame } from './characters';
@@ -130,13 +131,13 @@ test('every sign, every bed and the shop can be reached on foot', () => {
 });
 
 test('the sign tells what is missing, and opens the garden for a thousand coins', async ({ page }) => {
-  await enterWith(page, { schemaVersion: 4, coins: 940, bag: [], bar: [], chest: [], rack: [], hand: null });
+  await enterWith(page, { schemaVersion: 4, coins: 940, xp: 0, bag: [], bar: [], chest: [], rack: [], hand: null });
   await walkToTheSign(page);
   await work(page, 'Baca papan').click();
-  await expect(page.getByRole('dialog', { name: 'Kebun Tier 1' }).getByRole('status')).toContainText('kurang 60 lagi');
+  await expect(page.getByRole('dialog', { name: 'Kebun Tier 1' }).getByRole('status')).toContainText('Butuh Level 2, kamu masih Level 1. Koin kamu 940, kurang 60 lagi.');
   await expect(page.getByRole('button', { name: /^Buka lahan/ })).toBeDisabled();
 
-  await enterWith(page, { schemaVersion: 4, coins: 1100, bag: [], bar: [can], chest: [], rack: [], hand: null });
+  await enterWith(page, { schemaVersion: 4, coins: 1100, xp: startOf(2), bag: [], bar: [can], chest: [], rack: [], hand: null });
   const [address, edge] = [await page.locator('.mini-map-view img').getAttribute('src'), await edgeOfMap(page)];
   await walkToTheSign(page);
   await work(page, 'Baca papan').click();
@@ -171,7 +172,7 @@ test('the sign tells what is missing, and opens the garden for a thousand coins'
 });
 
 test('the lands open one after the other', async ({ page }) => {
-  await enterWith(page, owner({ level: 2, coins: 20_000 }));
+  await enterWith(page, owner({ level: 2, coins: 20_000, xp: startOf(10) }));
   await hold(page, 'ArrowDown', ({ y }) => y > 24.8 * CELL);
   await hold(page, 'ArrowLeft', ({ x }) => x < 22.6 * CELL);
   await work(page, 'Baca papan').click();
@@ -241,6 +242,7 @@ test('an axe fells a tree with four blows, which gives wood and room for another
     await page.waitForTimeout(700);
   }
   await expect(page.getByText('Pohonnya tumbang! Dapat 4 Kayu.')).toBeVisible();
+  expect((await saved(page)).xp).toBe(startOf(10) + FELL_XP);
   await expect(work(page, 'Tebang')).toBeHidden();
   expect(await cell(page, '3:5,1')).toEqual({ crop: null, step: 0, wet: null });
   expect(await belongings(page)).toMatchObject({ bag: { 0: 'wood 4' }, bar: { 1: 'axe-old 1' }, hand: 1 });
@@ -294,7 +296,7 @@ test('the shop buys the harvest and sells seeds, and the fish stay for the wolf'
   await button(page, 'Beli 1 bibit Jagung').click();
   expect(await belongings(page)).toMatchObject({ coins: 4, bar: { 0: 'seed-corn 6' } });
   await expect(button(page, 'Beli 1 bibit Lobak')).toBeDisabled();
-  await expect(shop.getByRole('region', { name: 'Tier 2' })).toContainText('terbuka di level 3');
+  await expect(shop.getByRole('region', { name: 'Tier 2' })).toContainText('buka Kebun Tier 2 dulu');
 });
 
 test.describe('on a phone', () => {

@@ -1,5 +1,5 @@
 // Draws the frames, ribbons, and buttons of the panels in the world into assets/ui/panels/.
-// One pixel here is shown as two on the page. Everything but the coin and the bag is stretched by border-image in src/styles.css:
+// One pixel here is shown as two on the page. Everything but the coin, the bag, and the badge of the level is stretched by border-image in src/styles.css:
 // the corners stay as they are, and the edges and the middle grow.
 // Run: node scripts/generate-ui.mjs
 import path from 'node:path';
@@ -159,6 +159,8 @@ drawRing('ring', 88, RING);
 drawRing('ring-small', 64, RING);
 box('button-green', 20, [LINE, ['#a7d066', '#3c6a1f'], ['#6fa23c', '#46762a']], 2, (x, y) => (y < 9 ? '#619437' : '#548530'));
 box('button-wood', 20, [LINE, ['#c58c50', '#5b3018'], ['#94602f', '#6e4220']], 2, (x, y) => (y < 9 ? '#875429' : '#7a4a24'));
+// The badge with the level of the player. The number is text on the page.
+box('level', 24, [LINE, ['#ffe184', '#b36a12'], ['#efa725', '#a86c1f'], '#1a3357'], 7, (x, y) => (y < 11 ? '#3f76b3' : '#335f97'));
 drawRows('coin', [
   '....KKKKKK....', '..KKHHHHLLKK..', '.KHHLLLLLLMMK.', '.KHLLDDDDLLMK.', 'KHLLDLLLLMLLMK', 'KHLDLLHHLLMLMK', 'KHLDLHLLMLMLMK',
   'KHLDLHLLMLMLMK', 'KLLDLLMMLLMLMK', 'KLLLMLLLLMLLMK', '.KLLLMMMMLLMK.', '.KLMLLLLLLMMK.', '..KKMMMMMMKK..', '....KKKKKK....',

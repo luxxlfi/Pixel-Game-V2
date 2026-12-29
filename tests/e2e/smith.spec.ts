@@ -46,7 +46,7 @@ test('a better axe goes into the hand, and can only be bought once', async ({ pa
   await enterWith(page, owner({ coins: 500, bar: [{ id: 'axe-old', count: 1 }], hand: 0 }));
   await visitSmith(page);
   await button(page, 'Beli kapak').click();
-  await expect(button(page, 'Beli Kapak Baja')).toBeDisabled();
+  await expect(button(page, 'Kapak Baja butuh Level 13')).toBeDisabled();
   await button(page, 'Beli Kapak Besi').click();
   await expect(button(page, 'Kapak Besi sudah punya')).toBeDisabled();
   expect(await belongings(page)).toMatchObject({ coins: 100, bar: { 0: 'axe-old 1', 1: 'axe-iron 1' }, hand: 1 });

@@ -1,7 +1,10 @@
 import { version } from '../../package.json';
+import { getLand } from '../data/farm';
 import { STONE_HOUSE } from '../data/house';
 import { CAN_SIZE } from '../data/items';
 import { WorldPanel } from './WorldPanel';
+
+const inWords = (coins: number) => coins.toLocaleString('id-ID');
 
 /** How to play. about: start with what the game is. */
 export function GuidePanel({ about = false, onClose }: { about?: boolean; onClose: () => void }) {
@@ -21,9 +24,11 @@ export function GuidePanel({ about = false, onClose }: { about?: boolean; onClos
           <li>Pas ikannya nyambar, tekan waktu garisnya di hijau.</li>
           <li>Kasih makan <b>Serigala Putih</b> di pasar kampung. Tiap dikasih ikan, dia ngasih kamu koin.</li>
         </ol>
+        <h3>Naik level</h3>
+        <p>Tiap dapat ikan, ngerjain kebun, panen, sama nebang pohon, kamu dapat <b>EXP</b>. Kalau barnya penuh, kamu naik level: dapat bonus koin, dan ada barang baru yang bisa dibeli. Tekan level kamu di kiri atas buat lihat daftarnya.</p>
         <h3>Berkebun</h3>
         <ol>
-          <li>Kumpulin 1.000 koin, terus baca papan di halaman rumah buat buka <b>kebun</b>.</li>
+          <li>Naik ke <b>Level {getLand(1).needs}</b> dan kumpulin {inWords(getLand(1).price)} koin, terus baca papan di halaman rumah buat buka <b>kebun</b>.</li>
           <li>Beli bibit di <b>Toko Sanverse</b> di kampung.</li>
           <li>Ambil <b>cangkul</b> sama <b>penyiram</b> di gudang di atas kebun.</li>
           <li>Pegang cangkulnya buat nyangkul tanah, terus pegang bibitnya buat nanam.</li>
@@ -35,7 +40,7 @@ export function GuidePanel({ about = false, onClose }: { about?: boolean; onClos
           <li>Jual kayunya ke <b>Pandai Besi</b> di kampung. Dia juga jual kapak yang lebih bagus.</li>
         </ol>
         <p>Mau ganti baju, topi, atau aksesori? Buka <b>lemari</b> di dalam rumah.</p>
-        <p>Udah punya {STONE_HOUSE.price.toLocaleString('id-ID')} koin? Baca papan di depan rumah buat <b>upgrade rumah</b>. Rumahnya jadi lebih luas, kotaknya jadi 2, dan halamannya ikut melebar.</p>
+        <p>Udah <b>Level {STONE_HOUSE.needs}</b> dan punya {inWords(STONE_HOUSE.price)} koin? Baca papan di depan rumah buat <b>upgrade rumah</b>. Rumahnya jadi lebih luas, kotaknya jadi 2, dan halamannya ikut melebar.</p>
         <dl className="with-keys">
           <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Jalan, bisa juga pakai tombol panah</dd></div>
           <div><dt><kbd>E</kbd></dt><dd>Buka pintu, ambil, ngobrol, kerja di kebun, isi air</dd></div>

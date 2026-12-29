@@ -1,11 +1,14 @@
-import { accepts, addItem, ALL_PLACES, CARRIED, CHESTS, emptySlots, rodsIn, settle, type Inventory, type Place, type Slots } from '../data/inventory';
-import { cropOfSeed, MAX_LEVEL, normalizeFarm, type Farm } from '../data/farm';
+import { accepts, addItem, ALL_PLACES, CARRIED, CHESTS, countItem, emptySlots, rodsIn, settle, type Inventory, type Place, type Slots } from '../data/inventory';
+import { cropOfSeed, LANDS, MAX_LEVEL, normalizeFarm, type Farm } from '../data/farm';
 import { STONE_HOUSE } from '../data/house';
 import { AXES, CAN_SIZE, FARM_TOOLS, FISH, FIRST_ROD, isItem, RODS, stackLimit, type ItemId } from '../data/items';
+import { startOf } from '../data/level';
 
 /** What the player owns. Everything that reads or writes it goes through this file, so that it can move to a server later. */
 export interface Progress extends Inventory {
   coins: number;
+  /** Experience, which decides the level of the player: see src/data/level.ts. */
+  xp: number;
   /** The level of the plot, which decides how much of its land is open. */
   level: number;
   /** The level of the house. */
@@ -17,9 +20,9 @@ export interface Progress extends Inventory {
 }
 
 export const PROGRESS_KEY = 'pixel-world:progress';
-const SCHEMA_VERSION = 8;
+const SCHEMA_VERSION = 9;
 
-const nothing = (): Progress => ({ coins: 0, level: 1, house: 1, farm: {}, bag: emptySlots('bag'), bar: emptySlots('bar'), chest: emptySlots('chest'), chest2: emptySlots('chest2'), rack: emptySlots('rack'), shed: emptySlots('shed'), hand: null, water: CAN_SIZE });
+const nothing = (): Progress => ({ coins: 0, xp: 0, level: 1, house: 1, farm: {}, bag: emptySlots('bag'), bar: emptySlots('bar'), chest: emptySlots('chest'), chest2: emptySlots('chest2'), rack: emptySlots('rack'), shed: emptySlots('shed'), hand: null, water: CAN_SIZE });
 const withFirstRod = (progress: Progress) => addItem(progress, { id: FIRST_ROD, count: 1 }, ['rack']).places;
 const withFarmTools = (progress: Progress, ids: ItemId[] = FARM_TOOLS.map(({ id }) => id)) => ids.reduce((now, id) => addItem(now, { id, count: 1 }, ['shed', ...CARRIED]).places, progress);
 export const newProgress = (): Progress => withFarmTools(withFirstRod(nothing()));
@@ -47,6 +50,13 @@ function fromCounts(saved: Record<string, unknown>): Progress {
   const hand = progress.bar.findIndex((stack) => stack !== null && stack.id === saved.holding);
   return { ...progress, coins, hand: hand < 0 ? null : hand };
 }
+
+/** The highest level that something the player owns needs. */
+const neededLevel = (progress: Progress) => Math.max(
+  ...LANDS.filter(({ level }) => level <= progress.level).map(({ needs }) => needs),
+  progress.house >= STONE_HOUSE.level ? STONE_HOUSE.needs : 1,
+  ...[...RODS, ...AXES].filter(({ id }) => countItem(progress, id, ALL_PLACES)).map(({ needs }) => needs),
+);
 
 function normalizeProgress(value: unknown): Progress {
   if (!value || typeof value !== 'object') return newProgress();
@@ -86,7 +96,9 @@ function normalizeProgress(value: unknown): Progress {
   }
   // Until version 6, there was only the first house.
   const house = Math.max(1, Math.min(STONE_HOUSE.level, wholeNumber(saved.house)));
-  return { ...progress, level, house, farm };
+  progress = { ...progress, level, house, farm };
+  // Until version 8, there was no experience. Whoever already owns something starts at the level that it needs now.
+  return { ...progress, xp: typeof saved.xp === 'number' ? wholeNumber(saved.xp) : startOf(neededLevel(progress)) };
 }
 
 export function readProgress(): Progress {

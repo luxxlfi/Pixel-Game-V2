@@ -2,20 +2,19 @@ import houseUrl from '../../assets/ui/panels/stone-house.png';
 import { STONE_HOUSE } from '../data/house';
 import { SLOT_COUNT } from '../data/inventory';
 import { PixelIcon } from './PixelIcon';
+import { SignOffer } from './SignOffer';
 import { WorldPanel } from './WorldPanel';
 
 interface HousePanelProps {
   coins: number;
+  xp: number;
   onUpgrade: () => void;
   onClose: () => void;
 }
 
-const inWords = (coins: number) => coins.toLocaleString('id-ID');
-
 /** What the sign in front of the house says: what the next house is like, and what it costs. */
-export function HousePanel({ coins, onUpgrade, onClose }: HousePanelProps) {
-  const { label, level, price } = STONE_HOUSE;
-  const missing = price - coins;
+export function HousePanel({ coins, xp, onUpgrade, onClose }: HousePanelProps) {
+  const { label, level, price, needs } = STONE_HOUSE;
   return (
     <WorldPanel title={label} ribbon="blue" onClose={onClose}>
       <div className="land">
@@ -30,8 +29,7 @@ export function HousePanel({ coins, onUpgrade, onClose }: HousePanelProps) {
             </ul>
           </div>
         </div>
-        <button type="button" className="button green shop-all" disabled={missing > 0} onClick={onUpgrade}>Upgrade rumah<span className="price"><PixelIcon name="coin" />{inWords(price)}</span></button>
-        <p className="land-coins" role="status">{missing > 0 ? `Koin kamu ${inWords(coins)}, kurang ${inWords(missing)} lagi.` : `Koin kamu ${inWords(coins)}.`}</p>
+        <SignOffer label="Upgrade rumah" price={price} needs={needs} coins={coins} xp={xp} onBuy={onUpgrade} />
       </div>
     </WorldPanel>
   );

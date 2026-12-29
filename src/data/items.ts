@@ -14,6 +14,8 @@ export interface Rod {
   about: string;
   /** Coins. The first rod is not for sale. */
   price: number;
+  /** The level that the player needs for buying it. */
+  needs: number;
   /** World pixels that the float can fly. */
   reach: number;
   /** How much wider the green part of the game gets. */
@@ -28,6 +30,8 @@ export interface Axe {
   about: string;
   /** Coins. The first axe is not for sale. */
   price: number;
+  /** The level that the player needs for buying it. */
+  needs: number;
   /** How often it has to hit until a tree falls. */
   hits: number;
   /** Pieces of wood that every tree gives on top. */
@@ -39,6 +43,8 @@ export interface Fish {
   label: string;
   /** Coins that the wolf gives for it. */
   price: number;
+  /** Experience for pulling it in. */
+  xp: number;
   /** How often it bites, compared to the others. */
   chance: number;
   rare: boolean;
@@ -50,9 +56,9 @@ export interface Fish {
 
 /** From the simplest to the best. */
 export const RODS: Rod[] = [
-  { id: 'rod-wood', label: 'Pancing Kayu', about: 'Pancing pertama kamu.', price: 0, reach: 210, ease: 1, luck: 1 },
-  { id: 'rod-bamboo', label: 'Pancing Bambu', about: 'Lempar lebih jauh, narik lebih gampang.', price: 150, reach: 250, ease: 1.25, luck: 1.6 },
-  { id: 'rod-steel', label: 'Pancing Baja', about: 'Paling jauh, ikan langka lebih sering nyambar.', price: 600, reach: 290, ease: 1.5, luck: 2.6 },
+  { id: 'rod-wood', label: 'Pancing Kayu', about: 'Pancing pertama kamu.', price: 0, needs: 1, reach: 210, ease: 1, luck: 1 },
+  { id: 'rod-bamboo', label: 'Pancing Bambu', about: 'Lempar lebih jauh, narik lebih gampang.', price: 150, needs: 2, reach: 250, ease: 1.25, luck: 1.6 },
+  { id: 'rod-steel', label: 'Pancing Baja', about: 'Paling jauh, ikan langka lebih sering nyambar.', price: 600, needs: 4, reach: 290, ease: 1.5, luck: 2.6 },
 ];
 
 /** The rod that waits on the rack in the house of a new player. */
@@ -60,9 +66,9 @@ export const FIRST_ROD: RodId = 'rod-wood';
 
 /** From the simplest to the best. The first is stuck in the block in front of the house of a new player, the smith sells the others. */
 export const AXES: Axe[] = [
-  { id: 'axe-old', label: 'Kapak Tua', about: 'Pohon tier 3 tumbang dalam 4 tebasan.', price: 0, hits: 4, extra: 0 },
-  { id: 'axe-iron', label: 'Kapak Besi', about: '3 tebasan, tiap pohon dapat 1 kayu lebih.', price: 400, hits: 3, extra: 1 },
-  { id: 'axe-steel', label: 'Kapak Baja', about: '2 tebasan, tiap pohon dapat 2 kayu lebih.', price: 1500, hits: 2, extra: 2 },
+  { id: 'axe-old', label: 'Kapak Tua', about: 'Pohon tier 3 tumbang dalam 4 tebasan.', price: 0, needs: 1, hits: 4, extra: 0 },
+  { id: 'axe-iron', label: 'Kapak Besi', about: '3 tebasan, tiap pohon dapat 1 kayu lebih.', price: 400, needs: 10, hits: 3, extra: 1 },
+  { id: 'axe-steel', label: 'Kapak Baja', about: '2 tebasan, tiap pohon dapat 2 kayu lebih.', price: 1500, needs: 13, hits: 2, extra: 2 },
 ];
 export const FIRST_AXE: AxeId = 'axe-old';
 
@@ -80,11 +86,11 @@ export const MATERIALS: { id: MaterialId; label: string; price: number }[] = [
 ];
 
 export const FISH: Fish[] = [
-  { id: 'mujair', label: 'Mujair', price: 5, chance: 40, rare: false, hits: 2, width: 0.27, speed: 0.75 },
-  { id: 'lele', label: 'Lele', price: 8, chance: 30, rare: false, hits: 2, width: 0.24, speed: 0.85 },
-  { id: 'nila', label: 'Nila', price: 15, chance: 18, rare: false, hits: 3, width: 0.22, speed: 0.95 },
-  { id: 'gurame', label: 'Gurame', price: 40, chance: 10, rare: true, hits: 3, width: 0.19, speed: 1.05 },
-  { id: 'koi', label: 'Koi Emas', price: 150, chance: 2, rare: true, hits: 4, width: 0.16, speed: 1.15 },
+  { id: 'mujair', label: 'Mujair', price: 5, xp: 4, chance: 40, rare: false, hits: 2, width: 0.27, speed: 0.75 },
+  { id: 'lele', label: 'Lele', price: 8, xp: 5, chance: 30, rare: false, hits: 2, width: 0.24, speed: 0.85 },
+  { id: 'nila', label: 'Nila', price: 15, xp: 8, chance: 18, rare: false, hits: 3, width: 0.22, speed: 0.95 },
+  { id: 'gurame', label: 'Gurame', price: 40, xp: 18, chance: 10, rare: true, hits: 3, width: 0.19, speed: 1.05 },
+  { id: 'koi', label: 'Koi Emas', price: 150, xp: 50, chance: 2, rare: true, hits: 4, width: 0.16, speed: 1.15 },
 ];
 
 /** What was harvested has the name of its plant. */

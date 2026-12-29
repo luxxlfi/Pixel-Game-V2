@@ -4,7 +4,7 @@ import villageData from '../../assets/world/village.json' with { type: 'json' };
 import type { WorldMap } from '../../src/data/world';
 import { closedAreas, isInside, isWater } from '../../src/game/ground';
 import { button, reopenGame } from './characters';
-import { belongings, CELL, enterWith, enterWorld, hold, reach, slot, PHONE } from './walking';
+import { belongings, CELL, enterWith, enterWorld, hold, reach, saved, slot, PHONE } from './walking';
 
 const [plot, village] = [plotData, villageData] as unknown as WorldMap[];
 const stage = (page: Page) => page.locator('.world-host').getAttribute('data-fishing');
@@ -84,6 +84,7 @@ test('a fish that is pulled in goes into the bag, and one that gets away does no
   await playGame(page, true);
   await expect(page.getByText(/^Dapat /)).toBeVisible();
   expect(await belongings(page)).toMatchObject({ bag: { 0: expect.stringMatching(/ 1$/) }, bar: { 0: 'rod-wood 1' }, hand: 0 });
+  expect((await saved(page)).xp, 'every fish gives experience').toBeGreaterThanOrEqual(4);
   await reopenGame(page);
   await enterWorld(page);
   await button(page, 'Tas').click();
@@ -92,7 +93,7 @@ test('a fish that is pulled in goes into the bag, and one that gets away does no
 });
 
 test('the wolf gives coins for the fish it eats, and swaps a better rod for them', async ({ page }) => {
-  await enterWith(page, { coins: 20, fish: { mujair: 3, gurame: 2, koi: 1 }, rods: ['rod-wood'], holding: 'rod-wood' });
+  await enterWith(page, { coins: 20, xp: 50, fish: { mujair: 3, gurame: 2, koi: 1 }, rods: ['rod-wood'], holding: 'rod-wood' });
   await hold(page, 'ArrowDown', ({ map }) => map === 'village');
   await hold(page, 'ArrowDown', ({ y }) => y > 20.8 * CELL);
   await hold(page, 'ArrowRight', ({ x }) => x > 39.6 * CELL);
@@ -114,7 +115,7 @@ test('the wolf gives coins for the fish it eats, and swaps a better rod for them
   await button(page, 'Beli pancing').click();
   await button(page, 'Beli Pancing Bambu').click();
   await expect(button(page, 'Pancing Bambu sudah punya')).toBeDisabled();
-  await expect(button(page, 'Beli Pancing Baja')).toBeDisabled();
+  await expect(button(page, 'Pancing Baja butuh Level 4')).toBeDisabled();
   expect(await belongings(page)).toMatchObject({ coins: 115, bar: { 0: 'rod-wood 1', 1: 'rod-bamboo 1' }, hand: 1 });
 });
 

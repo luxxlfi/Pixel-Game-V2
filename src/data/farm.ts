@@ -17,6 +17,8 @@ export interface Crop {
   price: number;
   /** How many pieces one harvest gives. */
   gives: number;
+  /** Experience for one harvest. */
+  xp: number;
   /** Seconds from watering to the next step. */
   seconds: number;
   /** The picture for every step. The last one is ripe. */
@@ -35,18 +37,18 @@ const tree = { tier: 3 as const, gives: 5, steps: [0, 1, 2, 3, 4], back: 3 };
 
 /** From the cheapest to the most expensive. */
 export const CROPS: Crop[] = [
-  { id: 'radish', label: 'Lobak', produce: 'Lobak', seedPrice: 5, price: 9, seconds: 30, ...once },
-  { id: 'carrot', label: 'Wortel', produce: 'Wortel', seedPrice: 8, price: 16, seconds: 50, ...once },
-  { id: 'champignon', label: 'Jamur Putih', produce: 'Jamur Putih', seedPrice: 12, price: 24, seconds: 75, ...once },
-  { id: 'shiitake', label: 'Jamur Cokelat', produce: 'Jamur Cokelat', seedPrice: 18, price: 36, seconds: 100, ...once },
-  { id: 'corn', label: 'Jagung', produce: 'Jagung', seedPrice: 25, price: 52, seconds: 140, ...once },
-  { id: 'sunflower', label: 'Bunga Matahari', produce: 'Kuaci', seedPrice: 40, price: 85, seconds: 200, ...once },
-  { id: 'broccoli', label: 'Brokoli', produce: 'Brokoli', seedPrice: 60, price: 20, seconds: 120, ...again },
-  { id: 'zucchini', label: 'Zukini', produce: 'Zukini', seedPrice: 90, price: 28, seconds: 150, ...again },
-  { id: 'melon', label: 'Melon', produce: 'Melon', seedPrice: 140, price: 42, seconds: 200, ...again },
-  { id: 'pineapple', label: 'Nanas', produce: 'Nanas', seedPrice: 200, price: 60, seconds: 260, ...again },
-  { id: 'banana', label: 'Pisang', produce: 'Pisang', seedPrice: 400, price: 110, seconds: 300, ...tree, wood: [0, 0, 1, 2, 2] },
-  { id: 'coconut', label: 'Kelapa', produce: 'Kelapa', seedPrice: 600, price: 160, seconds: 400, ...tree, wood: [0, 0, 2, 4, 4] },
+  { id: 'radish', label: 'Lobak', produce: 'Lobak', seedPrice: 5, price: 9, seconds: 30, xp: 4, ...once },
+  { id: 'carrot', label: 'Wortel', produce: 'Wortel', seedPrice: 8, price: 16, seconds: 50, xp: 5, ...once },
+  { id: 'champignon', label: 'Jamur Putih', produce: 'Jamur Putih', seedPrice: 12, price: 24, seconds: 75, xp: 6, ...once },
+  { id: 'shiitake', label: 'Jamur Cokelat', produce: 'Jamur Cokelat', seedPrice: 18, price: 36, seconds: 100, xp: 8, ...once },
+  { id: 'corn', label: 'Jagung', produce: 'Jagung', seedPrice: 25, price: 52, seconds: 140, xp: 10, ...once },
+  { id: 'sunflower', label: 'Bunga Matahari', produce: 'Kuaci', seedPrice: 40, price: 85, seconds: 200, xp: 14, ...once },
+  { id: 'broccoli', label: 'Brokoli', produce: 'Brokoli', seedPrice: 60, price: 20, seconds: 120, xp: 12, ...again },
+  { id: 'zucchini', label: 'Zukini', produce: 'Zukini', seedPrice: 90, price: 28, seconds: 150, xp: 15, ...again },
+  { id: 'melon', label: 'Melon', produce: 'Melon', seedPrice: 140, price: 42, seconds: 200, xp: 20, ...again },
+  { id: 'pineapple', label: 'Nanas', produce: 'Nanas', seedPrice: 200, price: 60, seconds: 260, xp: 26, ...again },
+  { id: 'banana', label: 'Pisang', produce: 'Pisang', seedPrice: 400, price: 110, seconds: 300, xp: 45, ...tree, wood: [0, 0, 1, 2, 2] },
+  { id: 'coconut', label: 'Kelapa', produce: 'Kelapa', seedPrice: 600, price: 160, seconds: 400, xp: 60, ...tree, wood: [0, 0, 2, 4, 4] },
 ];
 
 export const getCrop = (id: CropId) => CROPS.find((crop) => crop.id === id)!;
@@ -60,6 +62,8 @@ export interface Land {
   tier: Tier;
   label: string;
   level: number;
+  /** The level that the player needs for opening it. */
+  needs: number;
   /** Coins for opening it, and the seeds that come with it. */
   price: number;
   gift: { id: SeedId; count: number };
@@ -74,9 +78,9 @@ export interface Land {
 export const CELL = 48;
 /** Where the lands lie on the map is in gardens of scripts/world/plot.mjs. */
 export const LANDS: Land[] = [
-  { tier: 1, label: 'Kebun Tier 1', level: 2, price: 1000, gift: { id: 'seed-radish', count: 5 }, columns: 10, rows: 8, size: 1, pitch: [1, 1] },
-  { tier: 2, label: 'Kebun Tier 2', level: 3, price: 5000, gift: { id: 'seed-broccoli', count: 3 }, columns: 4, rows: 4, size: 1, pitch: [3, 3] },
-  { tier: 3, label: 'Kebun Tier 3', level: 4, price: 15_000, gift: { id: 'seed-banana', count: 1 }, columns: 6, rows: 2, size: 2, pitch: [4, 3.5] },
+  { tier: 1, label: 'Kebun Tier 1', level: 2, needs: 2, price: 1000, gift: { id: 'seed-radish', count: 5 }, columns: 10, rows: 8, size: 1, pitch: [1, 1] },
+  { tier: 2, label: 'Kebun Tier 2', level: 3, needs: 5, price: 5000, gift: { id: 'seed-broccoli', count: 3 }, columns: 4, rows: 4, size: 1, pitch: [3, 3] },
+  { tier: 3, label: 'Kebun Tier 3', level: 4, needs: 10, price: 15_000, gift: { id: 'seed-banana', count: 1 }, columns: 6, rows: 2, size: 2, pitch: [4, 3.5] },
 ];
 export const getLand = (tier: Tier) => LANDS.find((land) => land.tier === tier)!;
 /** The highest level that a plot can have. */

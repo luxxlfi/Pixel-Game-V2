@@ -35,6 +35,10 @@ Everything in this folder is made by the scripts in `scripts/world/`. Most of it
 - **To move, add, or remove something:** edit `scripts/world/plot.mjs` or `scripts/world/village.mjs`, then run `node scripts/world/map.mjs`. Positions are in cells of 48 pixels, from the top left.
 - **To change a picture:** edit its script, run it, for example `node scripts/world/trees.mjs`, and then run `map.mjs`, because the map holds the shadows and the parts of the ground that are blocked.
 
+## Level of the player
+
+Fishing, work in the gardens, harvests, and felling trees give experience (`xp`). `src/data/level.ts` says how much every level needs and how many coins it brings; what a fish or a harvest gives is in `items.ts` and `farm.ts`. `needs` in `farm.ts`, `house.ts`, and `items.ts` is the level that the player needs for buying a land, the stone house, a rod, or an axe, and `src/data/unlocks.ts` lists all of them for the panel and for the news of a new level. A save from before there were levels starts at the level that the player's things need. The levels of the plot and of the house are something else: they are bought.
+
 ## Levels of the plot
 
 `areas` in `plot.mjs` are the parts of the land that open with a level. Until then they are covered with bushes and nobody can walk there. A new player is at level 1. A sign stands at each land that is for sale: levels 2, 3 and 4 are the gardens for the plants of tier 1, 2 and 3, and they open in this order. The land to the right of the house is kept for animals.

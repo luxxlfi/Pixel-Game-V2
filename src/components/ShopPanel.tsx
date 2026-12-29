@@ -45,7 +45,7 @@ export function ShopPanel({ progress, actions, onClose }: ShopPanelProps) {
           const open = progress.level >= land.level;
           return (
             <section key={land.tier} className="tier" aria-label={`Tier ${land.tier}`}>
-              <h3>Tier {land.tier} <small>{open ? `buat ${land.label}` : `terbuka di level ${land.level}`}</small></h3>
+              <h3>Tier {land.tier} <small>{open ? `buat ${land.label}` : `buka ${land.label} dulu`}</small></h3>
               <ul className="item-list seeds">
                 {CROPS.filter(({ tier }) => tier === land.tier).map((crop) => {
                   const owned = countItem(progress, seedOf(crop.id));

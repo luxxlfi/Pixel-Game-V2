@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import plotData from '../../assets/world/plot.json' with { type: 'json' };
 import wideData from '../../assets/world/plot-2.json' with { type: 'json' };
+import { startOf } from '../../src/data/level';
 import type { WorldMap } from '../../src/data/world';
 import { closedAreas, isInside, isSolid, PLAYER_FOOT } from '../../src/game/ground';
 import { openGame, reopenGame } from './characters';
@@ -60,7 +61,7 @@ test('the door stays open for whoever opens it, from every spot', () => {
 
 test('the sign in front of the house sells the stone house, and the plot gets wider', async ({ page }) => {
   const farm = { '1:0,0': { crop: 'corn', step: 1, wet: null } };
-  await enterWith(page, owner({ coins: 10_400, level: 2, farm, bag: [{ id: 'koi', count: 3 }], chest: [{ id: 'nila', count: 2 }] }));
+  await enterWith(page, owner({ coins: 10_400, xp: startOf(8), level: 2, farm, bag: [{ id: 'koi', count: 3 }], chest: [{ id: 'nila', count: 2 }] }));
   await hold(page, 'ArrowDown', ({ y }) => y > 24 * CELL);
   await hold(page, 'ArrowRight', ({ x }) => x > 43.6 * CELL);
   await page.getByRole('button', { name: 'Baca papan' }).click();
@@ -87,12 +88,21 @@ test('the sign in front of the house sells the stone house, and the plot gets wi
 });
 
 test('without the coins the house stays as it is, and there is one chest', async ({ page }) => {
-  await enterWith(page, owner({ coins: 9999 }));
+  await enterWith(page, owner({ coins: 9999, xp: startOf(8) }));
   await hold(page, 'ArrowDown', ({ y }) => y > 24 * CELL);
   await hold(page, 'ArrowRight', ({ x }) => x > 43.6 * CELL);
   await page.getByRole('button', { name: 'Baca papan' }).click();
   await expect(page.getByRole('button', { name: 'Upgrade rumah' })).toBeDisabled();
   await expect(page.getByText('kurang 1 lagi.')).toBeVisible();
+});
+
+test('with the coins, but below level 8, the house stays as it is', async ({ page }) => {
+  await enterWith(page, owner({ coins: 12_000, xp: startOf(8) - 1 }));
+  await hold(page, 'ArrowDown', ({ y }) => y > 24 * CELL);
+  await hold(page, 'ArrowRight', ({ x }) => x > 43.6 * CELL);
+  await page.getByRole('button', { name: 'Baca papan' }).click();
+  await expect(page.getByRole('button', { name: 'Upgrade rumah' })).toBeDisabled();
+  await expect(page.getByText('Butuh Level 8, kamu masih Level 7. Koin kamu 12.000.')).toBeVisible();
 });
 
 test('while the line is out, the key for the sign does nothing', async ({ page }) => {

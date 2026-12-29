@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { countItem } from '../data/inventory';
 import { AXES, itemPictureUrl, MATERIALS } from '../data/items';
-import { canBuyTool, ownedTools, worthOf, type ProgressActions } from '../hooks/useProgress';
+import { worthOf, type ProgressActions } from '../hooks/useProgress';
 import type { Progress } from '../storage/progressStorage';
 import { PixelIcon } from './PixelIcon';
 import { Portrait } from './Portrait';
+import { ToolOffers } from './ToolOffers';
 import { WorldPanel } from './WorldPanel';
 
 interface SmithPanelProps {
@@ -47,18 +48,7 @@ export function SmithPanel({ progress, actions, onClose }: SmithPanelProps) {
           {goods.length > 0 && <button type="button" className="button green shop-all" onClick={() => actions.sellAll('wood')}>Jual semua<Price coins={worthOf(progress, MATERIALS)} /></button>}
         </>
       ) : (
-        <ul className="item-list">
-          {AXES.filter(({ price }) => price > 0).map(({ id, label, about, price }) => {
-            const owned = ownedTools(progress).includes(id);
-            return (
-              <li key={id}>
-                <img src={itemPictureUrl(id)} alt="" />
-                <span><b>{label}</b><small>{about}</small></span>
-                <button type="button" className="button green" aria-label={owned ? `${label} sudah punya` : `Beli ${label}`} disabled={!canBuyTool(progress, id)} onClick={() => actions.buyTool(id)}>{owned ? 'Punya' : <Price coins={price} />}</button>
-              </li>
-            );
-          })}
-        </ul>
+        <ToolOffers tools={AXES} progress={progress} actions={actions} />
       )}
     </WorldPanel>
   );

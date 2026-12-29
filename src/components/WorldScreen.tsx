@@ -7,6 +7,7 @@ import { WorldScene, type FarmAction, type WorldSpot } from '../game/WorldScene'
 import type { FishingStage } from '../game/Fishing';
 import { cropOfSeed, deedFor, getCrop, getLand, grown, isSeed, isWork, secondsLeft, type Tier, type Work } from '../data/farm';
 import { CAN_SIZE, FARM_TOOLS, FIRST_AXE, FISH, getFish, isAxe, isRod, itemPictureUrl, labelOf, type AxeId, type FarmToolId, type FishId, type ItemId } from '../data/items';
+import { levelOf } from '../data/level';
 import { ALL_PLACES, axesIn, CHESTS, countItem, hasRoom, rodsIn, type Chest } from '../data/inventory';
 import { STONE_HOUSE } from '../data/house';
 import type { MapName, WorldAction, WorldMap } from '../data/world';
@@ -25,6 +26,9 @@ import { HotBar } from './HotBar';
 import { HousePanel } from './HousePanel';
 import { CanWater } from './ItemSlot';
 import { LandPanel } from './LandPanel';
+import { LevelPanel } from './LevelPanel';
+import { LevelPlate } from './LevelPlate';
+import { LevelUp } from './LevelUp';
 import { MiniMap, moveMiniMap } from './MiniMap';
 import { PixelIcon } from './PixelIcon';
 import { RackPanel } from './RackPanel';
@@ -45,6 +49,8 @@ const KEYS: Record<string, [number, number]> = {
 
 /** Milliseconds that a message stays. */
 const MESSAGE = 3600;
+/** Milliseconds that the news of a new level stays. */
+const LEVEL_UP = 5500;
 
 /** Milliseconds in which the second press has to come that pulls out a plant. */
 const SURE = 3000;
@@ -84,9 +90,11 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
   const [walked, setWalked] = useState(spot !== null);
   const [notice, setNotice] = useState<string | null>(null);
   const [action, setAction] = useState<WorldAction | FarmAction | null>(null);
-  const [panel, setPanel] = useState<'bag' | 'wolf' | 'rack' | 'chest' | 'shed' | 'land' | 'house' | 'shop' | 'smith' | 'menu' | 'guide' | 'settings' | 'test' | null>(null);
+  const [panel, setPanel] = useState<'bag' | 'wolf' | 'rack' | 'chest' | 'shed' | 'land' | 'house' | 'shop' | 'smith' | 'level' | 'menu' | 'guide' | 'settings' | 'test' | null>(null);
   const [fishing, setFishing] = useState<{ stage: FishingStage; fish: FishId | null }>({ stage: 'ready', fish: null });
   const [message, setMessage] = useState<Message | null>(null);
+  /** The levels between which the player just rose. */
+  const [rise, setRise] = useState<{ from: number; to: number } | null>(null);
   /** The garden that the open sign sells. */
   const [landTier, setLandTier] = useState<Tier>(1);
   const [chosenChest, setChosenChest] = useState<Chest>('chest');
@@ -104,7 +112,8 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
   /** Where the player is right now. */
   const placeRef = useRef({ x: 0, y: 0 });
   useLayoutEffect(() => moveMiniMap(miniMapRef.current, placeRef.current), [miniature, ready]);
-  const { bar, hand, rack, farm, level, house, water } = progress;
+  const { bar, hand, rack, farm, level, house, water, xp } = progress;
+  const playerLevel = levelOf(xp);
   const [rods, holding, rod] = [rodsIn(progress), heldItem(progress), heldRod(progress)];
   /** The first axe: with the player, or not taken yet. Else it lies in the chest. */
   const [axeCarried, axeAtHome] = [countItem(progress, FIRST_AXE) > 0, countItem(progress, FIRST_AXE, ALL_PLACES) === 0];
@@ -126,6 +135,24 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
     const timer = setTimeout(() => setMessage(null), MESSAGE);
     return () => clearTimeout(timer);
   }, [message]);
+
+  const reached = useRef(playerLevel);
+  useEffect(() => {
+    const from = reached.current;
+    reached.current = playerLevel;
+    if (playerLevel <= from) return;
+    playSound('level');
+    setRise({ from, to: playerLevel });
+  }, [playerLevel]);
+  useEffect(() => {
+    if (!rise) return;
+    const timer = setTimeout(() => setRise(null), LEVEL_UP);
+    return () => clearTimeout(timer);
+  }, [rise]);
+  // It does not cover what the player opens.
+  useEffect(() => {
+    if (panel) setRise(null);
+  }, [panel]);
 
   useEffect(() => {
     if (!pulling) return;
@@ -240,7 +267,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
     sorting.clear();
     setPanel(null);
   };
-  const openPanel = (name: 'bag' | 'menu') => {
+  const openPanel = (name: 'bag' | 'menu' | 'level') => {
     if (engaged) return;
     sceneRef.current?.reelIn();
     playSound('open');
@@ -459,6 +486,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
       <section className="world" aria-label="Dunia">
         <div className="world-host" ref={hostRef} data-ready={ready} data-zoom={ZOOMS[zoom]} onPointerDown={tapWorld} onWheel={turnWheel} />
         <button type="button" className="menu-button" aria-label="Menu" title="Menu (Esc)" aria-expanded={panel === 'menu'} aria-controls="world-menu" onClick={() => openPanel('menu')}><PixelIcon name="menu" /></button>
+        {ready && <LevelPlate xp={xp} onOpen={() => openPanel('level')} />}
         {ready && (
           <div className="world-corner">
             <div className="world-map">
@@ -479,6 +507,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
             {offer && <button type="button" className="button green world-action" onClick={act}><kbd>E</kbd>{offer}</button>}
           </div>
         )}
+        {rise && <LevelUp key={rise.to} {...rise} />}
         {message && !covered && <p className="world-message" role="status">{message.picture && <img src={itemPictureUrl(message.picture)} alt="" />}{message.text}</p>}
         {(!ready || !walked || notice) && !covered && (
           <p className="world-note" role="status">
@@ -492,12 +521,13 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
         {panel === 'chest' && <ChestPanel progress={progress} actions={actions} sorting={sorting} chest={chest} onChest={setChosenChest} onClose={closePanel} />}
         {panel === 'shed' && <ChestPanel progress={progress} actions={actions} sorting={sorting} chest="shed" onChest={setChosenChest} onClose={closePanel} />}
         {panel === 'menu' && <WorldMenu onClose={closePanel} onGuide={() => setPanel('guide')} onSettings={() => setPanel('settings')} onTest={TestPanel ? () => setPanel('test') : undefined} onTitle={onTitle} />}
+        {panel === 'level' && <LevelPanel xp={xp} onClose={closePanel} />}
         {panel === 'guide' && <GuidePanel onClose={closePanel} />}
         {panel === 'settings' && <SettingsPanel onClose={closePanel} />}
         {TestPanel && panel === 'test' && <Suspense><TestPanel progress={progress} actions={actions} onClose={closePanel} /></Suspense>}
         {panel === 'wolf' && <WolfPanel progress={progress} actions={actions} onFed={() => { fed.current = true; }} onClose={closePanel} />}
-        {panel === 'land' && <LandPanel land={getLand(landTier)} level={level} coins={progress.coins} onOpen={openLand} onClose={closePanel} />}
-        {panel === 'house' && <HousePanel coins={progress.coins} onUpgrade={upgradeHouse} onClose={closePanel} />}
+        {panel === 'land' && <LandPanel land={getLand(landTier)} level={level} coins={progress.coins} xp={xp} onOpen={openLand} onClose={closePanel} />}
+        {panel === 'house' && <HousePanel coins={progress.coins} xp={xp} onUpgrade={upgradeHouse} onClose={closePanel} />}
         {panel === 'shop' && <ShopPanel progress={progress} actions={actions} onClose={closePanel} />}
         {panel === 'smith' && <SmithPanel progress={progress} actions={actions} onClose={closePanel} />}
         {sorting.ghost && <img className="slot-ghost" src={itemPictureUrl(sorting.ghost.id)} alt="" style={{ left: sorting.ghost.x, top: sorting.ghost.y }} />}
