@@ -3,6 +3,7 @@ import { cropOfSeed, LANDS, MAX_LEVEL, normalizeFarm, type Farm } from '../data/
 import { STONE_HOUSE } from '../data/house';
 import { AXES, CAN_SIZE, FARM_TOOLS, FISH, FIRST_ROD, isItem, RODS, stackLimit, type ItemId } from '../data/items';
 import { startOf } from '../data/level';
+import { FINISHED } from '../data/tutorial';
 
 /** What the player owns. Everything that reads or writes it goes through this file, so that it can move to a server later. */
 export interface Progress extends Inventory {
@@ -17,12 +18,14 @@ export interface Progress extends Inventory {
   farm: Farm;
   /** How many beds the water in the can is still enough for. */
   water: number;
+  /** The lesson of the tutorial that comes next: see src/data/tutorial.ts. */
+  tutorial: number;
 }
 
 export const PROGRESS_KEY = 'pixel-world:progress';
-const SCHEMA_VERSION = 9;
+const SCHEMA_VERSION = 10;
 
-const nothing = (): Progress => ({ coins: 0, xp: 0, level: 1, house: 1, farm: {}, bag: emptySlots('bag'), bar: emptySlots('bar'), chest: emptySlots('chest'), chest2: emptySlots('chest2'), rack: emptySlots('rack'), shed: emptySlots('shed'), hand: null, water: CAN_SIZE });
+const nothing = (): Progress => ({ coins: 0, xp: 0, level: 1, house: 1, farm: {}, bag: emptySlots('bag'), bar: emptySlots('bar'), chest: emptySlots('chest'), chest2: emptySlots('chest2'), rack: emptySlots('rack'), shed: emptySlots('shed'), hand: null, water: CAN_SIZE, tutorial: 0 });
 const withFirstRod = (progress: Progress) => addItem(progress, { id: FIRST_ROD, count: 1 }, ['rack']).places;
 const withFarmTools = (progress: Progress, ids: ItemId[] = FARM_TOOLS.map(({ id }) => id)) => ids.reduce((now, id) => addItem(now, { id, count: 1 }, ['shed', ...CARRIED]).places, progress);
 export const newProgress = (): Progress => withFarmTools(withFirstRod(nothing()));
@@ -57,6 +60,9 @@ const neededLevel = (progress: Progress) => Math.max(
   progress.house >= STONE_HOUSE.level ? STONE_HOUSE.needs : 1,
   ...[...RODS, ...AXES].filter(({ id }) => countItem(progress, id, ALL_PLACES)).map(({ needs }) => needs),
 );
+
+/** Until version 9, there was no tutorial. Whoever has already done something does not need it. */
+const isExperienced = ({ coins, xp, level, house, bag, bar, chest, rack }: Progress) => coins > 0 || xp > 0 || level > 1 || house > 1 || [...bag, ...bar, ...chest].some(Boolean) || rack.filter(Boolean).length > 1;
 
 function normalizeProgress(value: unknown): Progress {
   if (!value || typeof value !== 'object') return newProgress();
@@ -98,7 +104,8 @@ function normalizeProgress(value: unknown): Progress {
   const house = Math.max(1, Math.min(STONE_HOUSE.level, wholeNumber(saved.house)));
   progress = { ...progress, level, house, farm };
   // Until version 8, there was no experience. Whoever already owns something starts at the level that it needs now.
-  return { ...progress, xp: typeof saved.xp === 'number' ? wholeNumber(saved.xp) : startOf(neededLevel(progress)) };
+  progress = { ...progress, xp: typeof saved.xp === 'number' ? wholeNumber(saved.xp) : startOf(neededLevel(progress)) };
+  return { ...progress, tutorial: typeof saved.tutorial === 'number' ? Math.min(FINISHED, wholeNumber(saved.tutorial)) : isExperienced(progress) ? FINISHED : 0 };
 }
 
 export function readProgress(): Progress {

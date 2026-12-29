@@ -21,6 +21,13 @@ const player = (page: Page) => game(page).locator('.world-host').evaluate((host)
   return { x: Number(x), y: Number(y), facing };
 });
 
+/** Presses the button of Blue, who talks to every new player, until he has said everything. */
+async function hearOut(page: Page) {
+  const next = game(page).locator('.talk .button');
+  await expect(next).toBeVisible();
+  while (await next.count()) await next.evaluateAll(([button]) => (button as HTMLElement | undefined)?.click());
+}
+
 async function enterWorld(page: Page) {
   await page.goto('/');
   const tap = async (selector: string) => {
@@ -31,6 +38,7 @@ async function enterWorld(page: Page) {
   await tap('.book-footer > .button.green');
   await tap('.title-button.main');
   await expect(game(page).locator('.world-host')).toHaveAttribute('data-ready', 'true', LOADING);
+  await hearOut(page);
   return tap;
 }
 
@@ -99,7 +107,10 @@ for (const [width, height] of [[553, 375], [664, 390], [785, 412]]) {
     expect(await troubles('.title-button, .title-toggle, .title-logo')).toEqual([]);
     await button('Mulai Game').evaluate((element: HTMLElement) => element.click());
     await expect(game(page).locator('.world-host')).toHaveAttribute('data-ready', 'true', LOADING);
+    await expect(game(page).locator('.talk-box')).toBeVisible();
+    expect(await troubles('.talk-box, .menu-button, .level-plate, .world-coins, .bag-button, .zoom-button, .mini-map')).toEqual([]);
+    await hearOut(page);
     await expect(button('Buka pintu')).toBeVisible();
-    expect(await troubles('.menu-button, .world-coins, .bag-button, .zoom-button, .mini-map, .walk-pad, .hot-bar, .world-actions .button')).toEqual([]);
+    expect(await troubles('.menu-button, .level-plate, .goal-note, .world-note, .world-coins, .bag-button, .zoom-button, .mini-map, .walk-pad, .hot-bar, .world-actions .button')).toEqual([]);
   });
 }

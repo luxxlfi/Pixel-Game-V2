@@ -5,6 +5,8 @@ import coinUrl from '../../assets/ui/panels/coin.png';
 import { CharacterPreviewScene } from '../game/CharacterPreviewScene';
 import { WorldScene, type FarmAction, type WorldSpot } from '../game/WorldScene';
 import type { FishingStage } from '../game/Fishing';
+import { GREETINGS, type Speaker } from '../data/greetings';
+import { FINISHED, goalOn, GOODBYE, HELLO, LESSONS, SKIPPED, TIPS } from '../data/tutorial';
 import { coinText } from '../data/coins';
 import { cropOfSeed, deedFor, getCrop, getLand, grown, isSeed, isWork, secondsLeft, type Tier, type Work } from '../data/farm';
 import { CAN_SIZE, FARM_TOOLS, FIRST_AXE, FISH, getFish, isAxe, isRod, itemPictureUrl, labelOf, type AxeId, type FarmToolId, type FishId, type ItemId } from '../data/items';
@@ -22,6 +24,7 @@ import type { CharacterAppearance } from '../types/character';
 import { BagPanel } from './BagPanel';
 import { ChestPanel } from './ChestPanel';
 import { FishingGame } from './FishingGame';
+import { GoalNote } from './GoalNote';
 import { GuidePanel } from './GuidePanel';
 import { HotBar } from './HotBar';
 import { HousePanel } from './HousePanel';
@@ -36,6 +39,8 @@ import { RackPanel } from './RackPanel';
 import { SettingsPanel } from './SettingsPanel';
 import { ShopPanel } from './ShopPanel';
 import { SmithPanel } from './SmithPanel';
+import { moveBubble, SpeechBubble } from './SpeechBubble';
+import { TalkBox } from './TalkBox';
 import { WolfPanel } from './WolfPanel';
 import { WalkPad } from './WalkPad';
 import { WorldMenu } from './WorldMenu';
@@ -53,6 +58,11 @@ const MESSAGE = 3600;
 /** Milliseconds that the news of a new level stays. */
 const LEVEL_UP = 5500;
 
+/** Milliseconds until Blue comes to a new player, and after something that he asked for. */
+const [FIRST_VISIT, VISIT] = [900, 1300];
+/** Milliseconds that he needs until he speaks: the first time, he waves before. */
+const [WAVES, ARRIVES] = [1500, 700];
+
 /** Milliseconds in which the second press has to come that pulls out a plant. */
 const SURE = 3000;
 
@@ -62,6 +72,12 @@ const NOTCH = 90;
 const WHEEL_PAUSE = 250;
 
 const WORK_SOUNDS: Record<Work, EffectName> = { till: 'dig', plant: 'plant', water: 'water', harvest: 'catch' };
+
+interface Talk {
+  lines: string[];
+  /** Milliseconds until Blue begins. */
+  delay: number;
+}
 
 interface Message {
   text: string;
@@ -85,7 +101,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<WorldScene | null>(null);
   // The world is built once, with what it is given at that moment.
-  const entry = useRef({ appearance, spot, plotLevel: progress.level, houseLevel: progress.house, onSpotChange });
+  const entry = useRef({ appearance, spot, plotLevel: progress.level, houseLevel: progress.house, lesson: progress.tutorial, meetsBlue: progress.tutorial === 0 && spot === null, onSpotChange });
   const [ready, setReady] = useState(false);
   // Whoever comes back knows how to walk.
   const [walked, setWalked] = useState(spot !== null);
@@ -94,6 +110,20 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
   const [panel, setPanel] = useState<'bag' | 'wolf' | 'rack' | 'chest' | 'shed' | 'land' | 'house' | 'shop' | 'smith' | 'level' | 'menu' | 'guide' | 'settings' | 'test' | null>(null);
   const [fishing, setFishing] = useState<{ stage: FishingStage; fish: FishId | null }>({ stage: 'ready', fish: null });
   const [message, setMessage] = useState<Message | null>(null);
+  /** What Blue is saying. */
+  const [talk, setTalk] = useState<Talk | null>(null);
+  /** The lesson that Blue explained last. Whoever comes back finds him at the next goal. */
+  const told = useRef(entry.current.meetsBlue ? -1 : progress.tutorial);
+  /** The player just skipped the tutorial: Blue does not wait at the next goal any more. */
+  const skipped = useRef(false);
+  const tip = useRef(0);
+  /** Counts how often Blue could not come. */
+  const [missed, setMissed] = useState(0);
+  const [speaker, setSpeaker] = useState<{ who: Speaker; visit: number } | null>(null);
+  const visits = useRef<Partial<Record<Speaker, number>>>({});
+  const bubbleRef = useRef<HTMLDivElement>(null);
+  /** Where the head of the speaker is right now. */
+  const headRef = useRef<[number, number, boolean]>([0.5, 0.5, false]);
   /** The levels between which the player just rose. */
   const [rise, setRise] = useState<{ from: number; to: number } | null>(null);
   /** The garden that the open sign sells. */
@@ -112,8 +142,8 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
   const miniMapRef = useRef<HTMLElement>(null);
   /** Where the player is right now. */
   const placeRef = useRef({ x: 0, y: 0 });
-  useLayoutEffect(() => moveMiniMap(miniMapRef.current, placeRef.current), [miniature, ready]);
-  const { bar, hand, rack, farm, level, house, water, xp } = progress;
+  const { bar, hand, rack, farm, level, house, water, xp, tutorial: lesson } = progress;
+  useLayoutEffect(() => moveMiniMap(miniMapRef.current, placeRef.current), [miniature, ready, lesson, talk]);
   const playerLevel = levelOf(xp);
   const [rods, holding, rod] = [rodsIn(progress), heldItem(progress), heldRod(progress)];
   /** The first axe: with the player, or not taken yet. Else it lies in the chest. */
@@ -238,6 +268,44 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
   const workRef = useRef(work);
   workRef.current = work;
 
+  /** Blue turns up beside the player and says this. */
+  const callBlue = (lines: string[]) => {
+    if (!sceneRef.current?.callBlue()) return false;
+    playSound('poof');
+    setTalk({ lines, delay: told.current < 0 ? WAVES : ARRIVES });
+    return true;
+  };
+  const learning = lesson < FINISHED;
+  const chat = () => {
+    setTalk({ lines: learning ? LESSONS[lesson].says : [TIPS[tip.current % TIPS.length]], delay: 0 });
+    tip.current += 1;
+  };
+  const endTalk = () => {
+    setTalk(null);
+    sceneRef.current?.sendBlue(skipped.current);
+    skipped.current = false;
+  };
+  const skipTutorial = () => {
+    skipped.current = true;
+    told.current = FINISHED;
+    actions.skipTutorial();
+    setTalk({ lines: SKIPPED, delay: 0 });
+  };
+  /** Blue comes with the next lesson as soon as nothing else happens. */
+  const isFree = ready && panel === null && talk === null && fishing.stage === 'ready';
+  const nextTalk = useRef(() => {});
+  nextTalk.current = () => {
+    const isFirst = told.current < 0;
+    const says = learning ? LESSONS[lesson].says : GOODBYE;
+    if (callBlue(isFirst ? [...HELLO, ...says] : says)) told.current = lesson;
+    else setMissed(missed + 1);
+  };
+  useEffect(() => {
+    if (!isFree || told.current === lesson) return;
+    const timer = setTimeout(() => nextTalk.current(), told.current < 0 ? FIRST_VISIT : VISIT);
+    return () => clearTimeout(timer);
+  }, [isFree, lesson, missed]);
+
   const act = () => {
     if (fishing.stage === 'waiting') sceneRef.current?.reelIn();
     // With the line out, there is nothing else to do.
@@ -254,7 +322,8 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
       playSound(action.kind === 'chest' || action.kind === 'shed' ? 'door' : 'open');
       if (action.kind === 'land') setLandTier(action.tier ?? 1);
       setPanel(action.kind);
-    } else if (action?.kind === 'fill') fill();
+    } else if (action?.kind === 'blue') chat();
+    else if (action?.kind === 'fill') fill();
     else if (action?.kind === 'farm') work(action.cell);
   };
   /** The line is out and something happens on it: the rod stays in the hand and the bag stays closed. */
@@ -277,7 +346,8 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
   const openBag = () => openPanel('bag');
   /** Esc closes what is open, and opens the menu if nothing is. */
   const escape = () => {
-    if (panel) closePanel();
+    if (talk) endTalk();
+    else if (panel) closePanel();
     else openPanel('menu');
   };
   const openLand = () => {
@@ -320,7 +390,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
     setMessage({ text: `Dapat ${getFish(fish).label}!${first ? ' Kasih ke serigala di pasar kampung, nanti dapat koin.' : ''}`, picture: fish });
   };
   /** Whether the keys belong to something in front of the world. */
-  const covered = panel !== null || (fishing.stage === 'bite' && fishing.fish !== null);
+  const covered = panel !== null || talk !== null || (fishing.stage === 'bite' && fishing.fish !== null);
   /** The number keys: with something chosen in an open bag, they say to which slot of the bar it goes. */
   const pressNumber = (index: number) => {
     if (!covered) use(index);
@@ -355,6 +425,8 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
       spot: entry.current.spot,
       plotLevel: entry.current.plotLevel,
       houseLevel: entry.current.houseLevel,
+      lesson: entry.current.lesson,
+      meetsBlue: entry.current.meetsBlue,
       onNotice: setNotice,
       onAction: setAction,
       onField: (cell) => workRef.current(cell),
@@ -370,6 +442,16 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
       },
       onNoCast: (reason) => noCast.current(reason),
       onFill: () => fillRef.current(),
+      onSpeaker: (who) => {
+        if (!who) return setSpeaker(null);
+        const visit = visits.current[who] ?? 0;
+        visits.current[who] = visit + 1;
+        setSpeaker({ who, visit });
+      },
+      onHead: (...head) => {
+        headRef.current = head;
+        moveBubble(bubbleRef.current, ...head);
+      },
       onReady: () => setReady(true),
       onFit: setLeastZoom,
       onMap: (name, map, picture) => setMiniature({ name, map, picture }),
@@ -417,6 +499,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
   useEffect(() => sceneRef.current?.setGear({ holding, onRack: rack.map((stack) => (stack && isRod(stack.id) ? stack.id : null)), axeAtHome, inShed: FARM_TOOLS.map(({ id }) => id).filter((id) => countItem(progress, id, ['shed']) > 0), water, full, farm, hasRoom: canHarvest(progress) }), [holding, rack, axeAtHome, water, full, farm, progress]);
   useEffect(() => sceneRef.current?.setLevel(level), [level]);
   useEffect(() => sceneRef.current?.setHouse(house), [house]);
+  useEffect(() => sceneRef.current?.setLesson(lesson), [lesson]);
   useEffect(() => sceneRef.current?.setChest(panel === 'chest' ? CHESTS.indexOf(chest) : null), [panel, chest]);
 
   useEffect(() => {
@@ -482,6 +565,12 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
   };
   const offer = fishing.stage === 'waiting' ? 'Tarik kail' : fishing.stage !== 'ready' ? null : action?.kind !== 'axe' ? action?.label : axeCarried ? 'Taruh kapak' : axeAtHome ? action.label : null;
 
+  const speech = speaker && ready && !covered && fishing.stage === 'ready' ? { who: speaker.who, name: GREETINGS[speaker.who].name, text: speaker.who === 'blue' && learning ? `${LESSONS[lesson].goal}, ya!` : GREETINGS[speaker.who].lines[speaker.visit % GREETINGS[speaker.who].lines.length] } : null;
+  useLayoutEffect(() => moveBubble(bubbleRef.current, ...headRef.current), [speech?.who]);
+  /** The first thing that Blue asks for is only known after he said hello. */
+  const goal = learning && told.current >= 0 ? miniature && goalOn(miniature.map, lesson) : null;
+  const hint = learning && LESSONS[lesson].place === null ? bar.findIndex((stack) => stack !== null && isRod(stack.id)) : null;
+
   return (
     <CanWater value={water}>
       <section className="world" aria-label="Dunia">
@@ -491,7 +580,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
         {ready && (
           <div className="world-corner">
             <div className="world-map">
-              {miniature && <MiniMap {...miniature} ref={miniMapRef} />}
+              {miniature && <MiniMap {...miniature} goal={goal && goal.at} ref={miniMapRef} />}
               <button type="button" className="zoom-button out" aria-label="Zoom out" title="Zoom out (-)" disabled={!canZoomOut} onClick={() => zoomBy(-1)}><PixelIcon name="minus" /></button>
               <button type="button" className="zoom-button in" aria-label="Zoom in" title="Zoom in (+)" disabled={zoom === ZOOMS.length - 1} onClick={() => zoomBy(1)}><PixelIcon name="plus" /></button>
             </div>
@@ -501,7 +590,9 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
             </div>
           </div>
         )}
-        {ready && <HotBar slots={bar} hand={hand} sorting={sortingOpen ? sorting : null} onUse={use} />}
+        {ready && <HotBar slots={bar} hand={hand} sorting={sortingOpen ? sorting : null} hint={hint} onUse={use} />}
+        {speech && <SpeechBubble key={speech.who} {...speech} ref={bubbleRef} />}
+
         {ready && !covered && (offer || removal) && (
           <div className="world-actions">
             {removal && action?.kind === 'farm' && <button type="button" className="button wood" onClick={remove}><kbd>Q</kbd>{removal === 'chop' ? 'Tebang' : pulling === action.cell ? 'Yakin cabut?' : 'Cabut'}</button>}
@@ -509,14 +600,16 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
           </div>
         )}
         {rise && <LevelUp key={rise.to} {...rise} />}
-        {message && !covered && <p className="world-message" role="status">{message.picture && <img src={itemPictureUrl(message.picture)} alt="" />}{message.text}</p>}
+        {message && (!covered || talk) && <p className="world-message" role="status">{message.picture && <img src={itemPictureUrl(message.picture)} alt="" />}{message.text}</p>}
         {(!ready || !walked || notice) && !covered && (
           <p className="world-note" role="status">
             {notice && walked ? notice : ready ? <><span className="with-keys">Jalan pakai tombol panah atau WASD.</span><span className="with-touch">Tahan tombol panah buat jalan.</span></> : 'Memuat…'}
           </p>
         )}
+        {ready && learning && told.current >= 0 && <GoalNote lesson={lesson} onAsk={() => { if (isFree && !callBlue(LESSONS[lesson].says)) chat(); }} />}
         {ready && <WalkPad onWalk={(x, y) => sceneRef.current?.walk(x, y)} />}
         {fishing.stage === 'bite' && fishing.fish && rod && <FishingGame fish={fishing.fish} rod={rod} onEnd={endCatch} />}
+        {talk && <TalkBox key={talk.lines[0]} {...talk} onEnd={endTalk} onSkip={learning ? skipTutorial : undefined} />}
         {panel === 'bag' && <BagPanel progress={progress} actions={actions} sorting={sorting} onClose={closePanel} />}
         {panel === 'rack' && <RackPanel progress={progress} actions={actions} sorting={sorting} onClose={closePanel} />}
         {panel === 'chest' && <ChestPanel progress={progress} actions={actions} sorting={sorting} chest={chest} onChest={setChosenChest} onClose={closePanel} />}

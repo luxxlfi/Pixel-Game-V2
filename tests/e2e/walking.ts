@@ -15,13 +15,24 @@ export const LOADING = { timeout: 45_000 };
 /** The player walks on between two looks, so they have to be close together. */
 export const OFTEN = { intervals: [40] };
 
+const PROGRESS = 'pixel-world:progress';
+/** What is saved of a player who has done the whole tutorial. */
+const TAUGHT = { tutorial: 99 };
+
 export const worldReady = (page: Page) => expect(page.locator('.world-host')).toHaveAttribute('data-ready', 'true', LOADING);
 
-/** From the creator through the start menu, or straight from there. */
+/** From the creator through the start menu, or straight from there. The tutorial, which has its own tests, is over by then. */
 export async function enterWorld(page: Page) {
   const save = button(page, 'Simpan dan lanjut');
   if (await save.isVisible()) await save.click();
-  await button(page, 'Mulai Game').click();
+  const start = button(page, 'Mulai Game');
+  await expect(start).toBeVisible();
+  const progress = await saved(page);
+  if (!progress?.tutorial) {
+    await page.evaluate(([key, value]) => localStorage.setItem(key, value), [PROGRESS, JSON.stringify({ ...progress, ...TAUGHT })]);
+    await page.reload();
+  }
+  await start.click();
   await worldReady(page);
 }
 
@@ -31,7 +42,6 @@ export const player = (page: Page) => page.locator('.world-host').evaluate((host
   return { map: (host as HTMLElement).dataset.map, x: Number(x), y: Number(y), facing, walking: walking === 'true' };
 });
 
-const PROGRESS = 'pixel-world:progress';
 
 /** What the player owns, as it is saved. */
 export const saved = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), PROGRESS);
@@ -51,7 +61,7 @@ export const slot = (page: Page, place: 'bag' | 'bar' | 'chest' | 'chest2' | 'sh
 /** Starts the game with these things and goes into the world. */
 export async function enterWith(page: Page, progress: object) {
   await page.goto('/');
-  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [PROGRESS, JSON.stringify(progress)]);
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [PROGRESS, JSON.stringify({ ...TAUGHT, ...progress })]);
   await reopenGame(page);
   await enterWorld(page);
 }

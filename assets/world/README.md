@@ -12,7 +12,8 @@ Everything in this folder is made by the scripts in `scripts/world/`. Most of it
 | `house.mjs` | the furniture inside the house |
 | `fishing.mjs` | the rods in the player's hand and at work, floats, the wolf's crate of coins and its sign, and the pictures of rods and fish in `assets/items/` |
 | `chopping.mjs` | the axes in the player's hand and at work, the smith's rack, the wood that jumps out of a felled tree, and the pictures of axes and wood in `assets/items/` |
-| `people.mjs` | the woman of the shop and the smith: how they breathe and close their eyes |
+| `people.mjs` | the woman of the shop, the smith, and Blue: how they breathe and close their eyes, the light on Blue's glasses, and his face for the dialogue |
+| `guide.mjs` | the cloud in which Blue comes and goes, and the arrow above the next goal |
 | `cottage.mjs` | the well, lamps, signs, benches, barrels, and flower pots |
 | `smithy.mjs` | the smith's house, on the left in the village |
 | `shop.mjs` | the shop "Toko Sanverse", on the right in the village, and its wagon |
@@ -36,6 +37,10 @@ Everything in this folder is made by the scripts in `scripts/world/`. Most of it
 - **To change a picture:** edit its script, run it, for example `node scripts/world/trees.mjs`, and then run `map.mjs`, because the map holds the shadows and the parts of the ground that are blocked.
 
 ## Level of the player
+
+Blue shows new players around. `src/data/tutorial.ts` has his lessons: what he says, what the player has to do, how the game sees that it is done, and where Blue and the arrow stand on each map (`goalOn`). `tutorial` in the saved progress is the lesson that comes next. Players who had already done something before there was a tutorial have finished it. `src/game/Guide.ts` moves Blue: he does not walk, he vanishes and turns up somewhere else. `src/components/TalkBox.tsx` is the dialogue and `GoalNote.tsx` the note with the next goal. After the tutorial he stands in the village and gives tips.
+
+`src/data/greetings.ts` has the names of everybody in the village and what they say above their heads when the player comes close, one line per visit. `listen` in `WorldScene.ts` finds out who is close, and `src/components/SpeechBubble.tsx` is the bubble.
 
 Fishing, work in the gardens, harvests, and felling trees give experience (`xp`). `src/data/level.ts` says how much every level needs and how many coins it brings, 1000 for the first new level, as many as the first garden costs. `src/data/coins.ts` writes coins short from a thousand on (1k, 1,5k). What a fish or a harvest gives is in `items.ts` and `farm.ts`. `needs` in `farm.ts`, `house.ts`, and `items.ts` is the level that the player needs for buying a land, the stone house, a rod, or an axe, and `src/data/unlocks.ts` lists all of them for the panel and for the news of a new level. A save from before there were levels starts at the level that the player's things need. The levels of the plot and of the house are something else: they are bought.
 

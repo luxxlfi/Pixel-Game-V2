@@ -23,6 +23,7 @@ const icons = {
   menu: ['..........', 'XXXXXXXXXX', 'XXXXXXXXXX', '..........', 'XXXXXXXXXX', 'XXXXXXXXXX', '..........', 'XXXXXXXXXX', 'XXXXXXXXXX', '..........'],
   help: ['..XXXXXX..', '.XXXXXXXX.', '.XX....XX.', '.......XX.', '.....XXX..', '....XXX...', '....XX....', '..........', '....XX....', '....XX....'],
   home: ['....XX....', '...XXXX...', '..XXXXXX..', '.XXXXXXXX.', 'XXXXXXXXXX', '.XXXXXXXX.', '.XXX..XXX.', '.XXX..XXX.', '.XXX..XXX.', '.XXX..XXX.'],
+  flag: ['.X........', '.XXXXXXXX.', '.XXXXXXXXX', '.XXXXXXX..', '.XXXXXXXXX', '.XXXXXXXX.', '.X........', '.X........', '.X........', '.X........'],
   paw: ['..XX..XX..', '..XX..XX..', 'XX.X..X.XX', 'XX......XX', '....XX....', '...XXXX...', '..XXXXXX..', '.XXXXXXXX.', '.XXXXXXXX.', '..XX..XX..'],
   basket: ['..XXXXXX..', '.XX....XX.', '.X......X.', 'XXXXXXXXXX', 'XXXXXXXXXX', '.X.XX.XX.X', '.XXXXXXXX.', '.X.XX.XX.X', '.XXXXXXXX.', '..XXXXXX..'],
   hammer: ['..XXXXXXX.', '.XXXXXXXXX', '.XXXXXXXXX', '..XXXXXXX.', '....XX....', '....XX....', '....XX....', '....XX....', '....XX....', '....XX....'],

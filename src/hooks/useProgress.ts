@@ -4,6 +4,7 @@ import { bedOf, clearBed, CROPS, cropOfSeed, deedFor, getCrop, getLand, isSeed, 
 import { STONE_HOUSE } from '../data/house';
 import { CAN_SIZE, FIRST_AXE, FISH, getAxe, getFish, getRod, isAxe, isRod, MATERIALS, priceOf, stackLimit, type AxeId, type FishId, type GoodsId, type ItemId, type RodId } from '../data/items';
 import { bonusBetween, FELL_XP, levelOf, WORK_XP } from '../data/level';
+import { FINISHED, follow } from '../data/tutorial';
 import { readProgress, writeProgress, type Progress } from '../storage/progressStorage';
 
 /** Nothing happens when there is no room, so that nothing gets lost. */
@@ -36,6 +37,7 @@ export interface ProgressActions {
   /** Takes the first axe out of its block, or puts it back. */
   takeAxe: () => void;
   returnAxe: () => void;
+  skipTutorial: () => void;
   /** Changes anything. Only for the test menu. */
   change: (step: (now: Progress) => Progress) => void;
 }
@@ -88,7 +90,7 @@ export function useProgress(): [Progress, ProgressActions] {
   useEffect(() => writeProgress(progress), [progress]);
 
   const actions = useMemo<ProgressActions>(() => {
-    const change = (step: (now: Progress) => Progress) => setProgress((now) => settle(step(now)));
+    const change = (step: (now: Progress) => Progress) => setProgress((now) => follow(settle(step(now)), now));
     const sell = (now: Progress, id: GoodsId, count: number): Progress => {
       const sold = Math.min(countItem(now, id), count);
       return { ...removeItem(now, { id, count: sold }), coins: now.coins + sold * priceOf(id) };
@@ -136,6 +138,7 @@ export function useProgress(): [Progress, ProgressActions] {
         return { ...places, hand: now.hand ?? (slot < 0 ? null : slot) };
       }),
       returnAxe: () => change((now) => removeItem(now, { id: FIRST_AXE, count: 1 })),
+      skipTutorial: () => change((now) => ({ ...now, tutorial: FINISHED })),
       work: (cell) => {
         const time = Date.now();
         change((now) => {

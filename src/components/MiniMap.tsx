@@ -7,6 +7,8 @@ interface MiniMapProps {
   map: WorldMap;
   /** Address of the small picture of the map. */
   picture: string;
+  /** Where the tutorial leads to. */
+  goal: [number, number] | null;
   ref: Ref<HTMLElement>;
 }
 
@@ -32,7 +34,7 @@ export function moveMiniMap(element: HTMLElement | null, { x, y }: { x: number; 
 }
 
 /** The round map in the corner of the screen. */
-export function MiniMap({ name, map, picture, ref }: MiniMapProps) {
+export function MiniMap({ name, map, picture, goal, ref }: MiniMapProps) {
   const { width, height, houses: [home], exits, things } = map;
   const wolf = things.find(([name]) => name === 'wolf');
   const seller = things.find(([name]) => name === 'seller-front');
@@ -43,6 +45,8 @@ export function MiniMap({ name, map, picture, ref }: MiniMapProps) {
     ...(seller ? [['basket', seller[1], seller[2] - 40] as [PixelIconName, number, number]] : []),
     ...(smith ? [['hammer', smith[1], smith[2] - 40] as [PixelIconName, number, number]] : []),
     ...exits.map(({ to, box: [left, top, wide, high] }): [PixelIconName, number, number] => [to === 'plot' ? 'home' : 'down', left + wide / 2, Math.min(Math.max(top + high / 2, 0), height)]),
+    // The last one lies above the others.
+    ...(goal ? [['flag', ...goal] as [PixelIconName, number, number]] : []),
   ];
   const size: CSSProperties = { width: width / SCALE, height: height / SCALE };
   return (

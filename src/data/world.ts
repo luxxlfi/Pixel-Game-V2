@@ -5,6 +5,7 @@ import farm from '../../assets/world/farm.json';
 import crops from '../../assets/world/crops.json';
 import fishing from '../../assets/world/fishing.json';
 import garden from '../../assets/world/garden.json';
+import guide from '../../assets/world/guide.json';
 import home from '../../assets/world/home.json';
 import house from '../../assets/world/house.json';
 import people from '../../assets/world/people.json';
@@ -55,7 +56,7 @@ export type MapName = 'plot' | 'village';
 
 /** Something the player can do in a part of the map. */
 export interface WorldAction {
-  kind: 'door' | 'wardrobe' | 'rack' | 'chest' | 'axe' | 'wolf' | 'land' | 'house' | 'shop' | 'smith' | 'shed' | 'fill';
+  kind: 'door' | 'wardrobe' | 'rack' | 'chest' | 'axe' | 'wolf' | 'land' | 'house' | 'shop' | 'smith' | 'shed' | 'blue' | 'fill';
   box: Box;
   label: string;
   /** Only there while the plot is below this level. */
@@ -141,7 +142,7 @@ const maps = { plot, village, widePlot } as unknown as Record<MapName | 'widePlo
 export const mapOf = (name: MapName, houseLevel: number): WorldMap => maps[name === 'plot' && houseLevel >= STONE_HOUSE.level ? 'widePlot' : name];
 
 /** The sprites in every picture file of assets/world. */
-export const spriteGroups = { trees, plants, cabin, cottage, farm, garden, river, 'plot-water': plotWater, 'plot-2-water': widePlotWater, house, home, fishing, chopping, animals, wolf, shop, smithy, stone, shed, crops, people } as unknown as Record<string, Record<string, WorldSprite>>;
+export const spriteGroups = { trees, plants, cabin, cottage, farm, garden, river, 'plot-water': plotWater, 'plot-2-water': widePlotWater, house, home, fishing, chopping, animals, wolf, shop, smithy, stone, shed, crops, people, guide } as unknown as Record<string, Record<string, WorldSprite>>;
 /** These picture files belong to some grounds only, and are not loaded for the others. */
 export const ONLY_ON: Partial<Record<string, string[]>> = { 'plot-water': ['plot'], 'plot-2-water': ['plot-2'], stone: ['plot-2'], shed: ['plot', 'plot-2'] };
 

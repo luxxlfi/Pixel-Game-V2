@@ -1,5 +1,5 @@
 // The pictures that the owner of the game supplied. One pixel for each painted pixel: farm has the plants, produce, ground and people,
-// stone the stone house from outside and from inside, both with the same upper left corner. Already in the size of the world:
+// blue the man who shows new players around, stone the stone house from outside and from inside, both with the same upper left corner. Already in the size of the world:
 // trees, and nature with the bushes, rocks, dead wood and mushrooms.
 import fs from 'node:fs';
 import { loadPng } from '../png.mjs';

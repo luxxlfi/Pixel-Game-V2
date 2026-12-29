@@ -15,7 +15,7 @@ export class Wolf {
   private untilHeart = 0;
   private side = 0;
 
-  constructor(private readonly scene: WorldScene, private readonly image: Phaser.GameObjects.Sprite) {}
+  constructor(private readonly scene: WorldScene, readonly image: Phaser.GameObjects.Sprite) {}
 
   /** Shows that the food was good. */
   thank(): void {

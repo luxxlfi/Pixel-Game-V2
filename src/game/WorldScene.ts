@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import { bedOf, cropOfSeed, getCrop, isSeed, LANDS, type CropId, type Farm, type Work } from '../data/farm';
 import { CAN_SIZE, FISH, getAxe, isAxe, isRod, itemPictureUrl, type AxeId, type FarmToolId, type FishId, type ItemId, type RodId } from '../data/items';
+import type { Speaker } from '../data/greetings';
 import type { SwingKind } from '../data/swings';
+import { FINISHED, goalOn } from '../data/tutorial';
 import { mapOf, ONLY_ON, spriteGroups, worldPictureUrl, type LandArea, type MapName, type WorldAction, type WorldMap, type WorldSprite } from '../data/world';
 import type { CharacterAppearance, Direction } from '../types/character';
 import { CharacterPreviewScene } from './CharacterPreviewScene';
@@ -10,6 +12,7 @@ import { Animal, type Surroundings } from './Animal';
 import { AtWork } from './AtWork';
 import { FarmField, type FieldDeed } from './FarmField';
 import { Fishing, type FishingStage } from './Fishing';
+import { Guide } from './Guide';
 import { House } from './House';
 import { drawMiniature } from './miniature';
 import { PoseBook } from './PoseBook';
@@ -41,6 +44,10 @@ interface WorldSceneOptions {
   plotLevel: number;
   /** The level of the player's house, which decides how wide the plot is. */
   houseLevel: number;
+  /** The lesson of the tutorial that comes next. */
+  lesson: number;
+  /** The player does not know Blue yet: he only comes with callBlue. */
+  meetsBlue: boolean;
   onReady: () => void;
   /** Called with the zoom at which the map fills the screen: a smaller one changes nothing. */
   onFit: (leastZoom: number) => void;
@@ -65,6 +72,10 @@ interface WorldSceneOptions {
   onNoCast: (reason: 'no-rod' | 'far' | 'full' | 'far-cell') => void;
   /** Called when the player taps the water with the watering can in the hand. */
   onFill: () => void;
+  /** Called with who is close enough to say something to the player, or null. */
+  onSpeaker: (speaker: Speaker | null) => void;
+  /** Called all the time while somebody is close, with where their head is on the screen, from 0 to 1, and whether the player is above it. */
+  onHead: (x: number, y: number, inTheWay: boolean) => void;
 }
 
 /** The things of the player, as far as they matter in the world. */
@@ -107,6 +118,13 @@ const FISH_TURNS = 16;
 const MOST_PIXELS = 6.5e6;
 /** How far away the water can be to fill the watering can, in world pixels. */
 const FILL_REACH = 80;
+const CHAT: WorldAction = { kind: 'blue', box: [0, 0, 0, 0], label: 'Ngobrol sama Blue' };
+/** How close the player has to be to talk to Blue. */
+const CHAT_REACH = 84;
+/** From how far away somebody says something to the player, and how far it has to go until they are quiet again. */
+const [HEARD, QUIET] = [150, 185];
+/** Where Blue is to be found in the village after the tutorial. */
+const HANGOUT = { x: 1690, y: 1200 };
 const FILL: WorldAction = { kind: 'fill', box: [0, 0, 0, 0], label: 'Isi air' };
 /** The way ahead. */
 const AHEAD: Record<Direction, [number, number]> = { front: [0, 1], right: [1, 0], back: [0, -1], left: [-1, 0] };
@@ -165,6 +183,12 @@ export class WorldScene extends Phaser.Scene {
   private gear: Gear = { holding: null, onRack: [], axeAtHome: false, inShed: [], water: 0, full: false, farm: {}, hasRoom: () => true };
   private houses: House[] = [];
   private wolf: Wolf | null = null;
+  private guide: Guide | null = null;
+  private lesson: number;
+  private meetsBlue: boolean;
+  /** Blue came to the player to tell something. */
+  private blueCalled = false;
+  private speaker: Speaker | null = null;
   private action: WorldAction | FarmAction | null = null;
   private stretch = 1;
   /** The pixels of the screen, and how large the player wants to see the world: 1 is the usual size. */
@@ -174,6 +198,8 @@ export class WorldScene extends Phaser.Scene {
     super({ key: 'WorldScene' });
     this.level = options.plotLevel;
     this.houseLevel = options.houseLevel;
+    this.lesson = options.lesson;
+    this.meetsBlue = options.meetsBlue;
     const [x, y] = mapOf('plot', this.houseLevel).start;
     this.spot = { ...(options.spot ?? { map: 'plot', x, y, facing: 'front' }) };
     this.map = mapOf(this.spot.map, this.houseLevel);
@@ -229,6 +255,10 @@ export class WorldScene extends Phaser.Scene {
     this.drawMap();
     this.animals = worldMap.animals.map(([kind, ...area], index) => new Animal(this, kind, area, index));
     this.butterflies = worldMap.butterflies.map(([color, x, y], index) => ({ image: this.addSprite(`butterfly-${color}`, x, y).play({ key: `butterfly-${color}`, startFrame: index % 4 }), x, y, phase: index * 1.7 }));
+    this.guide = new Guide(this);
+    this.guide.goal = this.meetsBlue ? null : goalOn(worldMap, this.lesson);
+    this.guide.place(this.meetsBlue ? null : this.blueSpot());
+    this.blueCalled = false;
     this.cameras.main.fadeIn(FADE, ...DARK);
     this.fitView();
 
@@ -368,6 +398,81 @@ export class WorldScene extends Phaser.Scene {
     for (const house of this.houses) house.setChest(open);
   }
 
+  /** The lesson of the tutorial that comes next. The arrow shows where. */
+  setLesson(lesson: number): void {
+    this.lesson = lesson;
+    if (this.guide && !this.meetsBlue) this.guide.goal = goalOn(this.map, lesson);
+  }
+
+  /** Blue turns up next to the player. false: not now. */
+  callBlue(): boolean {
+    if (!this.hero || !this.guide || this.travelling) return false;
+    const { x, y, facing } = this.spot;
+    this.guide.go(this.freeSpot(x + (facing === 'right' ? -54 : 54), y + 40, this.roomAt(x, y)), this.meetsBlue);
+    this.blueCalled = true;
+    return true;
+  }
+
+  /** Blue has said everything, and goes ahead to where the player has to go. If he did not come for this, he only leaves when he has to. */
+  sendBlue(hasToLeave: boolean): void {
+    if (!this.guide || !(this.blueCalled || hasToLeave)) return;
+    this.blueCalled = false;
+    this.meetsBlue = false;
+    this.guide.goal = goalOn(this.map, this.lesson);
+    const { spot } = this.guide;
+    // Where nothing leads anywhere else, he stays.
+    const next = this.lesson < FINISHED && !this.guide.goal ? spot : this.blueSpot();
+    if (next !== spot) this.guide.go(next);
+  }
+
+  /** Where Blue waits on this map: at the next goal, or after the tutorial in the village. */
+  private blueSpot(): { x: number; y: number } | null {
+    const goal = goalOn(this.map, this.lesson);
+    if (goal) return this.freeSpot(...goal.blue);
+    return this.lesson >= FINISHED && this.spot.map === 'village' ? this.freeSpot(HANGOUT.x, HANGOUT.y) : null;
+  }
+
+  /** The house on the map that this spot is in. */
+  private roomAt(x: number, y: number): number {
+    return this.map.houses.findIndex(({ inside }) => inside.some((box) => isInside(box, x, y)));
+  }
+
+  /** The closest spot to this one where somebody can stand, in this house or outside. */
+  private freeSpot(x: number, y: number, room = -1): { x: number; y: number } {
+    const free = (atX: number, atY: number) => !isSolid(this.map, atX, atY, PLAYER_FOOT) && !this.isClosed(atX, atY) && !this.houses.some((house) => house.blocks(atX, atY)) && this.roomAt(atX, atY) === room;
+    for (let away = 0; away <= 160; away += 10) {
+      for (let turn = 0; turn < (away ? 16 : 1); turn += 1) {
+        const spot = { x: Math.round(x + Math.cos((turn / 8) * Math.PI) * away), y: Math.round(y + Math.sin((turn / 8) * Math.PI) * away) };
+        if (free(spot.x, spot.y) && Math.hypot(spot.x - this.spot.x, spot.y - this.spot.y) > 44) return spot;
+      }
+    }
+    return { x, y };
+  }
+
+  /** Tells who is close to the player, and where their head is. */
+  private listen(): void {
+    const people: [Speaker, Phaser.GameObjects.Sprite][] = this.villagers.map(({ name, image }) => [name as Speaker, image]);
+    if (this.wolf) people.push(['wolf', this.wolf.image]);
+    if (this.guide?.isHere) people.push(['blue', this.guide.blue.image]);
+    const room = this.roomAt(this.spot.x, this.spot.y);
+    const heard = people
+      .filter(([, { x, y }]) => this.roomAt(x, y) === room)
+      .map(([name, image]) => ({ name, image, far: Math.hypot(image.x - this.spot.x, image.y - this.spot.y) }))
+      .filter(({ name, far }) => far < (name === this.speaker ? QUIET : HEARD))
+      // Whoever is speaking goes on, so that two of them do not take turns.
+      .sort((one, other) => Number(other.name === this.speaker) - Number(one.name === this.speaker) || one.far - other.far)[0];
+    const speaker = heard && !this.travelling ? heard.name : null;
+    if (speaker !== this.speaker) this.options.onSpeaker(speaker);
+    this.speaker = speaker;
+    if (!speaker) return;
+    const { main } = this.cameras;
+    const [wide, high] = [main.width / main.zoom, main.height / main.zoom];
+    const { image } = heard;
+    const head = image.y - image.displayOriginY - 6;
+    const inTheWay = Math.abs(this.spot.x - image.x) < 160 && this.spot.y < head + 30;
+    this.options.onHead((image.x - (main.scrollX + (main.width - wide) / 2)) / wide, (head - (main.scrollY + (main.height - high) / 2)) / high, inTheWay);
+  }
+
   /** The wolf has eaten. */
   thankPlayer(): void {
     this.wolf?.thank();
@@ -464,9 +569,11 @@ export class WorldScene extends Phaser.Scene {
     this.wolf?.update(seconds, surroundings.player);
     for (const villager of this.villagers) villager.update(seconds, surroundings.player);
     for (const garden of this.gardens) garden.update(seconds);
+    this.guide?.update(seconds, surroundings.player);
     this.moveAir(seconds);
     this.moveFish(seconds);
     this.lookAtPlayer();
+    this.listen();
     this.fadeAndCull(seconds);
   }
 
@@ -657,7 +764,12 @@ export class WorldScene extends Phaser.Scene {
     if (text !== this.notice) this.options.onNotice(text);
     this.notice = text;
     const action = this.map.actions.find(({ kind, box, until = Infinity }) => isInside(box, x, y) && this.level < until && !(kind === 'door' && this.nextHouse?.opened)) ?? null;
-    this.setAction(action ?? this.farmAction() ?? this.fillAction());
+    this.setAction(action ?? this.farmAction() ?? this.chatAction() ?? this.fillAction());
+  }
+
+  private chatAction(): WorldAction | null {
+    const { guide, spot } = this;
+    return guide?.isHere && guide.spot && this.roomAt(guide.spot.x, guide.spot.y) === this.roomAt(spot.x, spot.y) && Math.hypot(guide.spot.x - spot.x, guide.spot.y - spot.y) < CHAT_REACH ? CHAT : null;
   }
 
   /** Beside the water, a can that is not full can be filled. */
@@ -700,11 +812,15 @@ export class WorldScene extends Phaser.Scene {
     });
   }
 
+  /** Whether this is on land that the player has not opened yet. */
+  private isClosed(x: number, y: number): boolean {
+    return this.closed.some(({ box: [left, top, width, height] }) => isInside([left - PLAYER_FOOT.halfWidth, top, width + PLAYER_FOOT.halfWidth * 2, height + PLAYER_FOOT.depth], x, y));
+  }
+
   /** Moves the player, sliding along walls and slipping around their corners. */
   private step(dx: number, dy: number): void {
     const { spot } = this;
-    const isClosed = (x: number, y: number) => this.closed.some(({ box: [left, top, width, height] }) => isInside([left - PLAYER_FOOT.halfWidth, top, width + PLAYER_FOOT.halfWidth * 2, height + PLAYER_FOOT.depth], x, y));
-    const free = (x: number, y: number) => !isSolid(this.map, x, y, PLAYER_FOOT) && !isClosed(x, y) && !this.houses.some((house) => house.blocks(x, y)) && !this.gardens.some((garden) => garden.blocks(spot, x, y)) && !this.animals.some((animal) => animal.blocks(spot, x, y, PLAYER_FOOT.halfWidth));
+    const free = (x: number, y: number) => !isSolid(this.map, x, y, PLAYER_FOOT) && !this.isClosed(x, y) && !this.houses.some((house) => house.blocks(x, y)) && !this.gardens.some((garden) => garden.blocks(spot, x, y)) && !this.animals.some((animal) => animal.blocks(spot, x, y, PLAYER_FOOT.halfWidth));
     const goesX = dx !== 0 && free(spot.x + dx, spot.y);
     if (goesX) spot.x += dx;
     const goesY = dy !== 0 && free(spot.x, spot.y + dy);
