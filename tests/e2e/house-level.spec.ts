@@ -102,7 +102,7 @@ test('with the coins, but below level 8, the house stays as it is', async ({ pag
   await hold(page, 'ArrowRight', ({ x }) => x > 43.6 * CELL);
   await page.getByRole('button', { name: 'Baca papan' }).click();
   await expect(page.getByRole('button', { name: 'Upgrade rumah' })).toBeDisabled();
-  await expect(page.getByText('Butuh Level 8, kamu masih Level 7. Koin kamu 12.000.')).toBeVisible();
+  await expect(page.getByText('Butuh Level 8, kamu masih Level 7. Koin kamu 12k.')).toBeVisible();
 });
 
 test('while the line is out, the key for the sign does nothing', async ({ page }) => {

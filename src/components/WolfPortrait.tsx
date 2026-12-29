@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { coinText } from '../data/coins';
 import { itemPictureUrl, type FishId } from '../data/items';
 import { spriteGroups, worldPictureUrl } from '../data/world';
 import { PixelIcon } from './PixelIcon';
@@ -39,7 +40,7 @@ export function WolfPortrait({ meal }: { meal: Meal | null }) {
     <div className="wolf-portrait" style={{ width: LEFT + RIGHT, height: UP }} aria-hidden="true">
       <span style={{ left: LEFT - foot[0], top: UP - foot[1], width, height, backgroundImage: `url("${worldPictureUrl('wolf')}")`, backgroundPosition: `${-x}px ${-y}px` }} />
       {meal && <img key={`fish-${meal.count}`} className="wolf-snack" src={itemPictureUrl(meal.fish)} alt="" />}
-      {meal && <b key={`coins-${meal.count}`} className="wolf-reward">+{meal.coins}<PixelIcon name="coin" /></b>}
+      {meal && <b key={`coins-${meal.count}`} className="wolf-reward">+{coinText(meal.coins)}<PixelIcon name="coin" /></b>}
     </div>
   );
 }

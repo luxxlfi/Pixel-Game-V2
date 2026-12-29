@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { playSound } from '../audio/sound';
+import { coinText } from '../data/coins';
 import { countItem } from '../data/inventory';
 import { FISH, itemPictureUrl, RODS, type FishId } from '../data/items';
 import { worthOf, type ProgressActions } from '../hooks/useProgress';
 import type { Progress } from '../storage/progressStorage';
-import { PixelIcon } from './PixelIcon';
+import { Price } from './Price';
 import { ToolOffers } from './ToolOffers';
 import { WolfPortrait, type Meal } from './WolfPortrait';
 import { WorldPanel } from './WorldPanel';
@@ -17,7 +18,6 @@ interface WolfPanelProps {
   onClose: () => void;
 }
 
-const Price = ({ coins }: { coins: number }) => <span className="price"><PixelIcon name="coin" />{coins}</span>;
 
 /** The wolf gives coins for the fish that it gets to eat, and swaps rods for coins. */
 export function WolfPanel({ progress, actions, onFed, onClose }: WolfPanelProps) {
@@ -30,7 +30,7 @@ export function WolfPanel({ progress, actions, onFed, onClose }: WolfPanelProps)
     onFed();
   };
   const talk = tab === 'buy' ? 'Serigalanya nyimpen pancing bagus. Mau tuker sama koin kamu?'
-    : meal ? `Nyam nyam! Serigalanya seneng, kamu dikasih ${meal.coins} koin.`
+    : meal ? `Nyam nyam! Serigalanya seneng, kamu dikasih ${coinText(meal.coins)} koin.`
       : fish.length ? 'Serigalanya ngendus-ngendus ikan kamu. Kayaknya dia laper!'
         : 'Serigalanya laper, tapi kamu belum bawa ikan. Mancing dulu di kolam rumah kamu.';
   return (

@@ -1,6 +1,6 @@
 import { bonusBetween } from '../data/level';
 import { UNLOCKS } from '../data/unlocks';
-import { PixelIcon } from './PixelIcon';
+import { Price } from './Price';
 
 const listed = new Intl.ListFormat('id-ID');
 
@@ -12,7 +12,7 @@ export function LevelUp({ from, to }: { from: number; to: number }) {
       <b className="level-badge">{to}</b>
       <div>
         <h2>Naik ke Level {to}!</h2>
-        <p>Bonus <span className="price"><PixelIcon name="coin" />{bonusBetween(from, to).toLocaleString('id-ID')}</span></p>
+        <p>Bonus <Price coins={bonusBetween(from, to)} /></p>
         {opened.length > 0 && <p>Sekarang bisa beli {listed.format(opened.map(({ label }) => label))}.</p>}
       </div>
       {opened.length > 0 && <span className="level-opened">{opened.slice(0, 3).map(({ label, picture }) => <img key={label} src={picture} alt="" />)}</span>}

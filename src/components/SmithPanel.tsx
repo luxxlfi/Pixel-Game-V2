@@ -3,7 +3,7 @@ import { countItem } from '../data/inventory';
 import { AXES, itemPictureUrl, MATERIALS } from '../data/items';
 import { worthOf, type ProgressActions } from '../hooks/useProgress';
 import type { Progress } from '../storage/progressStorage';
-import { PixelIcon } from './PixelIcon';
+import { Price } from './Price';
 import { Portrait } from './Portrait';
 import { ToolOffers } from './ToolOffers';
 import { WorldPanel } from './WorldPanel';
@@ -14,7 +14,6 @@ interface SmithPanelProps {
   onClose: () => void;
 }
 
-const Price = ({ coins }: { coins: number }) => <span className="price"><PixelIcon name="coin" />{coins}</span>;
 
 /** The smith gives coins for wood, and sells axes. */
 export function SmithPanel({ progress, actions, onClose }: SmithPanelProps) {

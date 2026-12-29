@@ -37,7 +37,7 @@ Everything in this folder is made by the scripts in `scripts/world/`. Most of it
 
 ## Level of the player
 
-Fishing, work in the gardens, harvests, and felling trees give experience (`xp`). `src/data/level.ts` says how much every level needs and how many coins it brings; what a fish or a harvest gives is in `items.ts` and `farm.ts`. `needs` in `farm.ts`, `house.ts`, and `items.ts` is the level that the player needs for buying a land, the stone house, a rod, or an axe, and `src/data/unlocks.ts` lists all of them for the panel and for the news of a new level. A save from before there were levels starts at the level that the player's things need. The levels of the plot and of the house are something else: they are bought.
+Fishing, work in the gardens, harvests, and felling trees give experience (`xp`). `src/data/level.ts` says how much every level needs and how many coins it brings, 1000 for the first new level, as many as the first garden costs. `src/data/coins.ts` writes coins short from a thousand on (1k, 1,5k). What a fish or a harvest gives is in `items.ts` and `farm.ts`. `needs` in `farm.ts`, `house.ts`, and `items.ts` is the level that the player needs for buying a land, the stone house, a rod, or an axe, and `src/data/unlocks.ts` lists all of them for the panel and for the news of a new level. A save from before there were levels starts at the level that the player's things need. The levels of the plot and of the house are something else: they are bought.
 
 ## Levels of the plot
 

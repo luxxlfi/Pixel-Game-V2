@@ -1,3 +1,4 @@
+import { coinText } from '../data/coins';
 import { CARRIED, hasRoom, type Place } from '../data/inventory';
 import { cropOfSeed, getCrop, getLand, isCrop, isSeed } from '../data/farm';
 import { CAN_SIZE, getAxe, getFarmTool, getFish, getMaterial, getRod, isAxe, isFarmTool, isMaterial, isRod, itemPictureUrl, labelOf, stackLimit, type ItemId } from '../data/items';
@@ -17,7 +18,7 @@ const SHORTCUTS: Record<Place, [string, string]> = { bar: ['Taruh di bar', 'Bar 
 
 /** The kind of an item, and what it is good for. */
 function describe(id: ItemId, water: number) {
-  const worth = (price: number) => <><PixelIcon name="coin" />{price}</>;
+  const worth = (price: number) => <><PixelIcon name="coin" />{coinText(price)}</>;
   if (isRod(id)) return { kind: 'Pancing', about: getRod(id).about };
   if (isAxe(id)) return { kind: 'Kapak', about: getAxe(id).about };
   if (id === 'watering-can') return { kind: `Air ${water}/${CAN_SIZE}`, about: getFarmTool(id).about };

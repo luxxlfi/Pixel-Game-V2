@@ -1,11 +1,12 @@
 import { useState } from 'react';
+import { coinText } from '../data/coins';
 import { getCrop, grown, type Farm } from '../data/farm';
 import { STONE_HOUSE } from '../data/house';
 import { addItem, sendAll } from '../data/inventory';
 import { levelOf, standing, startOf, TOP_LEVEL } from '../data/level';
 import { learn, type ProgressActions } from '../hooks/useProgress';
 import { newProgress, writeProgress, type Progress } from '../storage/progressStorage';
-import { PixelIcon } from './PixelIcon';
+import { Price } from './Price';
 import { WorldPanel } from './WorldPanel';
 
 interface TestPanelProps {
@@ -14,7 +15,7 @@ interface TestPanelProps {
   onClose: () => void;
 }
 
-const inWords = (coins: number) => coins.toLocaleString('id-ID');
+const inWords = (xp: number) => xp.toLocaleString('id-ID');
 
 /** Lets every plant grow by some steps, without water. */
 const grow = (farm: Farm, steps: number): Farm => Object.fromEntries(Object.entries(farm).map(([key, patch]) => {
@@ -41,9 +42,9 @@ export default function TestPanel({ progress, actions, onClose }: TestPanelProps
     <WorldPanel title="Menu Tes" ribbon="green" onClose={onClose}>
       <div className="land test-panel">
         <p>Cuma ada di laptop kamu. Di game online menu ini nggak ada.</p>
-        <h3>Koin <span className="price" role="status"><PixelIcon name="coin" />{inWords(progress.coins)}</span></h3>
+        <h3>Koin <span role="status"><Price coins={progress.coins} /></span></h3>
         <div>
-          {[1000, 10_000].map((coins) => <button key={coins} type="button" className="button green" onClick={() => addCoins(coins)}>+{inWords(coins)}</button>)}
+          {[1000, 10_000].map((coins) => <button key={coins} type="button" className="button green" onClick={() => addCoins(coins)}>+{coinText(coins)}</button>)}
           <button type="button" className="button wood" onClick={() => actions.change((now) => ({ ...now, coins: 0 }))}>Jadi 0</button>
         </div>
         <h3>Level {level} <small>{size === null ? 'paling tinggi' : `${inWords(done)}/${inWords(size)} EXP`}</small></h3>

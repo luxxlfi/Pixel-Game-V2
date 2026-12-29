@@ -5,6 +5,7 @@ import coinUrl from '../../assets/ui/panels/coin.png';
 import { CharacterPreviewScene } from '../game/CharacterPreviewScene';
 import { WorldScene, type FarmAction, type WorldSpot } from '../game/WorldScene';
 import type { FishingStage } from '../game/Fishing';
+import { coinText } from '../data/coins';
 import { cropOfSeed, deedFor, getCrop, getLand, grown, isSeed, isWork, secondsLeft, type Tier, type Work } from '../data/farm';
 import { CAN_SIZE, FARM_TOOLS, FIRST_AXE, FISH, getFish, isAxe, isRod, itemPictureUrl, labelOf, type AxeId, type FarmToolId, type FishId, type ItemId } from '../data/items';
 import { levelOf } from '../data/level';
@@ -495,7 +496,7 @@ export default function WorldScreen({ appearance, spot, progress, actions, onSpo
               <button type="button" className="zoom-button in" aria-label="Zoom in" title="Zoom in (+)" disabled={zoom === ZOOMS.length - 1} onClick={() => zoomBy(1)}><PixelIcon name="plus" /></button>
             </div>
             <div className="world-status">
-              <span className="world-coins" aria-label={`Koin: ${progress.coins}`}><img src={coinUrl} alt="" />{progress.coins}</span>
+              <span className="world-coins" aria-label={`Koin: ${progress.coins}`}><img src={coinUrl} alt="" />{coinText(progress.coins)}</span>
               <button type="button" className="bag-button" aria-label="Tas" title="Tas (I)" onClick={openBag}><img src={bagUrl} alt="" /><kbd>I</kbd></button>
             </div>
           </div>

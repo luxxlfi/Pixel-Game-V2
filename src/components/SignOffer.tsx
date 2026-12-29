@@ -1,5 +1,6 @@
+import { coinText } from '../data/coins';
 import { levelOf } from '../data/level';
-import { PixelIcon } from './PixelIcon';
+import { Price } from './Price';
 
 interface SignOfferProps {
   /** What the button does. */
@@ -16,20 +17,18 @@ interface SignOfferProps {
   onBuy: () => void;
 }
 
-const inWords = (coins: number) => coins.toLocaleString('id-ID');
-
 /** The button on a sign that sells something, and what the player still lacks for it. */
 export function SignOffer({ label, price, needs, coins, xp, before, hint, onBuy }: SignOfferProps) {
   const level = levelOf(xp);
   const [tooLow, missing] = [level < needs, price - coins];
   const lacks = [
     tooLow && `Butuh Level ${needs}, kamu masih Level ${level}.`,
-    `Koin kamu ${inWords(coins)}${missing > 0 ? `, kurang ${inWords(missing)} lagi` : ''}.`,
+    `Koin kamu ${coinText(coins)}${missing > 0 ? `, kurang ${coinText(missing, true)} lagi` : ''}.`,
     (tooLow || missing > 0) && hint,
   ];
   return (
     <>
-      <button type="button" className="button green shop-all" disabled={Boolean(before) || tooLow || missing > 0} onClick={onBuy}>{label}<span className="price"><PixelIcon name="coin" />{inWords(price)}</span></button>
+      <button type="button" className="button green shop-all" disabled={Boolean(before) || tooLow || missing > 0} onClick={onBuy}>{label}<Price coins={price} /></button>
       <p className="land-coins" role="status">{before || lacks.filter(Boolean).join(' ')}</p>
     </>
   );

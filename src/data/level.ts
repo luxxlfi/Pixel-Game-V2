@@ -20,8 +20,10 @@ export function standing(xp: number): { level: number; done: number; size: numbe
   return { level, done: xp - startOf(level), size: level < TOP_LEVEL ? stepAfter(level) : null };
 }
 
+/** Coins for the first new level, as many as the first garden costs. */
+const FIRST_BONUS = 1000;
 /** Coins for reaching this level. */
-export const bonusOf = (level: number) => level * 50;
+export const bonusOf = (level: number) => (level === 2 ? FIRST_BONUS : level * 50);
 /** Coins for every level after the first of these, up to the second. */
 export const bonusBetween = (from: number, to: number) => {
   let sum = 0;

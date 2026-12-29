@@ -4,7 +4,7 @@ import { itemPictureUrl } from '../data/items';
 import { CROPS, LANDS, seedOf, type Crop } from '../data/farm';
 import { canBuySeeds, worthOf, type ProgressActions } from '../hooks/useProgress';
 import type { Progress } from '../storage/progressStorage';
-import { PixelIcon } from './PixelIcon';
+import { Price } from './Price';
 import { Portrait } from './Portrait';
 import { WorldPanel } from './WorldPanel';
 
@@ -14,7 +14,6 @@ interface ShopPanelProps {
   onClose: () => void;
 }
 
-const Price = ({ coins }: { coins: number }) => <span className="price"><PixelIcon name="coin" />{coins}</span>;
 /** How many bags one press can buy. */
 const PACKS = [1, 5];
 

@@ -3,6 +3,7 @@ import { FISH } from '../data/items';
 import { bonusOf, FELL_XP, standing, WORK_XP } from '../data/level';
 import { UNLOCKS } from '../data/unlocks';
 import { PixelIcon } from './PixelIcon';
+import { Price } from './Price';
 import { WorldPanel } from './WorldPanel';
 import { XpBar } from './XpBar';
 
@@ -23,7 +24,7 @@ export function LevelPanel({ xp, onClose }: { xp: number; onClose: () => void })
     <WorldPanel title="Level Kamu" ribbon="blue" onClose={onClose}>
       <div className="land">
         <div className="level-now"><XpBar xp={xp} /></div>
-        <p>{size === null ? 'Kamu udah di level paling tinggi. Keren!' : <><b>{inWords(size - done)} EXP</b> lagi ke Level {level + 1}, bonusnya <span className="price"><PixelIcon name="coin" />{inWords(bonusOf(level + 1))}</span></>}</p>
+        <p>{size === null ? 'Kamu udah di level paling tinggi. Keren!' : <><b>{inWords(size - done)} EXP</b> lagi ke Level {level + 1}, bonusnya <Price coins={bonusOf(level + 1)} /></>}</p>
         <h3>Cara dapat EXP</h3>
         <ul className="xp-sources">{SOURCES.map(([label, amount]) => <li key={label}>{label}<b>+{amount}</b></li>)}</ul>
         <h3>Yang kebuka tiap level</h3>
